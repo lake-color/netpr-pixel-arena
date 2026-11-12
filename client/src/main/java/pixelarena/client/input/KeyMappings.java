@@ -29,7 +29,7 @@ public final class KeyMappings {
     public static EnumMap<InputAction, KeyBinding> defaults(InputProfile profile) {
         EnumMap<InputAction, KeyBinding> map = new EnumMap<>(InputAction.class);
         switch (profile) {
-            case LOCAL_P1, MULTI -> {
+            case LOCAL_P1 -> {
                 map.put(InputAction.MOVE_UP, KeyBinding.standard(KeyEvent.VK_W));
                 map.put(InputAction.MOVE_LEFT, KeyBinding.standard(KeyEvent.VK_A));
                 map.put(InputAction.MOVE_DOWN, KeyBinding.standard(KeyEvent.VK_S));
@@ -81,8 +81,7 @@ public final class KeyMappings {
     }
 
     /**
-     * 충돌 목록. 같은 프로필 안의 중복과, 로컬 모드에서 동시에 쓰는 P1·P2 사이의 중복을 찾는다.
-     * 멀티 프로필은 다른 PC에서 쓰므로 로컬 프로필과 비교하지 않는다.
+     * 충돌 목록. 같은 프로필 안의 중복과, 같은 키보드에서 동시에 쓰는 P1·P2 사이의 중복을 찾는다.
      */
     public Set<Conflict> conflicts() {
         Set<Conflict> result = new LinkedHashSet<>();

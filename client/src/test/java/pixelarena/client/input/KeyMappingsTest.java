@@ -35,11 +35,6 @@ class KeyMappingsTest {
     }
 
     @Test
-    void multiDefaultsAreWasdJklH() {
-        assertEquals(KeyMappings.defaults(InputProfile.LOCAL_P1), KeyMappings.defaults(InputProfile.MULTI));
-    }
-
-    @Test
     void basicAttackHasNoDefaultKey() {
         for (InputProfile p : InputProfile.values()) {
             assertFalse(KeyMappings.defaults(p).containsKey(InputAction.BASIC_ATTACK));
@@ -54,9 +49,9 @@ class KeyMappingsTest {
     @Test
     void detectsConflictWithinProfile() {
         KeyMappings m = new KeyMappings();
-        m.set(InputProfile.MULTI, InputAction.SKILL_1, KeyBinding.standard(KeyEvent.VK_K));
-        assertEquals(2, m.conflicts(InputProfile.MULTI).size());
-        assertTrue(m.conflicts(InputProfile.LOCAL_P1).isEmpty());
+        m.set(InputProfile.LOCAL_P1, InputAction.SKILL_1, KeyBinding.standard(KeyEvent.VK_K));
+        assertEquals(2, m.conflicts(InputProfile.LOCAL_P1).size());
+        assertTrue(m.conflicts(InputProfile.LOCAL_P2).isEmpty());
     }
 
     @Test
@@ -65,7 +60,6 @@ class KeyMappingsTest {
         m.set(InputProfile.LOCAL_P2, InputAction.ULTIMATE, KeyBinding.standard(KeyEvent.VK_H));
         assertFalse(m.conflicts(InputProfile.LOCAL_P1).isEmpty());
         assertFalse(m.conflicts(InputProfile.LOCAL_P2).isEmpty());
-        assertTrue(m.conflicts(InputProfile.MULTI).isEmpty(), "멀티는 다른 PC이므로 로컬과 비교하지 않음");
     }
 
     @Test

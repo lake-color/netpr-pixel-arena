@@ -208,7 +208,7 @@ final class SelectionPanel extends JPanel {
         if (other == null || !other.connected()) {
             otherText = "상대 접속 대기 중...";
         } else {
-            otherText = "상대: " + other.playerName() + " · "
+            otherText = "상대: 플레이어 " + (other.slot() + 1) + " · "
                     + (other.characterId().isEmpty() ? "캐릭터 선택 중" : characterName(other.characterId()))
                     + " · " + (other.ready() ? "준비 완료" : "준비 중");
         }

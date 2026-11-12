@@ -24,7 +24,7 @@ import pixelarena.shared.data.GameData;
 
 /**
  * 전투 화면. 좌석마다 {@link GameView}를 하나씩 둔다.
- * 로컬 모드는 좌우 2분할(각자 자기 진영이 아래) — 명세 2.2의 우선 설계안이며 확정 전 임시 배치.
+ * 좌우 2분할(각자 자기 진영이 아래) — 명세 2.2의 우선 설계안이며 확정 전 임시 배치.
  *
  * <p>EDT의 Swing Timer가 매 프레임 키보드 상태를 읽어 좌석별 입력을 보내고 화면을 다시 그린다.
  * 게임 판정은 하지 않는다(서버 권한).
@@ -54,15 +54,11 @@ final class GameScreen extends JPanel {
         for (ClientSeat seat : match.seats()) {
             GameView view = new GameView(seat, data, assets, mappings);
             views.add(view);
-            if (match.isLocal()) {
-                JPanel wrap = new JPanel(new BorderLayout());
-                wrap.setOpaque(false);
-                wrap.add(Ui.title(seat.label() + " 시점", 14), BorderLayout.NORTH);
-                wrap.add(view, BorderLayout.CENTER);
-                center.add(wrap);
-            } else {
-                center.add(view);
-            }
+            JPanel wrap = new JPanel(new BorderLayout());
+            wrap.setOpaque(false);
+            wrap.add(Ui.title(seat.label() + " 시점", 14), BorderLayout.NORTH);
+            wrap.add(view, BorderLayout.CENTER);
+            center.add(wrap);
         }
         add(center, BorderLayout.CENTER);
 

@@ -31,9 +31,6 @@ public final class GameRules {
     /** 스킬 '앞쪽' 결정 기준. 미결정 → 임시값으로 상대 진영 방향 고정. */
     public static final FacingMode FACING_MODE = FacingMode.TOWARD_ENEMY_SIDE;
 
-    /** 기본 서버 포트. 임시값. */
-    public static final int DEFAULT_PORT = 7777;
-
     /** 기본 전장 스킨 ID. 스킨 선택 주체 미결정 → 임시값. */
     public static final String DEFAULT_ARENA_SKIN = "default";
 

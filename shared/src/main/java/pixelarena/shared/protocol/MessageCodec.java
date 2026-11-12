@@ -79,7 +79,6 @@ public final class MessageCodec {
         switch (message) {
             case Join m -> {
                 out.writeByte(JOIN);
-                out.writeUTF(m.playerName());
             }
             case SelectCharacter m -> {
                 out.writeByte(SELECT_CHARACTER);
@@ -112,7 +111,6 @@ public final class MessageCodec {
                 for (LobbySlot s : m.slots()) {
                     out.writeInt(s.slot());
                     out.writeBoolean(s.connected());
-                    out.writeUTF(s.playerName());
                     out.writeUTF(s.characterId());
                     writeStrings(out, s.cardIds());
                     out.writeBoolean(s.ready());
@@ -154,7 +152,7 @@ public final class MessageCodec {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(body));
         int type = in.readUnsignedByte();
         Message message = switch (type) {
-            case JOIN -> new Join(in.readUTF());
+            case JOIN -> new Join();
             case SELECT_CHARACTER -> new SelectCharacter(in.readUTF());
             case SELECT_CARDS -> new SelectCards(readStrings(in));
             case READY -> new Ready(in.readBoolean());
@@ -165,8 +163,8 @@ public final class MessageCodec {
                 int n = readCount(in);
                 List<LobbySlot> slots = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) {
-                    slots.add(new LobbySlot(in.readInt(), in.readBoolean(), in.readUTF(), in.readUTF(),
-                            readStrings(in), in.readBoolean()));
+                    slots.add(new LobbySlot(in.readInt(), in.readBoolean(), in.readUTF(), readStrings(in),
+                            in.readBoolean()));
                 }
                 yield new LobbyState(sessionId, slots);
             }

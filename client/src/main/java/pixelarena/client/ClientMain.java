@@ -7,7 +7,7 @@ import pixelarena.client.ui.AppFrame;
 import pixelarena.shared.data.GameData;
 
 /**
- * 클라이언트 진입점. 실행 시 모드 선택 화면만 띄우며, 어떤 서버에도 자동 접속하지 않는다.
+ * 프로그램 진입점. 메인 메뉴를 띄우며, 내장 서버는 '게임 시작'을 누를 때 자동으로 실행된다.
  *
  * <pre>./gradlew :client:run</pre>
  */

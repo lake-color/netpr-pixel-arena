@@ -24,7 +24,7 @@ import pixelarena.client.input.KeyMappings;
 import pixelarena.shared.model.InputAction;
 
 /**
- * 키 설정 화면(명세 3.3). 로컬 P1 / 로컬 P2 / 멀티 프로필을 탭으로 분리한다.
+ * 키 설정 화면(명세 3.3). 플레이어 1 / 플레이어 2 프로필을 탭으로 분리한다.
  * '변경'을 누른 뒤 아무 키나 누르면 지정되며, 충돌은 빨간색으로 표시한다.
  */
 final class SettingsPanel extends JPanel {
@@ -130,9 +130,7 @@ final class SettingsPanel extends JPanel {
         c.gridy = row;
         c.gridx = 0;
         c.gridwidth = 4;
-        panel.add(Ui.muted(profile.isLocal()
-                ? "로컬 모드는 P1·P2가 같은 키보드를 쓰므로 두 프로필 사이의 충돌도 검사합니다."
-                : "멀티 모드는 이 PC에서 조작할 키입니다. 상대 PC와 같은 키를 써도 됩니다."), c);
+        panel.add(Ui.muted("P1·P2가 같은 키보드를 쓰므로 두 프로필 사이의 충돌도 검사합니다."), c);
         c.gridy = row + 1;
         panel.add(Ui.muted("기본 공격 키는 아직 정해지지 않아 기본값이 없습니다. 필요하면 직접 지정하세요."), c);
         keyLabels.put(profile, labels);

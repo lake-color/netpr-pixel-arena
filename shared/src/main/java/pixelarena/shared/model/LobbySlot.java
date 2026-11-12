@@ -6,7 +6,6 @@ import java.util.List;
 public record LobbySlot(
         int slot,
         boolean connected,
-        String playerName,
         String characterId,
         List<String> cardIds,
         boolean ready) {

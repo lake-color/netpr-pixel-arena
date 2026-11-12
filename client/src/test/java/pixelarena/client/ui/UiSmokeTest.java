@@ -29,10 +29,9 @@ class UiSmokeTest {
             public void onSeatClosed(ClientSeat seat, Exception cause) {
             }
         };
-        assertDoesNotThrow(() -> new MainMenuPanel(() -> { }, () -> { }, () -> { }, () -> { }));
-        assertDoesNotThrow(() -> new ConnectPanel((h, p, n) -> { }, () -> { }));
+        assertDoesNotThrow(() -> new MainMenuPanel(() -> { }, () -> { }, () -> { }));
         assertDoesNotThrow(() -> new SettingsPanel(mappings, () -> { }).refresh());
-        try (Match match = Match.startLocal(data, ignore)) {
+        try (Match match = Match.start(data, ignore)) {
             assertDoesNotThrow(() -> new LobbyScreen(match, data, mappings, () -> { }).refresh());
             assertDoesNotThrow(() -> new GameScreen(match, data, new Assets(assetsDir), mappings,
                     new KeyboardState(), () -> { }));

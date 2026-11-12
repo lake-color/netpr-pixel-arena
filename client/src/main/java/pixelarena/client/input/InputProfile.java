@@ -1,10 +1,9 @@
 package pixelarena.client.input;
 
-/** 키 설정 묶음. 로컬은 P1/P2를 분리하고, 멀티는 각 PC의 자기 설정 하나를 쓴다. */
+/** 키 설정 묶음. 한 키보드를 나눠 쓰는 P1·P2 프로필. */
 public enum InputProfile {
-    LOCAL_P1("로컬 플레이어 1"),
-    LOCAL_P2("로컬 플레이어 2"),
-    MULTI("멀티 (내 PC)");
+    LOCAL_P1("플레이어 1"),
+    LOCAL_P2("플레이어 2");
 
     private final String label;
 
@@ -14,9 +13,5 @@ public enum InputProfile {
 
     public String label() {
         return label;
-    }
-
-    public boolean isLocal() {
-        return this == LOCAL_P1 || this == LOCAL_P2;
     }
 }

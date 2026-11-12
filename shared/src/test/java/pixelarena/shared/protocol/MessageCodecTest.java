@@ -19,15 +19,15 @@ import pixelarena.shared.model.ProjectileSnapshot;
 class MessageCodecTest {
 
     private static final List<Message> SAMPLES = List.of(
-            new Message.Join("플레이어 1"),
+            new Message.Join(),
             new Message.SelectCharacter("striker"),
             new Message.SelectCards(List.of("fireball", "lance", "spark")),
             new Message.Ready(true),
             new Message.Input(3, 1, 42, 0b1010_0101),
             new Message.Welcome(3, 1),
             new Message.LobbyState(3, List.of(
-                    new LobbySlot(0, true, "A", "striker", List.of("fireball", "lance", "spark"), true),
-                    new LobbySlot(1, false, "", "", List.of(), false))),
+                    new LobbySlot(0, true, "striker", List.of("fireball", "lance", "spark"), true),
+                    new LobbySlot(1, false, "", List.of(), false))),
             new Message.GameStart(3),
             new Message.GameState(new GameSnapshot(3, 99L,
                     List.of(new PlayerSnapshot(0, "striker", 300f, 880f, 0f, -1f, 90, 100,

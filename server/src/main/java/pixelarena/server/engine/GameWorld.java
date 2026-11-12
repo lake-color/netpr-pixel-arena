@@ -17,7 +17,7 @@ import pixelarena.shared.rules.FacingMode;
 import pixelarena.shared.rules.GameRules;
 
 /**
- * 서버 권위 게임 규칙. 로컬·멀티 모드 모두 이 클래스 하나로 판정한다.
+ * 서버 권위 게임 규칙. 이동·공격·충돌·승패를 이 클래스 하나로 판정한다.
  *
  * <p>스레드 안전하지 않다. {@link GameSession}이 동기화해서 호출한다.
  *

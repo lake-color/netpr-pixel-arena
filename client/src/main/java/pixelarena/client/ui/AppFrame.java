@@ -15,7 +15,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
-import pixelarena.client.input.InputProfile;
 import pixelarena.client.input.KeyMappings;
 import pixelarena.client.input.KeyboardState;
 import pixelarena.client.net.ClientSeat;
@@ -25,13 +24,12 @@ import pixelarena.shared.data.GameData;
 import pixelarena.shared.protocol.Message;
 
 /**
- * 메인 창. 화면 전환(메뉴 → 설정/접속 → 대기실 → 전투)과 서버 메시지 라우팅을 맡는다.
+ * 메인 창. 화면 전환(메뉴 → 키 설정 / 대기실 → 전투)과 내장 서버 메시지 라우팅을 맡는다.
  * 모든 메서드는 EDT에서 실행된다.
  */
 public final class AppFrame extends JFrame implements ClientSeat.Listener {
     private static final String MENU = "menu";
     private static final String SETTINGS = "settings";
-    private static final String CONNECT = "connect";
     private static final String LOBBY = "lobby";
     private static final String GAME = "game";
 
@@ -43,7 +41,6 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final SettingsPanel settings;
-    private final ConnectPanel connect;
 
     private Match match;
     private LobbyScreen lobby;
@@ -70,10 +67,8 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyboard);
 
         settings = new SettingsPanel(mappings, this::showMenu);
-        connect = new ConnectPanel(this::connectMulti, this::showMenu);
-        root.add(new MainMenuPanel(this::startLocal, this::showConnect, this::showSettings, this::exit), MENU);
+        root.add(new MainMenuPanel(this::startMatch, this::showSettings, this::exit), MENU);
         root.add(settings, SETTINGS);
-        root.add(connect, CONNECT);
         setContentPane(root);
         setMinimumSize(new Dimension(640, 640));
         resizeTo(960, 760);
@@ -92,58 +87,31 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
         cards.show(root, SETTINGS);
     }
 
-    private void showConnect() {
-        connect.setStatus(" ", false);
-        cards.show(root, CONNECT);
-    }
-
-    private void startLocal() {
+    private void startMatch() {
         if (busy) {
             return;
         }
-        boolean localConflict = !mappings.conflicts(InputProfile.LOCAL_P1).isEmpty()
-                || !mappings.conflicts(InputProfile.LOCAL_P2).isEmpty();
-        if (localConflict) {
-            JOptionPane.showMessageDialog(this, "로컬 플레이어 키 설정에 충돌이 있습니다. 키 설정에서 고쳐 주세요.",
+        if (!mappings.conflicts().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "플레이어 키 설정에 충돌이 있습니다. 키 설정에서 고쳐 주세요.",
                     "키 충돌", JOptionPane.WARNING_MESSAGE);
             showSettings();
             return;
         }
-        openMatch(() -> Match.startLocal(data, this), null);
+        openMatch();
     }
 
-    private void connectMulti(String host, int port, String playerName) {
-        if (busy) {
-            return;
-        }
-        if (!mappings.conflicts(InputProfile.MULTI).isEmpty()) {
-            JOptionPane.showMessageDialog(this, "멀티 키 설정에 충돌이 있습니다. 키 설정에서 고쳐 주세요.",
-                    "키 충돌", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        connect.setBusy(true);
-        openMatch(() -> Match.startMulti(host, port, playerName, this), connect);
-    }
-
-    private interface MatchOpener {
-        Match open() throws Exception;
-    }
-
-    /** 접속은 블로킹이므로 백그라운드에서 수행하고, 완료되면 EDT에서 대기실로 전환한다. */
-    private void openMatch(MatchOpener opener, ConnectPanel feedback) {
+    /** 내장 서버 실행과 루프백 접속은 블로킹이므로 백그라운드에서 수행하고, 완료되면 EDT에서 대기실로 전환한다. */
+    private void openMatch() {
         busy = true;
         new SwingWorker<Match, Void>() {
             @Override
             protected Match doInBackground() throws Exception {
-                return opener.open();
+                return Match.start(data, AppFrame.this);
             }
 
             @Override
             protected void done() {
                 busy = false;
-                if (feedback != null) {
-                    feedback.setBusy(false);
-                }
                 try {
                     match = get();
                     startedSeats.clear();
@@ -155,12 +123,8 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException e) {
                     String reason = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
-                    if (feedback != null) {
-                        feedback.setStatus("접속 실패: " + reason, true);
-                    } else {
-                        JOptionPane.showMessageDialog(AppFrame.this, "세션 준비 실패: " + reason,
-                                "오류", JOptionPane.ERROR_MESSAGE);
-                    }
+                    JOptionPane.showMessageDialog(AppFrame.this, "게임 준비 실패: " + reason,
+                            "오류", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
@@ -170,8 +134,8 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
         game = new GameScreen(match, data, assets, mappings, keyboard, this::leaveMatch);
         root.add(game, GAME);
         cards.show(root, GAME);
-        // 세로형 시점: 멀티 1개, 로컬 2개를 나란히. 크기는 임시값.
-        resizeTo(match.isLocal() ? 1120 : 600, 980);
+        // 세로형 시점 2개(P1·P2)를 나란히. 크기는 임시값.
+        resizeTo(1120, 980);
         game.start();
     }
 
@@ -262,7 +226,7 @@ public final class AppFrame extends JFrame implements ClientSeat.Listener {
         String reason = cause != null && cause.getMessage() != null ? cause.getMessage() : "연결 종료";
         closeMatch();
         showMenu();
-        JOptionPane.showMessageDialog(this, "서버와의 연결이 끊겼습니다: " + reason, "연결 끊김",
+        JOptionPane.showMessageDialog(this, "내장 서버와의 연결이 끊겼습니다: " + reason, "연결 끊김",
                 JOptionPane.WARNING_MESSAGE);
     }
 

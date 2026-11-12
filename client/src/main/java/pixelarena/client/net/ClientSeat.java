@@ -1,11 +1,14 @@
 package pixelarena.client.net;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
 import pixelarena.client.input.InputProfile;
 import pixelarena.shared.model.GameSnapshot;
@@ -13,9 +16,9 @@ import pixelarena.shared.protocol.Connection;
 import pixelarena.shared.protocol.Message;
 
 /**
- * 이 클라이언트가 조작하는 플레이어 한 명분의 서버 연결.
+ * 플레이어 한 명(P1 또는 P2)분의 내장 서버 연결.
  *
- * <p>멀티 모드는 좌석 1개, 로컬 모드는 같은 프로세스 안에 좌석 2개(P1, P2)를 둔다.
+ * <p>같은 프로세스 안에 좌석 2개를 두고, 각각 루프백 TCP 소켓으로 내장 서버에 접속한다.
  * 수신 스레드는 최신 상태를 volatile 필드에 저장하고, 렌더링은 EDT에서 그 값을 읽는다.
  * GAME_STATE 이외의 메시지는 {@link Listener}로 EDT에서 전달한다.
  */
@@ -42,6 +45,7 @@ public final class ClientSeat {
     private volatile Message.LobbyState lobby;
     private volatile Message.GameResult result;
     private final ConcurrentLinkedQueue<Message.GameEvent> events = new ConcurrentLinkedQueue<>();
+    private final CountDownLatch welcomed = new CountDownLatch(1);
 
     private int seq;
     private int lastSentMask = -1;
@@ -52,10 +56,10 @@ public final class ClientSeat {
         this.label = label;
     }
 
-    /** 블로킹 호출. EDT가 아닌 스레드에서 호출한다. */
-    public void connect(String host, int port, String playerName, Listener listener) throws IOException {
+    /** 루프백의 내장 서버에 접속한다. 블로킹 호출이므로 EDT가 아닌 스레드에서 호출한다. */
+    public void connect(int port, Listener listener) throws IOException {
         Socket socket = new Socket();
-        socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+        socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), CONNECT_TIMEOUT_MS);
         connection = new Connection(socket, label);
         connection.start(new Connection.Listener() {
             @Override
@@ -70,7 +74,19 @@ public final class ClientSeat {
                 SwingUtilities.invokeLater(() -> listener.onSeatClosed(ClientSeat.this, cause));
             }
         });
-        connection.send(new Message.Join(playerName));
+        connection.send(new Message.Join());
+    }
+
+    /** 서버가 슬롯을 배정(WELCOME)할 때까지 기다린다. 블로킹 호출. */
+    public void awaitWelcome() throws IOException {
+        try {
+            if (!welcomed.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                throw new IOException(label + ": 내장 서버 응답 시간 초과");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(label + ": 접속 대기 중 중단됨", e);
+        }
     }
 
     /** 수신 스레드에서 상태를 기록한다. UI에 알릴 필요가 있으면 true. */
@@ -79,6 +95,7 @@ public final class ClientSeat {
             case Message.Welcome m -> {
                 sessionId = m.sessionId();
                 slot = m.slot();
+                welcomed.countDown();
             }
             case Message.LobbyState m -> lobby = m;
             case Message.GameState m -> {

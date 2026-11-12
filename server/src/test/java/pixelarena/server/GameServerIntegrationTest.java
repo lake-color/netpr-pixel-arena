@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -21,13 +24,13 @@ import pixelarena.shared.model.InputAction;
 import pixelarena.shared.protocol.Connection;
 import pixelarena.shared.protocol.Message;
 
-/** 실제 TCP로 두 클라이언트를 붙여 대기실 → 전투 → 종료 흐름을 확인한다. */
+/** 실제 루프백 TCP로 P1·P2를 붙여 대기실 → 전투 → 종료 흐름과 로컬 전용 제한을 확인한다. */
 class GameServerIntegrationTest {
     private GameServer server;
 
     @BeforeEach
     void setUp() throws IOException {
-        server = GameServer.embedded(GameData.loadDefault());
+        server = new GameServer(GameData.loadDefault());
         server.start();
     }
 
@@ -40,11 +43,12 @@ class GameServerIntegrationTest {
     private final class TestClient implements Connection.Listener {
         final BlockingQueue<Message> inbox = new LinkedBlockingQueue<>();
         final Connection connection;
+        volatile boolean closed;
 
         TestClient(String name) throws IOException {
             connection = new Connection(new Socket(server.address(), server.port()), name);
             connection.start(this);
-            connection.send(new Message.Join(name));
+            connection.send(new Message.Join());
         }
 
         @Override
@@ -54,6 +58,7 @@ class GameServerIntegrationTest {
 
         @Override
         public void onClosed(Connection c, Exception cause) {
+            closed = true;
         }
 
         @SuppressWarnings("unchecked")
@@ -72,6 +77,45 @@ class GameServerIntegrationTest {
         <T extends Message> T await(Class<T> type) throws InterruptedException {
             return await(type, m -> true, 5);
         }
+    }
+
+    @Test
+    void serverListensOnLoopbackOnly() {
+        assertTrue(server.address().isLoopbackAddress(), "바인딩 주소: " + server.address());
+    }
+
+    @Test
+    void nonLoopbackAddressCannotConnect() throws Exception {
+        InetAddress lan = null;
+        for (InetAddress a : InetAddress.getAllByName(InetAddress.getLocalHost().getHostName())) {
+            if (!a.isLoopbackAddress() && a instanceof java.net.Inet4Address) {
+                lan = a;
+                break;
+            }
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(lan != null, "루프백 외 IPv4 주소가 없는 환경");
+        InetSocketAddress target = new InetSocketAddress(lan, server.port());
+        assertThrows(IOException.class, () -> {
+            try (Socket s = new Socket()) {
+                s.connect(target, 1000);
+            }
+        });
+    }
+
+    @Test
+    void thirdClientIsRejected() throws Exception {
+        TestClient a = new TestClient("A");
+        a.await(Message.Welcome.class);
+        TestClient b = new TestClient("B");
+        b.await(Message.Welcome.class);
+        TestClient c = new TestClient("C");
+        Message.Error error = c.await(Message.Error.class);
+        assertTrue(error.text().contains("2명"));
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!c.closed && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        assertTrue(c.closed, "세 번째 연결은 끊긴다");
     }
 
     @Test

@@ -15,8 +15,8 @@ public sealed interface Message {
 
     // ===== 클라이언트 → 서버 =====
 
-    /** 세션 참가 요청. 서버는 WELCOME으로 세션 ID와 슬롯을 알려 준다. */
-    record Join(String playerName) implements Message {
+    /** 참가 요청. 서버는 접속 순서대로 P1·P2 슬롯을 정해 WELCOME으로 알려 준다. */
+    record Join() implements Message {
     }
 
     record SelectCharacter(String characterId) implements Message {

@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import pixelarena.server.engine.GameWorld;
@@ -20,7 +19,7 @@ import pixelarena.shared.protocol.Message;
 import pixelarena.shared.rules.GameRules;
 
 /**
- * 1:1 게임 세션. 대기실(선택·준비) → 전투(틱 루프) → 종료 순으로 진행한다.
+ * 로컬 1:1 게임 세션(내장 서버에 하나만 존재). 대기실(선택·준비) → 전투(틱 루프) → 종료 순으로 진행한다.
  *
  * <p>모든 공개 메서드는 {@code synchronized}이며, 네트워크 수신 스레드와 틱 스레드가
  * 같은 잠금으로 상태를 바꾼다. 송신은 {@link Connection#send}가 큐에 넣으므로 잠금 안에서 막히지 않는다.
@@ -35,7 +34,6 @@ public final class GameSession {
     private final GameData data;
     private final LoadoutValidator validator;
     private final ScheduledExecutorService scheduler;
-    private final Consumer<GameSession> onEnded;
 
     private final Seat[] seats = new Seat[SEATS];
     private Phase phase = Phase.LOBBY;
@@ -45,23 +43,20 @@ public final class GameSession {
 
     private static final class Seat {
         final Connection connection;
-        final String name;
         String characterId = "";
         List<String> cardIds = List.of();
         boolean ready;
 
-        Seat(Connection connection, String name) {
+        Seat(Connection connection) {
             this.connection = connection;
-            this.name = name;
         }
     }
 
-    GameSession(int id, GameData data, ScheduledExecutorService scheduler, Consumer<GameSession> onEnded) {
+    GameSession(int id, GameData data, ScheduledExecutorService scheduler) {
         this.id = id;
         this.data = data;
         this.validator = new LoadoutValidator(data);
         this.scheduler = scheduler;
-        this.onEnded = onEnded;
     }
 
     public int id() {
@@ -72,30 +67,18 @@ public final class GameSession {
         return phase;
     }
 
-    synchronized boolean hasFreeSeat() {
-        if (phase != Phase.LOBBY) {
-            return false;
-        }
-        for (Seat s : seats) {
-            if (s == null) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** 빈 자리에 앉히고 슬롯 번호를 돌려준다. 자리가 없으면 -1. */
-    synchronized int join(Connection connection, String name) {
+    synchronized int join(Connection connection) {
         if (phase != Phase.LOBBY) {
             return -1;
         }
         for (int slot = 0; slot < SEATS; slot++) {
             if (seats[slot] == null) {
-                seats[slot] = new Seat(connection, name);
+                seats[slot] = new Seat(connection);
                 connection.send(new Message.Welcome(id, slot));
                 broadcastLobby();
                 final int joined = slot;
-                LOG.info(() -> "세션 " + id + ": " + name + " 참가 (슬롯 " + joined + ", " + connection.name() + ")");
+                LOG.info(() -> "플레이어 " + (joined + 1) + " 참가 (" + connection.name() + ")");
                 return slot;
             }
         }
@@ -171,18 +154,13 @@ public final class GameSession {
                     }
                 }
                 broadcastLobby();
-                if (isEmpty()) {
-                    end();
-                }
             }
             case RUNNING -> {
-                // 네트워크 끊김 처리 미결정 → 임시값: 남은 플레이어 승리로 즉시 종료.
+                // 연결 끊김 처리 미결정 → 임시값: 남은 플레이어 승리로 즉시 종료.
                 finish(1 - slot, "상대 플레이어의 연결이 끊겼습니다.");
             }
             case FINISHED -> {
-                if (isEmpty()) {
-                    end();
-                }
+                // 이미 끝난 경기: 할 일 없음
             }
         }
     }
@@ -253,26 +231,6 @@ public final class GameSession {
         }
         broadcast(new Message.GameResult(id, winnerSlot, reason));
         LOG.info(() -> "세션 " + id + ": 종료 (승자 슬롯 " + winnerSlot + ", " + reason + ")");
-        if (isEmpty()) {
-            end();
-        }
-    }
-
-    private void end() {
-        if (tickTask != null) {
-            tickTask.cancel(false);
-        }
-        phase = Phase.FINISHED;
-        onEnded.accept(this);
-    }
-
-    private boolean isEmpty() {
-        for (Seat s : seats) {
-            if (s != null) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void broadcastLobby() {
@@ -280,8 +238,8 @@ public final class GameSession {
         for (int slot = 0; slot < SEATS; slot++) {
             Seat s = seats[slot];
             slots.add(s == null
-                    ? new LobbySlot(slot, false, "", "", List.of(), false)
-                    : new LobbySlot(slot, true, s.name, s.characterId, s.cardIds, s.ready));
+                    ? new LobbySlot(slot, false, "", List.of(), false)
+                    : new LobbySlot(slot, true, s.characterId, s.cardIds, s.ready));
         }
         broadcast(new Message.LobbyState(id, slots));
     }

@@ -19,7 +19,7 @@ import pixelarena.shared.data.GameData;
 import pixelarena.shared.protocol.Message;
 
 /**
- * 로컬 모드 종단 간 확인: 한 프로세스(내장 서버 + 좌석 2개)로 경기를 시작하고,
+ * 종단 간 확인: 한 프로세스(루프백 내장 서버 + 좌석 2개)로 경기를 시작하고,
  * 두 시점을 실제로 그려 각자 자기 캐릭터가 화면 아래쪽에 보이는지 픽셀로 검사한다.
  */
 class LocalMatchRenderTest {
@@ -38,9 +38,10 @@ class LocalMatchRenderTest {
             public void onSeatClosed(ClientSeat seat, Exception cause) {
             }
         };
-        try (Match match = Match.startLocal(data, ignore)) {
-            assertTrue(match.isLocal());
+        try (Match match = Match.start(data, ignore)) {
             assertEquals(2, match.seats().size());
+            assertEquals(0, match.seats().get(0).slot(), "P1은 슬롯 0");
+            assertEquals(1, match.seats().get(1).slot(), "P2는 슬롯 1");
             for (ClientSeat seat : match.seats()) {
                 seat.send(new Message.SelectCharacter("striker"));
                 seat.send(new Message.SelectCards(List.of("fireball", "lance", "spark")));

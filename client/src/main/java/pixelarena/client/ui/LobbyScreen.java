@@ -13,7 +13,7 @@ import pixelarena.client.net.Match;
 import pixelarena.shared.data.GameData;
 
 /**
- * 대기실: 좌석마다 선택 패널을 둔다. 로컬은 P1·P2 패널이 나란히, 멀티는 내 패널 하나.
+ * 대기실: P1·P2 선택 패널을 나란히 둔다.
  */
 final class LobbyScreen extends JPanel {
     private final Map<ClientSeat, SelectionPanel> panels = new LinkedHashMap<>();
@@ -23,8 +23,7 @@ final class LobbyScreen extends JPanel {
         setLayout(new BorderLayout(0, 12));
         Ui.pad(this, 18);
 
-        add(Ui.title(match.isLocal() ? "로컬 모드 — 캐릭터 · 카드 선택" : "멀티 모드 — 캐릭터 · 카드 선택", 24),
-                BorderLayout.NORTH);
+        add(Ui.title("캐릭터 · 카드 선택", 24), BorderLayout.NORTH);
 
         JPanel center = new JPanel(new GridLayout(1, match.seats().size(), 16, 0));
         center.setOpaque(false);
@@ -39,9 +38,8 @@ final class LobbyScreen extends JPanel {
         leave.addActionListener(e -> onLeave.run());
         JPanel south = new JPanel(new BorderLayout());
         south.setOpaque(false);
-        south.add(Ui.muted(match.isLocal()
-                ? "두 플레이어가 모두 '준비'를 누르면 시작합니다. 각자 자기 진영이 화면 아래에 보입니다."
-                : "상대가 접속해 둘 다 '준비'를 누르면 시작합니다."), BorderLayout.CENTER);
+        south.add(Ui.muted("두 플레이어가 모두 '준비'를 누르면 시작합니다. 각자 자기 진영이 화면 아래에 보입니다."),
+                BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.setOpaque(false);
         buttons.add(leave);
