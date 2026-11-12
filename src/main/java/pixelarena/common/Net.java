@@ -1,0 +1,200 @@
+package pixelarena.common;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputFilter;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
+import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
+import pixelarena.common.Game.EventType;
+import pixelarena.common.Game.Loadout;
+import pixelarena.common.Game.Snapshot;
+
+// 클라이언트-서버 메시지와 TCP 연결.
+// 메시지는 Java 직렬화(ObjectStream)로 주고받고, 받을 때는 허용한 클래스만 역직렬화한다.
+public final class Net {
+    private Net() {
+    }
+
+    public sealed interface Msg extends Serializable {
+    }
+
+    // ===== 클라이언트 → 서버 =====
+    public record Hello(String nickname) implements Msg {
+    }
+
+    public record QueueJoin(Loadout loadout) implements Msg {
+    }
+
+    public record QueueLeave() implements Msg {
+    }
+
+    public record RoomListRequest() implements Msg {
+    }
+
+    public record RoomCreate(String name, Loadout loadout) implements Msg {
+    }
+
+    public record RoomJoin(int roomId, Loadout loadout) implements Msg {
+    }
+
+    public record RoomLeave() implements Msg {
+    }
+
+    public record RoomReady(boolean ready) implements Msg {
+    }
+
+    // 누르고 있는 Game.Action 비트 마스크. 누가 보냈는지는 서버가 연결로 판단한다.
+    public record Input(int mask) implements Msg {
+    }
+
+    public record Surrender() implements Msg {
+    }
+
+    // ===== 서버 → 클라이언트 =====
+    public record Welcome(String nickname) implements Msg {
+    }
+
+    public record Error(String text) implements Msg {
+    }
+
+    public record QueueState(boolean queued) implements Msg {
+    }
+
+    public record RoomInfo(int id, String name, String host, int players) implements Serializable {
+    }
+
+    public record RoomList(List<RoomInfo> rooms) implements Msg {
+    }
+
+    public record RoomMember(String nickname, String characterId, boolean ready) implements Serializable {
+    }
+
+    // id < 0 이면 방에 없음.
+    public record RoomState(int id, String name, List<RoomMember> members) implements Msg {
+    }
+
+    // nicknames[slot] 순서.
+    public record MatchStart(int matchId, int slot, List<String> nicknames) implements Msg {
+    }
+
+    public record State(Snapshot snapshot) implements Msg {
+    }
+
+    public record Event(EventType type, int slot, String abilityId, float x, float y) implements Msg {
+    }
+
+    // winnerSlot -1 = 무승부. damageDealt[slot] = 그 플레이어가 준 총 피해.
+    public record Result(int winnerSlot, String reason, List<Integer> damageDealt) implements Msg {
+    }
+
+    // 소켓 하나. 수신·송신 스레드를 따로 둬서 호출자(서버 틱, Swing EDT)가 I/O로 막히지 않는다.
+    public static final class Connection {
+        public interface Listener {
+            void onMessage(Connection c, Msg msg); // 수신 스레드에서 호출
+
+            void onClosed(Connection c);
+        }
+
+        private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter(
+                "maxdepth=10;maxrefs=100000;maxbytes=1000000;pixelarena.common.**;java.lang.*;java.util.*;!*");
+        private static final Msg CLOSE = new Surrender();
+
+        private final Socket socket;
+        private final ObjectOutputStream out;
+        private final BlockingQueue<Msg> outbox = new LinkedBlockingQueue<>();
+        private final AtomicBoolean closing = new AtomicBoolean();
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private Listener listener;
+
+        public Connection(Socket socket) throws IOException {
+            this.socket = socket;
+            socket.setTcpNoDelay(true);
+            // 상대가 ObjectInputStream을 만들 때 헤더를 기다리므로 먼저 보낸다.
+            out = new ObjectOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            out.flush();
+        }
+
+        public void start(Listener listener) {
+            this.listener = listener;
+            Thread reader = new Thread(this::readLoop, "net-read");
+            Thread writer = new Thread(this::writeLoop, "net-write");
+            reader.setDaemon(true);
+            writer.setDaemon(true);
+            reader.start();
+            writer.start();
+        }
+
+        public void send(Msg msg) {
+            if (!closing.get()) {
+                outbox.offer(msg);
+            }
+        }
+
+        // 이미 큐에 넣은 메시지를 모두 보낸 뒤 닫는다.
+        public void close() {
+            if (closing.compareAndSet(false, true)) {
+                outbox.offer(CLOSE);
+            }
+        }
+
+        public String remote() {
+            return String.valueOf(socket.getRemoteSocketAddress());
+        }
+
+        private void readLoop() {
+            try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(socket.getInputStream()))) {
+                in.setObjectInputFilter(FILTER);
+                while (!closed.get()) {
+                    if (in.readObject() instanceof Msg msg) {
+                        listener.onMessage(this, msg);
+                    }
+                }
+            } catch (IOException | ClassNotFoundException | RuntimeException e) {
+                shutdown();
+            }
+        }
+
+        private void writeLoop() {
+            try {
+                while (true) {
+                    Msg msg = outbox.take();
+                    if (msg == CLOSE) {
+                        break;
+                    }
+                    out.writeObject(msg);
+                    out.reset(); // 이전에 보낸 객체 참조를 쌓아 두지 않는다
+                    if (outbox.isEmpty()) {
+                        out.flush();
+                    }
+                }
+                out.flush();
+            } catch (IOException e) {
+                // 연결 끊김
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            shutdown();
+        }
+
+        private void shutdown() {
+            if (!closed.compareAndSet(false, true)) {
+                return;
+            }
+            closing.set(true);
+            outbox.offer(CLOSE);
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // 이미 닫힘
+            }
+            listener.onClosed(this);
+        }
+    }
+}
