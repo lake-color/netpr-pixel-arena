@@ -4,110 +4,111 @@
 
 ## 개요
 
-- 두 플레이어가 캐릭터 1개와 스킬 카드 3장을 선택해 세로형 전장에서 대전한다.
-- **PC 1대 / 프로그램 1개 / 키보드 1개**로 두 사람이 대전한다. 다른 PC와의 멀티플레이는 지원하지 않는다.
-- 프로그램 안에서 **127.0.0.1 전용 내장 TCP 서버**가 자동으로 뜨고, P1·P2가 각각 소켓으로 접속한다.
-- 모든 게임 판정은 **서버 권한**으로 처리하며, 각 플레이어는 항상 **자기 진영이 화면 아래쪽**에 보인다.
+- **서버 1개(터미널) + 클라이언트 2개 이상(Swing 창)** 구조다. 우선 한 PC 안(127.0.0.1)에서만 접속한다.
+- 클라이언트는 **키 입력과 선택만** 서버로 보낸다. 이동·발사·충돌·피해·승패는 **서버가 판정**하고 결과를 두 클라이언트에 보낸다.
+- 대전은 1:1이고, 클라이언트가 많으면 여러 경기가 동시에 진행된다.
+- 각 플레이어는 항상 **자기가 화면 아래쪽**, 상대가 위쪽(180도 뒤집힌 모습)으로 보인다.
 
 자세한 요구사항은 [`docs/NETWORK_GAME_AGENT_SPEC.md`](docs/NETWORK_GAME_AGENT_SPEC.md)를 참고한다.
 
-## 기술 스택
-
-- Java 21
-- Java Swing (GUI)
-- Java Socket (TCP)
-- Gradle 9 (Wrapper 포함, Kotlin DSL) / JUnit 5
-
 ## 실행 방법
 
-```bash
-# 게임 실행 (메인 메뉴부터 시작)
-./gradlew :client:run
+Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 
-# 테스트
-./gradlew test
+```powershell
+# 터미널 1: 서버 (로그가 이 터미널에 찍힌다)
+.\server.bat
+
+# 터미널 2, 3: 클라이언트 (플레이어마다 하나씩)
+.\client.bat
 ```
 
-Windows에서는 `gradlew.bat`를 사용한다.
+- 서버를 먼저 켠다. 클라이언트는 `시작`을 누를 때 `127.0.0.1:7777`로 접속한다.
+- 두 스크립트는 실행 전에 자동으로 빌드한다(`gradlew jar`).
+- macOS/Linux 또는 스크립트 없이: `./gradlew -q runServer`, `./gradlew -q runClient`
+- 테스트: `.\gradlew.bat test`
 
-`게임 시작`을 누르면 같은 프로세스 안에 내장 서버가 루프백 임의 포트로 뜨고, P1·P2가 접속한 대기실로 넘어간다. 별도 서버 실행은 필요 없다.
+### 플레이 순서
 
-## 모듈 구조
+1. **타이틀**: 닉네임 입력 → `시작` (닉네임은 필수, 접속 중인 사람과 중복 불가)
+2. **메인**: 하단 탭 3개
+   - `캐릭터 · 스킬 · 키`: 캐릭터 1개, 스킬 카드 3장, 키 설정
+   - `빠른 매칭`: 대기열에 먼저 온 두 명이 바로 경기
+   - `방 목록`: 방 만들기 / 입장 → 둘 다 `준비`하면 경기
+3. **대전**: 이동 `W A S D`, 스킬 `J K L`, 궁극기 `H`. 기본 공격은 쿨타임마다 자동 발사. `Esc` 기권
+4. **결과**: 승패와 양쪽이 준 피해량 → `메인으로`
+
+## 구조
 
 ```text
-shared/   클라이언트·서버 공용
-  data/       CharacterDefinition, SkillDefinition, SkillCardDefinition, GameData(데이터 파일 로더)
-  model/      Side, InputAction, AbilitySlot, 스냅숏(GameSnapshot 등)
-  protocol/   Message(메시지 정의), MessageCodec(길이 접두 프레이밍), Connection(송수신 스레드)
-  rules/      GameRules(임시값 모음), FacingMode
-  resources/data/*.properties   캐릭터·스킬·카드 정의 데이터
-server/   서버 권위 게임 엔진 + 루프백 전용 내장 TCP 서버 (단독 실행 진입점 없음)
-  engine/     GameWorld(규칙·판정), PlayerState, ProjectileState, LoadoutValidator
-  GameSession(대기실→전투→종료, 1세션), GameServer(127.0.0.1 바인딩, P1·P2 두 연결만 수락)
-client/   Swing 클라이언트 (실행 진입점)
-  input/      KeyBinding(넘버패드 구분), KeyMappings(프로필별 매핑·충돌 검사), KeyboardState(동시 입력)
-  net/        ClientSeat(플레이어 1명분 소켓 연결), Match(내장 서버 실행 + P1·P2 좌석 접속)
-  render/     ViewTransform(시점 변환), GameView(전장+HUD), Assets(에셋 로더)
-  ui/         메인 메뉴, 키 설정, 대기실(선택), 전투 화면
-assets/   에셋 (없으면 임시 도형으로 그림)
-docs/     요구사항 및 설계 문서
+src/main/java/pixelarena/
+  common/   서버·클라이언트 공용
+    Game.java        규칙 상수, 입력 행동(Action), 능력 칸(Ability), 상태 스냅숏
+    GameData.java    캐릭터·스킬·카드 정의와 로더, 선택(Loadout) 검증
+    Net.java         메시지 정의 + TCP 연결(Connection)
+  server/
+    GameServer.java  진입점. 접속·닉네임·빠른 매칭·방 관리, 터미널 로그
+    Match.java       경기 하나: 60Hz 틱, 입력 반영, 상태 전송
+    GameWorld.java   게임 규칙: 이동·발사·충돌·피해·승패
+  client/
+    ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
+    TitleScreen / MainScreen / SetupTab / BattleScreen / ResultScreen
+    Keys.java        키 설정, 동시 입력 추적
+    Ui.java          공통 색·위젯
+src/main/resources/data/*.properties   캐릭터·스킬·카드 수치
+assets/              이미지 에셋 (없으면 임시 도형으로 그림)
 ```
 
 ### 핵심 설계
 
-- **루프백 TCP 내장 서버:** `GameServer`는 `127.0.0.1`의 임의 포트에만 바인딩하므로 외부 PC는 접속할 수 없다. 세션은 하나이고 P1·P2 두 연결만 받으며, 세 번째 연결은 거부한다. P1이 슬롯을 받은 뒤 P2가 접속해 슬롯 순서가 고정된다.
-- **서버 권한:** 클라이언트는 입력 비트 마스크만 보낸다. 이동·발사·쿨타임·충돌·피해·승패는 `GameWorld`가 결정하고, 30Hz로 `GAME_STATE`를 전송한다.
-- **시점 변환은 한 곳에서만:** 입력 방향은 *플레이어 화면 기준*(위 = 상대 진영)으로 보내고, 서버가 진영에 따라 월드 방향으로 한 번만 바꾼다. 클라이언트는 `ViewTransform`으로 그릴 때만 좌표를 바꾼다(NORTH 진영은 180도 회전).
-- **메시지 경계:** `[int32 길이][uint8 타입][필드...]` 프레임. 최대 1MB.
-- **스레드:** 소켓마다 수신/송신 스레드를 따로 둬서 EDT와 서버 틱이 I/O 때문에 막히지 않는다. UI 갱신은 `SwingUtilities.invokeLater`로 EDT에서 한다.
+- **서버 권한:** 클라이언트는 누르고 있는 행동의 비트 마스크(`Net.Input`)만 보낸다. 누가 보냈는지는 서버가 TCP 연결로 판단하므로 남의 입력을 흉내 낼 수 없다.
+- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`GameWorld.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
+- **메시지:** `Net`의 record를 Java 직렬화(ObjectStream)로 주고받는다. 받을 때는 허용한 클래스만 역직렬화한다.
+- **스레드:** 연결마다 수신·송신 스레드를 따로 둔다. 서버 틱은 스레드 하나가 모든 경기를 60Hz로 돌린다. 클라이언트 화면 갱신은 EDT에서만 한다.
+- **서버 로그:** `[시:분:초.밀리초] [종류] 내용` 형식. 터미널 인코딩을 자동으로 따른다. 입력은 키 상태가 바뀔 때만 찍는다.
+
+```text
+[15:57:51.084] 서버 시작: 127.0.0.1:7777 (틱 60Hz) · 종료: Ctrl+C
+[15:58:02.311] [입장] alice (/127.0.0.1:50570) · 접속 1명
+[15:58:10.120] [매치#1 시작] alice(스트라이커 / 파이어볼,랜스,스파크) vs bob(가디언 / ...)
+[15:58:11.004] [입력] 매치#1 alice: 위+스킬 1
+[15:58:11.530] [피격] 매치#1 alice → bob 파이어볼 14 피해 (남은 체력 126)
+[15:58:40.918] [매치#1 종료] alice 승리 · 상대 체력 0 (피해량 alice 140 / bob 37)
+```
 
 ## 에셋 교체
 
-데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 그대로 적용된다.
+데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다.
 
 | 대상 | 경로 예 |
 |---|---|
-| 전장 스킨 | `assets/arenas/default.png` (이미지 아래쪽 = 내 진영으로 그려짐) |
-| 캐릭터 | `assets/characters/striker.png` (이미지 위쪽 = 정면) |
+| 전장 | `assets/arenas/default.png` (이미지 아래쪽 = 내 진영) |
+| 캐릭터 | `assets/characters/striker.png` (이미지 위쪽 = 정면. 상대는 자동으로 뒤집혀 그려짐) |
 | 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향) |
-| 카드 | `assets/ui/cards/fireball.png` |
 
-새 캐릭터나 카드를 추가하려면 `shared/src/main/resources/data/*.properties`에 항목을 추가하면 된다.
+## 임시값 / 아직 안 정한 것
 
-## 임시값 / 임시 결정 (명세 10장 미결정 항목)
-
-| 항목 | 현재 임시 처리 | 위치 |
+| 항목 | 현재 처리 | 위치 |
 |---|---|---|
-| 캐릭터 수 / 카드 수 / 수치 | 캐릭터 2종, 카드 5장, 모든 수치 임시 | `data/*.properties` |
-| 기본 공격 키 | **기본 매핑 없음**. 설정 화면에서 직접 지정 가능 | `KeyMappings` |
-| 스킬 '앞쪽' 기준 | 상대 진영 방향 고정 (`LAST_MOVE_DIRECTION`도 구현됨) | `GameRules.FACING_MODE` |
-| 화면 구성 | 좌우 2분할, 각 시점 자기 진영 아래 | `GameScreen` |
-| 카드 중복 장착 | 금지 | `GameRules.ALLOW_DUPLICATE_CARDS` |
-| 전장 크기 / 틱 | 600×1000, 30Hz, 보간·예측 없음 | `GameRules` |
+| 캐릭터·카드 수와 수치 | 캐릭터 2종, 카드 5장, 모든 수치 임시 | `data/*.properties` |
+| 기본 공격 주기 | 스트라이커 1초, 가디언 1.5초 | `skills.properties` |
+| 이동 속도 | 데이터 값 × 5 | `GameWorld.move` |
+| 스킬 '앞쪽' | 상대 진영 방향 고정 | `GameWorld.fire` |
+| 카드 중복 장착 | 금지 | `Game.ALLOW_DUPLICATE_CARDS` |
+| 전장 크기 / 틱 | 600×1000, 60Hz (120Hz는 테스트 후) | `Game` |
 | 승리 조건 | 단판, 체력 0이면 패배, 동시면 무승부 | `GameWorld.checkFinish` |
-| 연결 끊김 | 전투 중 끊기면 남은 플레이어 승리 | `GameSession.leave` |
-| 키 설정 저장 | 실행 중에만 유지(파일 저장 없음) | `KeyMappings` |
-| 전장 스킨 선택 | 고정 `default` | `GameRules.DEFAULT_ARENA_SKIN` |
-| HUD 궁극기·기본 공격 표시 | 스킬 1·2·3 오른쪽에 나란히 | `GameView.drawHud` |
+| 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
+| 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
 
-## 수동 검수가 필요한 항목
+## 직접 확인이 필요한 항목
 
-자동 테스트로 확인할 수 없는 부분이다.
+자동 테스트(엔진 규칙, 실제 소켓으로 매칭·방·경기 흐름, 키 처리, 시점 렌더링)로 확인하지 못하는 부분이다.
 
-- 실제 키보드에서 P1·P2 동시 입력, **넘버패드 Enter**와 Num Lock 켜짐/꺼짐 상태의 넘버패드 `0` · `.`
-- 실제 창에서 좌우 2분할 시점, HUD, 경기 종료·나가기 흐름
+- 실제 창 3개(서버 터미널 + 클라이언트 2)로 타이틀 → 매칭/방 → 대전 → 결과 → 메인 흐름
+- 실제 키보드에서 이동 + 스킬 동시 입력, 키 변경
+- 60Hz에서 화면 움직임이 부드러운지, 이동 속도 5배 체감
+- 서버 터미널(PowerShell / cmd)에서 한글 로그가 깨지지 않는지
 
 ## 커밋 메시지 규칙
 
-`<타입>: <한글 설명>` 형식을 사용한다.
-
-| 타입 | 용도 |
-|---|---|
-| `feat` | 새 기능 |
-| `fix` | 버그 수정 |
-| `refactor` | 동작 변경 없는 구조 개선 |
-| `docs` | 문서 변경 |
-| `test` | 테스트 추가·수정 |
-| `chore` | 빌드·설정·저장소 관리 |
-
-예: `chore: 초기 저장소 구성`
+`<타입>: <한글 설명>` — `feat` / `fix` / `refactor` / `docs` / `test` / `chore`
