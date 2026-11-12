@@ -103,7 +103,7 @@ public final class GameWorld {
         // 화면 → 월드 변환은 여기서 단 한 번 수행한다.
         double worldX = viewX / len * p.side.viewToWorldSign();
         double worldY = viewY / len * p.side.viewToWorldSign();
-        double step = p.character.moveSpeed() * dt;
+        double step = p.character.moveSpeed() * dt * 5;
         double r = p.character.radius();
         p.x = clamp(p.x + worldX * step, r, GameRules.FIELD_WIDTH - r);
         p.y = clamp(p.y + worldY * step, r, GameRules.FIELD_HEIGHT - r);
