@@ -134,76 +134,11 @@
 - `assets/characters/`, `assets/skills/`, `assets/arenas/`, `assets/ui/` 에서 이미지를 읽는다.
 - 에셋이 없으면 임시 도형으로 그린다. 에셋 경로는 유지한다.
 - 모든 이미지는 **처음부터 그 크기의 도트 그림**(PNG)이어야 한다. 큰 그림을 부드럽게 줄이면 흐려지고, 그걸 확대하면 더 흐려진다.
-
-### 8.1 캐릭터
-
-| 항목 | 값 |
-|---|---|
-| 형식 | PNG, **실제 투명 배경**(체크무늬·배경색 금지) |
-| 프레임 칸 | **64 × 64** |
-| 크기 | 머리~발 **50px**(정면은 48px. 정면이 더 커 보여서 2px 줄임), 몸통 폭 약 24~30px. 무기·머리카락 포함 칸 안 |
-| 기준점 | 모든 프레임에서 **발바닥 y = 60, 가로 중앙 x = 32** |
-| 방향 | **뒷모습** = 내 캐릭터(화면 위를 봄), **정면** = 상대(화면 아래, 보는 사람 쪽을 봄). 좌우·대각선 없음. 회전시키지 않는다 |
-| 시점 | 위에서 비스듬히 내려다보는 탑다운 3/4 |
-| 그림자 | 넣지 않는다(게임이 발밑에 그린다) |
-| 스타일 | 외곽선 1px, 안티앨리어싱 없음, 32색 이하 |
-
-시트 배치: 8열 × 10행 = 512 × 640.
-
-| 행 | 동작 | 프레임 |
-|---|---|---|
-| 0 / 4 | 뒷모습 / 정면 대기 | 4 |
-| 1 / 5 | 뒷모습 / 정면 이동 | 4~6 |
-| 2 / 6 | 뒷모습 / 정면 공격 | 4~6 |
-| 3 / 7 | 뒷모습 / 정면 피격 | 2 |
-| 8 | 쓰러짐 | 3~4 |
-| 9 | 궁극기 시전(뒷모습 3 + 정면 3) | 6 |
-
-- 지금 코드는 시트가 아니라 한 장짜리 `<캐릭터>_back.png`, `<캐릭터>_front.png` 를 읽는다(임시). 애니메이션은 시트가 생기면 붙인다.
-
-### 8.2 전장
-
-| 항목 | 값 |
-|---|---|
-| 형식 | PNG **384 × 624** 한 장(바닥·벽·주변 배경 전부). `assets/arenas/default.png` |
-| 활동 영역(바닥) | (60, 36)부터 **264 × 552**, 즉 x 60~324, y 36~588 |
-| 바닥 타일 | 24px 격자, (60, 36)에서 시작(11 × 23칸) |
-| 중앙선 | y = 312, 구조물 **8px 이하** |
-| 진영 | 위 = 상대, 아래 = 나. 위아래 대칭(색조는 달라도 됨) |
-| 벽·배경 | 바닥 바깥(좌우 60, 위아래 36)에 자유롭게. 위쪽 벽 앞면은 바닥을 8px까지 덮어도 됨 |
-| 금지 | 캐릭터·UI·글자. 바닥은 **채도·대비를 낮게**(캐릭터·투사체가 잘 보이게), 밝은 효과는 벽 쪽에만 |
-
-- 배치 안내: `assets/arenas/template_guide.png`(분홍 = 활동 영역, 하늘색 = 중앙선). 이미지가 없을 때는 코드로 찍은 임시 배경(`ArenaArt`)을 쓴다.
-
-### 8.3 AI로 만들 때
-
-AI 이미지 도구는 64×64 같은 작은 크기를 정확히 못 만든다. **N배 크기로, 픽셀 하나를 N×N 블록으로** 그리게 한 뒤, 받은 그림을 **nearest로 정확히 1/N** 줄이고, 크기·기준점을 확인해 어긋난 픽셀을 손본다.
-
-캐릭터(한 프레임씩, N = 16, 1024 → 64). 첫 프레임을 확정한 뒤 그 이미지를 참고로 넣고 포즈만 바꾼다.
-
-```
-Pixel art game sprite, single frame, transparent background (real alpha, no checkerboard).
-Canvas 1024x1024 representing a 64x64 pixel grid: every pixel is an exact 16x16 block.
-Chibi character about 50 pixels tall (of 64), body ~26 pixels wide, centered horizontally,
-feet touching y=60 of 64. Top-down 3/4 view. [BACK VIEW facing away / FRONT VIEW facing viewer].
-Hard pixel edges, no anti-aliasing, no blur, no glow outside the character,
-1-pixel dark outline, max 32 colors, no ground shadow, no text.
-Pose: [idle / walk frame 2 of 4 / attack ...]
-Character: [캐릭터 설명]
-```
-
-전장(N = 4, 1536 × 2496 → 384 × 624). `template_guide.png` 를 참고 이미지로 같이 준다.
-
-```
-Pixel art top-down 3/4 view 1v1 battle arena, full image, no characters, no UI, no text.
-Canvas 1536x2496 representing a 384x624 pixel grid: every pixel is an exact 4x4 block.
-Playable stone floor exactly at pixels x=60..324, y=36..588 (264x552), 24-pixel tile grid starting at (60,36).
-Thin divider across the floor at y=312, at most 8 pixels thick, small emblem in the center.
-Top half = enemy side, bottom half = player side, mirrored layout.
-Walls and decoration only outside the floor (60 px left/right, 36 px top/bottom): stone walls, pillars, torches, moss.
-Floor low contrast and desaturated so characters stay readable.
-Hard pixel edges, no anti-aliasing, no blur, limited palette. Follow the attached layout guide exactly.
-```
+- **형식·크기·기준점·AI 제작 프롬프트는 [ASSET_SPEC.md](ASSET_SPEC.md)를 따른다.** 요약:
+  - PNG만(webp·jpg 금지), 투명은 실제 알파. 처음부터 그 크기의 도트 그림.
+  - 전장 `arenas/default.png` 384 × 624 한 장, 바닥 (60, 36) 264 × 552, 중앙선 y = 312.
+  - 캐릭터 64 × 64 칸, 발바닥 (32, 60), 키 50(뒷모습) / 48(정면). 뒷모습 = 나, 정면 = 상대.
+  - AI는 N배 캔버스에 "픽셀 = N × N 블록"으로 그리게 하고, nearest로 정확히 1/N 줄인다.
 
 ## 9. 검수 시나리오
 

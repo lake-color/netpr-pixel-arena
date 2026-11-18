@@ -78,7 +78,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림)
 
 ## 에셋 교체
 
-데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다. 크기·기준점 규격과 AI 제작 방법은 명세서 8장.
+데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다. 크기·기준점 규격과 AI 프롬프트는 [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md).
 
 | 대상 | 경로 예 |
 |---|---|
