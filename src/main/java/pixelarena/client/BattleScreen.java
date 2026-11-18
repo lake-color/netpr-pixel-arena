@@ -31,7 +31,15 @@ import pixelarena.common.Net;
 // 서버 상태(월드 좌표)를 받아 그리기만 한다. 슬롯 1은 전장을 180도 돌려서 본다.
 // 매 프레임 키 상태를 서버로 보낸다(바뀌었을 때, 그리고 0.1초마다 한 번).
 final class BattleScreen extends JPanel {
-    private static final int HUD_HEIGHT = 128;
+    // 화면 명세(임시): 384×720 게임 px 캔버스 = 전장 384×624(벽 포함) + HUD 96. 정수배로 확대해서 띄운다.
+    static final int VIEW_W = 384;
+    static final int VIEW_H = 720;
+    static final int HUD_HEIGHT = 96;
+    static final int ARENA_H = VIEW_H - HUD_HEIGHT;
+    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
+    static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
+    private BufferedImage canvas;
+    private BufferedImage background;
     private static final long FLASH_NANOS = 350_000_000L;
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
@@ -109,16 +117,16 @@ final class BattleScreen extends JPanel {
             g.dispose();
             return;
         }
-        int areaH = Math.max(100, getHeight() - HUD_HEIGHT);
-        double scale = Math.min(getWidth() / (double) Game.FIELD_WIDTH, areaH / (double) Game.FIELD_HEIGHT);
-        int w = (int) Math.round(Game.FIELD_WIDTH * scale);
-        int h = (int) Math.round(Game.FIELD_HEIGHT * scale);
-        int ox = (getWidth() - w) / 2;
-        int oy = (areaH - h) / 2;
-
-        Graphics2D f = (Graphics2D) g.create(ox, oy, w, h);
-        drawField(f, w, h);
-        f.scale(scale, scale);
+        // 1) 전장(벽 포함)을 VIEW_W×ARENA_H 캔버스에 1배로 그린다.
+        if (canvas == null) {
+            canvas = new BufferedImage(VIEW_W, ARENA_H, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage skin = app.image("arenas/default.png"); // 있으면 전장 이미지, 없으면 임시 도트 배경
+            background = skin != null ? skin
+                    : ArenaArt.render(VIEW_W, ARENA_H, WALL_X, WALL_Y, Game.FIELD_WIDTH, Game.FIELD_HEIGHT);
+        }
+        Graphics2D f = canvas.createGraphics();
+        f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null);
+        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 활동 영역
         collectFlashes(me);
         int sign = Game.viewSign(me);
         for (Game.ProjectileView p : snap.projectiles()) {
@@ -131,49 +139,62 @@ final class BattleScreen extends JPanel {
         drawFlashes(f);
         f.dispose();
 
+        // 2) 물리 픽셀 기준 정수배로 확대해서 화면 가운데에 놓는다(Windows 배율 무시).
+        AffineTransform t = g.getTransform();
+        double dpi = t.getScaleX();
+        int physW = (int) Math.floor(getWidth() * dpi);
+        int physH = (int) Math.floor(getHeight() * dpi);
+        int k = pixelScale(physW, physH);
+        int px = (physW - VIEW_W * k) / 2;
+        int py = (physH - VIEW_H * k) / 2;
+        Graphics2D p = (Graphics2D) g0.create();
+        p.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX(), t.getTranslateY()));
+        p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        p.drawImage(canvas, px, py, VIEW_W * k, ARENA_H * k, null);
+
+        // 3) HUD는 글자가 선명하도록 확대 이미지가 아니라 같은 배율로 직접 그린다.
         Game.PlayerView mine = snap.player(me);
         if (mine != null) {
-            drawHud(g, mine, ox, areaH, w);
+            p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            p.translate(px, py + ARENA_H * k);
+            p.scale(k, k);
+            drawHud(p, mine, 0, 0, VIEW_W);
         }
+        p.dispose();
         g.dispose();
     }
 
-    private void drawField(Graphics2D g, int w, int h) {
-        BufferedImage skin = app.image("arenas/default.png"); // 이미지 아래쪽 = 내 진영
-        if (skin != null) {
-            g.drawImage(skin, 0, 0, w, h, null);
-            return;
-        }
-        // 에셋이 없을 때의 임시 전장
-        g.setColor(new Color(34, 52, 44));
-        g.fillRect(0, 0, w, h);
-        g.setColor(new Color(255, 80, 70, 28));
-        g.fillRect(0, 0, w, h / 2);
-        g.setColor(new Color(70, 150, 255, 28));
-        g.fillRect(0, h / 2, w, h - h / 2);
-        g.setColor(new Color(255, 255, 255, 22));
-        int step = Math.max(8, w / 12);
-        for (int x = 0; x < w; x += step) {
-            g.drawLine(x, 0, x, h);
-        }
-        for (int y = 0; y < h; y += step) {
-            g.drawLine(0, y, w, y);
-        }
-        g.setColor(new Color(255, 255, 255, 90));
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{10f, 8f}, 0f));
-        g.drawLine(0, h / 2, w, h / 2);
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(new Color(255, 255, 255, 60));
-        g.drawRect(0, 0, w - 1, h - 1);
+    // 캔버스 VIEW_W×VIEW_H를 물리 픽셀에 정수배로 맞춘다. 1배도 안 들어가면 1.
+    static int pixelScale(int physW, int physH) {
+        return Math.max(1, Math.min(physW / VIEW_W, physH / VIEW_H));
+    }
+
+    // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 들어가는 가장 큰 정수배.
+    static java.awt.Dimension preferredWindowContent(java.awt.GraphicsConfiguration gc) {
+        double dpi = gc.getDefaultTransform().getScaleX();
+        java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int k = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
+        return new java.awt.Dimension((int) Math.ceil(VIEW_W * k / dpi), (int) Math.ceil(VIEW_H * k / dpi));
     }
 
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, double fx, double fy, boolean mine) {
         GameData.Character ch = app.data.character(p.characterId());
         double r = ch != null ? ch.radius() : 18;
-        BufferedImage img = ch != null ? app.image(ch.image()) : null;
+        // 임시: 내 캐릭터는 뒷모습(_back), 상대는 정면(_front).
+        // 판정 미리보기: 몸통 직사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변. (서버 판정은 아직 원)
+        BufferedImage img = ch != null ? app.image(ch.image().replace(".png", mine ? "_back.png" : "_front.png")) : null;
         Color color = mine ? Ui.MINE : Ui.ENEMY;
         if (img != null) {
-            drawRotated(g, img, x, y, r * 2.4, fx, fy); // 상대는 정면이 아래를 향하므로 뒤집혀 그려진다
+            int hw = 12;
+            int hh = 19;
+            g.setColor(new Color(0, 0, 0, 90)); // 그림자
+            g.fill(new Ellipse2D.Double(x - 14, y + hh - 4, 28, 8));
+            g.drawImage(img, (int) Math.round(x - img.getWidth() / 2.0), (int) Math.round(y + hh - img.getHeight()),
+                    null);
+            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150)); // 판정 사각형(확인용)
+            g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
+            r = img.getHeight() - hh; // 이름·체력바를 머리 위로
         } else {
             g.setColor(color);
             g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
@@ -184,15 +205,15 @@ final class BattleScreen extends JPanel {
             g.drawLine((int) x, (int) y, (int) (x + fx * (r + 10)), (int) (y + fy * (r + 10)));
             g.setStroke(new BasicStroke(1f));
         }
-        text(g, app.names.get(p.slot()), (int) x, (int) (y - r - 16), Color.WHITE, 13);
+        text(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
             int bx = (int) (x - bw / 2.0);
-            int by = (int) (y - r - 12);
+            int by = (int) (y - r - 6);
             g.setColor(new Color(0, 0, 0, 160));
-            g.fillRect(bx, by, bw, 5);
+            g.fillRect(bx, by, bw, 3);
             g.setColor(Ui.ENEMY);
-            g.fillRect(bx, by, (int) (bw * hpRatio(p)), 5);
+            g.fillRect(bx, by, (int) (bw * hpRatio(p)), 3);
         }
     }
 
@@ -254,7 +275,7 @@ final class BattleScreen extends JPanel {
 
     private void drawHud(Graphics2D g, Game.PlayerView me, int x, int top, int width) {
         g.setColor(new Color(22, 24, 30));
-        g.fillRect(0, top, getWidth(), getHeight() - top);
+        g.fillRect(x, top, width, HUD_HEIGHT);
         int pad = 10;
         int hpY = top + 10;
         int hpH = 18;

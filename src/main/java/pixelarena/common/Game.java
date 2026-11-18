@@ -14,9 +14,9 @@ public final class Game {
     public static final int PORT = 7777;
     public static final int TICK_RATE = 60;        // 120은 테스트 후 결정
 
-    public static final int FIELD_WIDTH = 600;     // 임시값
-    public static final int FIELD_HEIGHT = 1000;   // 임시값
-    public static final int SPAWN_MARGIN = 120;    // 임시값
+    public static final int FIELD_WIDTH = 264;     // 임시값
+    public static final int FIELD_HEIGHT = 552;    // 임시값
+    public static final int SPAWN_MARGIN = 64;     // 임시값
     public static final boolean ALLOW_DUPLICATE_CARDS = false; // 미결정 → 임시로 금지
 
     // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).

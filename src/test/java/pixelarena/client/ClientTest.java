@@ -104,19 +104,23 @@ class ClientTest {
         List<String> ids = List.of("striker_basic", "fireball", "lance", "spark", "striker_ult");
         List<Integer> zero = List.of(0, 0, 0, 0, 0);
         List<Integer> total = List.of(1000, 3000, 7000, 3500, 20000);
+        float cx = Game.FIELD_WIDTH / 2f;
         app.snapshot = new Game.Snapshot(1, List.of(
-                new Game.PlayerView(0, "striker", 300, 880, 0, -1, 100, 100, ids, zero, total),
-                new Game.PlayerView(1, "striker", 300, 120, 0, 1, 100, 100, ids, zero, total)), List.of());
-        app.battle.setSize(600, 1128);
+                new Game.PlayerView(0, "striker", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, ids, zero,
+                        total),
+                new Game.PlayerView(1, "striker", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, ids, zero, total)), List.of());
+        // 캔버스와 같은 크기 → 1배. 중앙선(캔버스 y) 위가 상대 진영, 아래가 내 진영.
+        app.battle.setSize(BattleScreen.VIEW_W, BattleScreen.VIEW_H);
+        int mid = BattleScreen.WALL_Y + Game.FIELD_HEIGHT / 2;
         for (int slot = 0; slot < 2; slot++) {
             app.mySlot = slot;
-            BufferedImage img = new BufferedImage(600, 1128, BufferedImage.TYPE_INT_RGB);
+            BufferedImage img = new BufferedImage(BattleScreen.VIEW_W, BattleScreen.VIEW_H, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img.createGraphics();
             app.battle.paint(g);
             g.dispose();
-            assertTrue(count(img, Ui.MINE.getRGB(), 500, 1000) > 50, "슬롯 " + slot + ": 내 캐릭터는 아래쪽");
-            assertEquals(0, count(img, Ui.MINE.getRGB(), 0, 500), "슬롯 " + slot + ": 위쪽에는 내 색이 없다");
-            assertTrue(count(img, Ui.ENEMY.getRGB(), 0, 500) > 50, "슬롯 " + slot + ": 상대는 위쪽");
+            assertTrue(count(img, Ui.MINE.getRGB(), mid, BattleScreen.ARENA_H) > 50, "슬롯 " + slot + ": 내 캐릭터는 아래쪽");
+            assertEquals(0, count(img, Ui.MINE.getRGB(), 0, mid), "슬롯 " + slot + ": 위쪽에는 내 색이 없다");
+            assertTrue(count(img, Ui.ENEMY.getRGB(), 0, mid) > 50, "슬롯 " + slot + ": 상대는 위쪽");
         }
         assertEquals(Game.FIELD_WIDTH - 100, BattleScreen.viewX(1, 100), 0.001);
         assertEquals(100, BattleScreen.viewX(0, 100), 0.001);

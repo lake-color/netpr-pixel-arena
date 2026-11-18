@@ -99,10 +99,18 @@ public final class ClientMain implements Connection.Listener {
         });
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
-        frame.setMinimumSize(new Dimension(560, 640));
-        frame.setSize(900, 900);
+        frame.setMinimumSize(new Dimension(400, 600));
+        // 임시: 360×640 캔버스를 화면에 들어가는 최대 정수배로 띄우는 크기
+        root.setPreferredSize(BattleScreen.preferredWindowContent(frame.getGraphicsConfiguration()));
+        frame.pack();
         frame.setLocationByPlatform(true);
         frame.setVisible(true);
+        // 창이 작업표시줄에 가리면 위로 올린다.
+        java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        java.awt.Rectangle b = frame.getBounds();
+        if (b.y + b.height > usable.y + usable.height) {
+            frame.setLocation(b.x, Math.max(usable.y, usable.y + usable.height - b.height));
+        }
     }
 
     void show(String screen) {

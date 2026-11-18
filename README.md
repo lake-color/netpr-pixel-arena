@@ -78,12 +78,12 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림)
 
 ## 에셋 교체
 
-데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다.
+데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다. 크기·기준점 규격과 AI 제작 방법은 명세서 8장.
 
 | 대상 | 경로 예 |
 |---|---|
-| 전장 | `assets/arenas/default.png` (이미지 아래쪽 = 내 진영) |
-| 캐릭터 | `assets/characters/striker.png` (이미지 위쪽 = 정면. 상대는 자동으로 뒤집혀 그려짐) |
+| 전장 | `assets/arenas/default.png` (384×624, 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`) |
+| 캐릭터 | `assets/characters/striker_back.png` (내 캐릭터, 뒷모습) / `striker_front.png` (상대, 정면). 64칸, 발밑 기준 |
 | 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향) |
 
 ## 임시값 / 아직 안 정한 것
@@ -95,7 +95,9 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림)
 | 이동 속도 | 데이터 값 × 5 | `GameWorld.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `GameWorld.fire` |
 | 카드 중복 장착 | 금지 | `Game.ALLOW_DUPLICATE_CARDS` |
-| 전장 크기 / 틱 | 600×1000, 60Hz (120Hz는 테스트 후) | `Game` |
+| 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
+| 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |
+| 충돌 범위 | 원(반지름 16). 직사각형 검토 중, 화면엔 24×38 사각형 표시 | `characters.properties`, `BattleScreen.drawPlayer` |
 | 승리 조건 | 단판, 체력 0이면 패배, 동시면 무승부 | `GameWorld.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
 | 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
