@@ -102,8 +102,9 @@ public final class Net {
             void onClosed(Connection c);
         }
 
+        // maxbytes·maxrefs는 연결 하나가 받은 누적량이라 60Hz 상태 전송에서 경기 도중 끊긴다. 쓰지 않는다.
         private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter(
-                "maxdepth=10;maxrefs=100000;maxbytes=1000000;pixelarena.common.**;java.lang.*;java.util.*;!*");
+                "maxdepth=10;maxarray=10000;pixelarena.common.**;java.lang.*;java.util.*;!*");
         private static final Msg CLOSE = new Surrender();
 
         private final Socket socket;

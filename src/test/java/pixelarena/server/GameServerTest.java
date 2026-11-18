@@ -1,15 +1,20 @@
 package pixelarena.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -248,5 +253,48 @@ class GameServerTest {
         Net.Result r = a.await(Net.Result.class);
         assertEquals(slot, r.winnerSlot());
         assertTrue(r.damageDealt().get(slot) >= 100);
+    }
+
+    // 회귀: 수신 필터의 누적 한도(maxbytes 1MB) 때문에 60Hz 상태를 약 20초(1,200개) 받으면 연결이 끊겼다.
+    @Test
+    void connectionSurvivesLongStateStream() throws Exception {
+        int count = 6000; // 60Hz로 100초 분량, 누적 약 5MB
+        try (ServerSocket ss = new ServerSocket(0, 1, InetAddress.getByName(Game.HOST))) {
+            Socket socket = new Socket(Game.HOST, ss.getLocalPort());
+            Connection sender = new Connection(ss.accept());
+            CountDownLatch received = new CountDownLatch(count);
+            AtomicBoolean closed = new AtomicBoolean();
+            Connection receiver = new Connection(socket);
+            receiver.start(new Connection.Listener() {
+                @Override
+                public void onMessage(Connection c, Msg msg) {
+                    received.countDown();
+                }
+
+                @Override
+                public void onClosed(Connection c) {
+                    closed.set(true);
+                }
+            });
+            sender.start(new Connection.Listener() {
+                @Override
+                public void onMessage(Connection c, Msg msg) {
+                }
+
+                @Override
+                public void onClosed(Connection c) {
+                }
+            });
+            Game.PlayerView p = new Game.PlayerView(0, "striker", 1, 2, 0, 1, 100, 100,
+                    List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1));
+            Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4, 5);
+            for (int i = 0; i < count; i++) {
+                sender.send(new Net.State(new Game.Snapshot(i, List.of(p, p), List.of(pr, pr, pr))));
+            }
+            assertTrue(received.await(30, TimeUnit.SECONDS), "남은 메시지 " + received.getCount() + "개");
+            assertFalse(closed.get(), "수신 중 연결이 끊김");
+            sender.close();
+            receiver.close();
+        }
     }
 }
