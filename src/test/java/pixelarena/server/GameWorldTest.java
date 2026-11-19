@@ -17,10 +17,10 @@ import pixelarena.common.Net;
 class GameWorldTest {
     private static final double TICK_MS = 1000.0 / Game.TICK_RATE;
     private final GameData data = GameData.load();
-    private final Loadout striker = new Loadout("striker", List.of("fireball", "lance", "spark"));
+    private final Loadout nova = new Loadout("nova", List.of("fireball", "lance", "spark"));
 
     private GameWorld world() {
-        return new GameWorld(data, striker, striker);
+        return new GameWorld(data, nova, nova);
     }
 
     @Test
@@ -63,7 +63,7 @@ class GameWorldTest {
             w.tick(TICK_MS);
         }
         Game.PlayerView p = w.snapshot(0).player(0);
-        double r = data.character("striker").radius();
+        double r = data.character("nova").radius();
         assertEquals(r, p.x(), 0.01);
         assertEquals(Game.FIELD_HEIGHT - r, p.y(), 0.01);
     }
@@ -119,11 +119,11 @@ class GameWorldTest {
 
     @Test
     void loadoutValidation() {
-        assertNull(data.validate(striker));
+        assertNull(data.validate(nova));
         assertNotNull(data.validate(null));
         assertNotNull(data.validate(new Loadout("nobody", List.of("fireball", "lance", "spark"))));
-        assertNotNull(data.validate(new Loadout("striker", List.of("fireball", "lance"))));
-        assertNotNull(data.validate(new Loadout("striker", List.of("fireball", "lance", "nothing"))));
-        assertNotNull(data.validate(new Loadout("striker", List.of("fireball", "fireball", "lance"))));
+        assertNotNull(data.validate(new Loadout("nova", List.of("fireball", "lance"))));
+        assertNotNull(data.validate(new Loadout("nova", List.of("fireball", "lance", "nothing"))));
+        assertNotNull(data.validate(new Loadout("nova", List.of("fireball", "fireball", "lance"))));
     }
 }

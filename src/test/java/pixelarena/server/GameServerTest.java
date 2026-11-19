@@ -28,7 +28,7 @@ import pixelarena.common.Net.Msg;
 
 // 실제 TCP 소켓으로 클라이언트 여러 개를 붙여 닉네임·매칭·방·경기 흐름을 확인한다.
 class GameServerTest {
-    private static final Loadout LOADOUT = new Loadout("striker", List.of("fireball", "lance", "spark"));
+    private static final Loadout LOADOUT = new Loadout("nova", List.of("fireball", "lance", "spark"));
     private GameServer server;
 
     @BeforeEach
@@ -121,7 +121,7 @@ class GameServerTest {
     @Test
     void invalidLoadoutIsRejectedByServer() throws Exception {
         TestClient a = joined("alice");
-        a.conn.send(new Net.QueueJoin(new Loadout("striker", List.of("fireball", "lance"))));
+        a.conn.send(new Net.QueueJoin(new Loadout("nova", List.of("fireball", "lance"))));
         assertTrue(a.await(Net.Error.class).text().contains("3장"));
         a.conn.send(new Net.RoomCreate("방", new Loadout("nobody", List.of("fireball", "lance", "spark"))));
         assertTrue(a.await(Net.Error.class).text().contains("캐릭터"));
@@ -285,7 +285,7 @@ class GameServerTest {
                 public void onClosed(Connection c) {
                 }
             });
-            Game.PlayerView p = new Game.PlayerView(0, "striker", 1, 2, 0, 1, 100, 100,
+            Game.PlayerView p = new Game.PlayerView(0, "nova", 1, 2, 0, 1, 100, 100,
                     List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1));
             Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4, 5);
             for (int i = 0; i < count; i++) {

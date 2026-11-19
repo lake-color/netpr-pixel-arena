@@ -85,7 +85,7 @@ class ClientTest {
         app.main.onRoomList(List.of(new Net.RoomInfo(1, "방", "bob", 1)));
         app.main.onQueue(true);
         app.main.onQueue(false);
-        app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("alice", "striker", false))));
+        app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("alice", "nova", false))));
         app.main.onRoomState(new Net.RoomState(-1, "", List.of()));
         app.main.showError("오류");
         for (String tab : List.of(MainScreen.SETUP, MainScreen.MATCH, MainScreen.ROOMS)) {
@@ -106,9 +106,9 @@ class ClientTest {
         List<Integer> total = List.of(1000, 3000, 7000, 3500, 20000);
         float cx = Game.FIELD_WIDTH / 2f;
         app.snapshot = new Game.Snapshot(1, List.of(
-                new Game.PlayerView(0, "striker", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, ids, zero,
+                new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, ids, zero,
                         total),
-                new Game.PlayerView(1, "striker", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, ids, zero, total)), List.of());
+                new Game.PlayerView(1, "nova", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, ids, zero, total)), List.of());
         // 캔버스와 같은 크기 → 1배. 중앙선(캔버스 y) 위가 상대 진영, 아래가 내 진영.
         app.battle.setSize(BattleScreen.VIEW_W, BattleScreen.VIEW_H);
         int mid = BattleScreen.WALL_Y + Game.FIELD_HEIGHT / 2;

@@ -213,13 +213,17 @@ final class BattleScreen extends JPanel {
         if (img != null) {
             int hw = 12;
             int hh = 19;
-            g.setColor(new Color(0, 0, 0, 90)); // 그림자
-            g.fill(new Ellipse2D.Double(x - 14, y + hh - 4, 28, 8));
-            g.drawImage(img, (int) Math.round(x - img.getWidth() / 2.0), (int) Math.round(y + hh - img.getHeight()),
-                    null);
+            // 64칸 그림은 발바닥 y = 60이고 그림자가 그림에 들어 있다. 그 외(임시 그림)는 맨 아래 = 발바닥.
+            boolean cell64 = img.getHeight() == 64;
+            int foot = cell64 ? 60 : img.getHeight();
+            if (!cell64) {
+                g.setColor(new Color(0, 0, 0, 90)); // 그림자
+                g.fill(new Ellipse2D.Double(x - 14, y + hh - 4, 28, 8));
+            }
+            g.drawImage(img, (int) Math.round(x - img.getWidth() / 2.0), (int) Math.round(y + hh - foot), null);
             g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150)); // 판정 사각형(확인용)
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
-            r = img.getHeight() - hh; // 이름·체력바를 머리 위로
+            r = (cell64 ? 50 : img.getHeight()) - hh; // 이름·체력바를 머리 위로 (64칸은 키 50)
         } else {
             g.setColor(color);
             g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
