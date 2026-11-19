@@ -38,3 +38,6 @@ desktop.ini
 # ===== 로컬 설정 (사용자별 키 설정 등) =====
 *.local.properties
 local.properties
+
+# ===== 에셋 (이미지 등은 저장소에 올리지 않음) =====
+assets/
