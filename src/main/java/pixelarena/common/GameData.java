@@ -22,7 +22,7 @@ public final class GameData {
     }
 
     public record Character(String id, String name, String description, String image,
-                            int maxHp, double moveSpeed, double radius, String basicAttackId, String ultimateId) {
+                            int maxHp, double moveSpeed, String basicAttackId, String ultimateId) {
     }
 
     public record Card(String id, String name, String image, String skillId) {
@@ -51,7 +51,7 @@ public final class GameData {
             String k = "character." + id + ".";
             data.characters.put(id, new Character(id, req(cp, k + "name"), cp.getProperty(k + "description", ""),
                     cp.getProperty(k + "image", ""), (int) num(cp, k + "maxHp"), num(cp, k + "moveSpeed"),
-                    num(cp, k + "radius"), data.skill(req(cp, k + "basicAttack")).id(),
+                    data.skill(req(cp, k + "basicAttack")).id(),
                     data.skill(req(cp, k + "ultimate")).id()));
         }
         Properties dp = read("data/cards.properties");

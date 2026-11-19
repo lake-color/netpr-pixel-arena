@@ -205,14 +205,14 @@ final class BattleScreen extends JPanel {
 
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, double fx, double fy, boolean mine) {
         GameData.Character ch = app.data.character(p.characterId());
-        double r = ch != null ? ch.radius() : 18;
-        // 임시: 내 캐릭터는 뒷모습(_back), 상대는 정면(_front).
-        // 판정 미리보기: 몸통 직사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변. (서버 판정은 아직 원)
+        int hw = Game.BODY_HALF_W;
+        int hh = Game.BODY_HALF_H;
+        double r = hh;
+        // 내 캐릭터는 뒷모습(_back), 상대는 정면(_front).
+        // 판정: 몸통 사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변.
         BufferedImage img = ch != null ? app.image(ch.image().replace(".png", mine ? "_back.png" : "_front.png")) : null;
         Color color = mine ? Ui.MINE : Ui.ENEMY;
         if (img != null) {
-            int hw = 12;
-            int hh = 19;
             // 64칸 그림은 발바닥 y = 60이고 그림자가 그림에 들어 있다. 그 외(임시 그림)는 맨 아래 = 발바닥.
             boolean cell64 = img.getHeight() == 64;
             int foot = cell64 ? 60 : img.getHeight();
@@ -225,11 +225,11 @@ final class BattleScreen extends JPanel {
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
             r = (cell64 ? 50 : img.getHeight()) - hh; // 이름·체력바를 머리 위로 (64칸은 키 50)
         } else {
+            // 그림이 없으면 판정 사각형을 그대로 그린다.
             g.setColor(color);
-            g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+            g.fillRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2, hh * 2);
             g.setColor(Color.WHITE);
-            g.setStroke(new BasicStroke(2f));
-            g.draw(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+            g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
             g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.drawLine((int) x, (int) y, (int) (x + fx * (r + 10)), (int) (y + fy * (r + 10)));
             g.setStroke(new BasicStroke(1f));

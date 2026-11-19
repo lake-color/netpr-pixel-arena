@@ -17,7 +17,11 @@ public final class Game {
     public static final int FIELD_WIDTH = 264;     // 임시값
     public static final int FIELD_HEIGHT = 552;    // 임시값
     public static final int SPAWN_MARGIN = 64;     // 임시값
-    public static final boolean ALLOW_DUPLICATE_CARDS = false; // 미결정 → 임시로 금지
+    public static final boolean ALLOW_DUPLICATE_CARDS = false; // 카드 3장, 같은 카드 중복 금지
+
+    // 캐릭터 판정: 몸통 사각형 24×38. 캐릭터 위치 = 사각형 중심, 발바닥 = 사각형 아래 변.
+    public static final int BODY_HALF_W = 12;
+    public static final int BODY_HALF_H = 19;
 
     // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).
     public static int forwardY(int slot) {

@@ -108,10 +108,9 @@ final class GameWorld {
         }
         double len = Math.hypot(vx, vy);
         double step = p.character.moveSpeed() * dt * 5;
-        double r = p.character.radius();
         int sign = Game.viewSign(p.slot);
-        p.x = clamp(p.x + vx / len * sign * step, r, Game.FIELD_WIDTH - r);
-        p.y = clamp(p.y + vy / len * sign * step, r, Game.FIELD_HEIGHT - r);
+        p.x = clamp(p.x + vx / len * sign * step, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
+        p.y = clamp(p.y + vy / len * sign * step, Game.BODY_HALF_H, Game.FIELD_HEIGHT - Game.BODY_HALF_H);
     }
 
     private void useAbilities(Player p, double dtMs, List<Net.Event> events) {
@@ -138,7 +137,7 @@ final class GameWorld {
             double angle = base + (count == 1 ? 0 : -spread / 2 + spread * k / (count - 1));
             double dx = Math.cos(angle);
             double dy = Math.sin(angle);
-            double r = p.character.radius();
+            double r = Game.BODY_HALF_H; // 몸통 앞쪽 끝에서 나간다
             projectiles.add(new Projectile(p.slot, skill, p.x + dx * r, p.y + dy * r,
                     dx * skill.speed(), dy * skill.speed()));
         }
@@ -152,9 +151,10 @@ final class GameWorld {
             pr.y += pr.vy * dt;
             pr.traveled += pr.skill.speed() * dt;
             Player target = players[1 - pr.owner];
-            double reach = pr.skill.radius() + target.character.radius();
-            double dx = pr.x - target.x;
-            double dy = pr.y - target.y;
+            // 투사체(원)와 몸통 사각형이 겹치면 명중: 사각형에서 원 중심까지 가장 가까운 거리 ≤ 반지름.
+            double dx = pr.x - clamp(pr.x, target.x - Game.BODY_HALF_W, target.x + Game.BODY_HALF_W);
+            double dy = pr.y - clamp(pr.y, target.y - Game.BODY_HALF_H, target.y + Game.BODY_HALF_H);
+            double reach = pr.skill.radius();
             if (target.hp > 0 && dx * dx + dy * dy <= reach * reach) {
                 target.hp = Math.max(0, target.hp - pr.skill.damage());
                 hits.add(new Hit(pr.owner, target.slot, pr.skill.id(), pr.skill.damage(), target.hp));

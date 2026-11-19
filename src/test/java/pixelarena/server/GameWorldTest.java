@@ -63,9 +63,8 @@ class GameWorldTest {
             w.tick(TICK_MS);
         }
         Game.PlayerView p = w.snapshot(0).player(0);
-        double r = data.character("nova").radius();
-        assertEquals(r, p.x(), 0.01);
-        assertEquals(Game.FIELD_HEIGHT - r, p.y(), 0.01);
+        assertEquals(Game.BODY_HALF_W, p.x(), 0.01);
+        assertEquals(Game.FIELD_HEIGHT - Game.BODY_HALF_H, p.y(), 0.01);
     }
 
     @Test
