@@ -96,7 +96,7 @@ final class Match {
             c.conn.send(state);
         }
         if (world.finished()) {
-            finish(world.winner(), world.winner() < 0 ? "동시에 쓰러짐" : "상대 체력 0");
+            finish(world.winner(), world.finishReason());
         }
     }
 

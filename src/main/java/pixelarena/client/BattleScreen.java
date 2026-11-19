@@ -161,7 +161,7 @@ final class BattleScreen extends JPanel {
             p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             p.translate(px, py + arenaH);
             p.scale(s, s);
-            drawHud(p, mine, 0, 0, VIEW_W);
+            drawHud(p, mine, snap.tick(), 0, 0, VIEW_W);
         }
         p.dispose();
         g.dispose();
@@ -300,22 +300,26 @@ final class BattleScreen extends JPanel {
         g.setStroke(new BasicStroke(1f));
     }
 
-    // ===== HUD: 체력바(위) → 스킬 쿨타임(아래) =====
+    // ===== HUD: 체력바 + 남은 시간(위) → 스킬 쿨타임(아래) =====
 
-    private void drawHud(Graphics2D g, Game.PlayerView me, int x, int top, int width) {
+    private void drawHud(Graphics2D g, Game.PlayerView me, long tick, int x, int top, int width) {
         g.setColor(new Color(22, 24, 30));
         g.fillRect(x, top, width, HUD_HEIGHT);
         int pad = 10;
         int hpY = top + 10;
         int hpH = 18;
-        int hpW = width - pad * 2;
+        int timeW = 40;
+        int hpW = width - pad * 2 - timeW - 6;
+        long leftSec = Math.max(0, (long) Math.ceil((Game.MATCH_TIME_MS - tick * 1000.0 / Game.TICK_RATE) / 1000.0));
+        text(g, String.format("%d:%02d", leftSec / 60, leftSec % 60), x + width - pad - timeW / 2, hpY + hpH - 3,
+                leftSec <= 30 ? new Color(255, 120, 110) : Color.WHITE, 15);
         g.setColor(new Color(60, 20, 20));
         g.fillRoundRect(x + pad, hpY, hpW, hpH, 8, 8);
         g.setColor(new Color(90, 210, 110));
         g.fillRoundRect(x + pad, hpY, (int) (hpW * hpRatio(me)), hpH, 8, 8);
         g.setColor(Color.WHITE);
         g.drawRoundRect(x + pad, hpY, hpW, hpH, 8, 8);
-        text(g, "HP " + me.hp() + " / " + me.maxHp(), x + width / 2, hpY + hpH - 4, Color.WHITE, 12);
+        text(g, "HP " + me.hp() + " / " + me.maxHp(), x + pad + hpW / 2, hpY + hpH - 4, Color.WHITE, 12);
 
         Ability[] order = {Ability.SKILL_1, Ability.SKILL_2, Ability.SKILL_3, Ability.ULTIMATE, Ability.BASIC};
         int gap = 6;

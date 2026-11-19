@@ -68,6 +68,8 @@ final class GameWorld {
     private final List<Hit> hits = new ArrayList<>();
     private boolean finished;
     private int winner = -1;
+    private String finishReason = "";
+    private double elapsedMs;
 
     // loadouts[slot]. 서버가 미리 검증한 값만 넘긴다.
     GameWorld(GameData data, Loadout slot0, Loadout slot1) {
@@ -87,6 +89,7 @@ final class GameWorld {
         if (finished) {
             return events;
         }
+        elapsedMs += dtMs;
         double dt = dtMs / 1000.0;
         for (Player p : players) {
             move(p, dt);
@@ -166,24 +169,35 @@ final class GameWorld {
         }
     }
 
-    // 승리 조건 세부는 미결정 → 임시: 단판, 체력 0이면 패배, 동시에 0이면 무승부.
+    // 승리 조건: 단판. 상대 체력 0이면 승리(동시에 0이면 무승부).
+    // 3분이 지나도 안 끝나면 체력 많은 쪽 승리, 같으면 무승부.
     private void checkFinish(List<Net.Event> events) {
         boolean down0 = players[0].hp <= 0;
         boolean down1 = players[1].hp <= 0;
-        if (!down0 && !down1) {
-            return;
-        }
-        finished = true;
-        for (Player p : players) {
-            if (p.hp <= 0) {
-                events.add(new Net.Event(EventType.DEFEATED, p.slot, "", (float) p.x, (float) p.y));
+        if (down0 || down1) {
+            finished = true;
+            for (Player p : players) {
+                if (p.hp <= 0) {
+                    events.add(new Net.Event(EventType.DEFEATED, p.slot, "", (float) p.x, (float) p.y));
+                }
             }
+            winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
+            finishReason = winner < 0 ? "동시에 쓰러짐" : "상대 체력 0";
+        } else if (elapsedMs + 1e-6 >= Game.MATCH_TIME_MS) { // 1e-6: 틱 시간(16.67ms) 누적 오차
+            finished = true;
+            int hp0 = players[0].hp;
+            int hp1 = players[1].hp;
+            winner = hp0 == hp1 ? -1 : (hp0 > hp1 ? 0 : 1);
+            finishReason = "시간 종료 (체력 " + hp0 + " : " + hp1 + ")";
         }
-        winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
     }
 
     boolean finished() {
         return finished;
+    }
+
+    String finishReason() {
+        return finishReason;
     }
 
     int winner() {

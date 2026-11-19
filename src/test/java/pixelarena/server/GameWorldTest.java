@@ -117,6 +117,23 @@ class GameWorldTest {
     }
 
     @Test
+    void timeLimitWithEqualHpIsDraw() {
+        GameWorld w = world();
+        // 둘 다 자기 화면 왼쪽으로 비켜서면 서로 다른 줄에 서서 아무도 안 맞는다.
+        w.input(0, Action.MOVE_LEFT.bit());
+        w.input(1, Action.MOVE_LEFT.bit());
+        int ticks = Game.MATCH_TIME_MS * Game.TICK_RATE / 1000;
+        for (int i = 0; i < ticks - 1; i++) {
+            w.tick(TICK_MS);
+        }
+        assertTrue(!w.finished(), "3분 전에는 끝나지 않는다");
+        w.tick(TICK_MS);
+        assertTrue(w.finished());
+        assertEquals(-1, w.winner());
+        assertTrue(w.finishReason().startsWith("시간 종료"));
+    }
+
+    @Test
     void loadoutValidation() {
         assertNull(data.validate(nova));
         assertNotNull(data.validate(null));

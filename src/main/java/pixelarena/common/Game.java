@@ -23,6 +23,9 @@ public final class Game {
     public static final int BODY_HALF_W = 12;
     public static final int BODY_HALF_H = 19;
 
+    // 제한 시간 3분. 그때까지 안 끝나면 체력 많은 쪽 승리, 같으면 무승부.
+    public static final int MATCH_TIME_MS = 180_000;
+
     // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).
     public static int forwardY(int slot) {
         return slot == 0 ? -1 : 1;
