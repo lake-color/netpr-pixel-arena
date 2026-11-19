@@ -83,22 +83,22 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림)
 | 대상 | 경로 예 |
 |---|---|
 | 전장 | `assets/arenas/default.png` (384×624, 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`) |
-| 캐릭터 | `assets/characters/striker_back.png` (내 캐릭터, 뒷모습) / `striker_front.png` (상대, 정면). 64칸, 발밑 기준 |
+| 캐릭터 | `assets/characters/nova_back.png` (내 캐릭터, 뒷모습) / `nova_front.png` (상대, 정면). 64칸, 발바닥 y = 60, 그림자 포함. 원본 시트는 `assets/raw/<id>/` |
 | 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향) |
 
 ## 임시값 / 아직 안 정한 것
 
 | 항목 | 현재 처리 | 위치 |
 |---|---|---|
-| 캐릭터·카드 수와 수치 | 캐릭터 2종, 카드 5장, 모든 수치 임시 | `data/*.properties` |
-| 기본 공격 주기 | 스트라이커 1초, 가디언 1.5초 | `skills.properties` |
+| 캐릭터·카드 수와 수치 | 캐릭터 4종 확정(노바·류헌·오스카 크루시아·나자르), 데이터엔 그림 있는 노바·류헌만. 카드 5장, 모든 수치 임시 | `data/*.properties` |
+| 기본 공격 주기 | 노바 1초, 류헌 1.5초 (예전 임시 스킬 재사용) | `skills.properties` |
 | 이동 속도 | 데이터 값 × 5 | `GameWorld.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `GameWorld.fire` |
-| 카드 중복 장착 | 금지 | `Game.ALLOW_DUPLICATE_CARDS` |
+| 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |
-| 충돌 범위 | 원(반지름 16). 직사각형 검토 중, 화면엔 24×38 사각형 표시 | `characters.properties`, `BattleScreen.drawPlayer` |
-| 승리 조건 | 단판, 체력 0이면 패배, 동시면 무승부 | `GameWorld.checkFinish` |
+| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `GameWorld.moveProjectiles` |
+| 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `GameWorld.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
 | 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
 

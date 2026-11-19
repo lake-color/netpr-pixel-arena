@@ -2,7 +2,8 @@
 
 > **문서 목적:** 캐릭터·전장·스킬 이미지를 만들거나 AI에게 맡길 때 따를 기준. 게임에 넣었을 때 크기·위치가 맞고 도트가 깨지지 않게 한다.
 >
-> **상태:** v1.0 (2026-11-18). 요구사항 명세서([NETWORK_GAME_AGENT_SPEC.md](NETWORK_GAME_AGENT_SPEC.md)) 3.3·8장의 상세판.
+> **상태:** v1.1 (2026-11-19). v1.1: 캐릭터 시트를 12열 + JSON 형식으로 변경, 그림자는 그림에 포함, 줄인 그림(완전한 도트가 아님)도 허용.
+> 이전: v1.0 (2026-11-18). 요구사항 명세서([NETWORK_GAME_AGENT_SPEC.md](NETWORK_GAME_AGENT_SPEC.md)) 3.3·8장의 상세판.
 >
 > **단위:** 이 문서의 px는 모두 **게임 px**(이미지 파일의 실제 픽셀)이다. 화면에서는 창에 맞게 커진다(정수배가 맞으면 정수배, 아니면 소수배).
 
@@ -13,14 +14,14 @@
 | 에셋 | 파일 | 크기 | 기준점 / 배치 | 배경 |
 |---|---|---|---|---|
 | 전장 | `assets/arenas/default.png` | **384 × 624** 한 장 | 바닥 = (60, 36)부터 264 × 552, 중앙선 y = 312 | 불투명 |
-| 캐릭터 (현재 코드) | `assets/characters/<id>_back.png`, `<id>_front.png` | **64 × 64** 한 프레임 | 발바닥 **(32, 60)** | 투명 |
-| 캐릭터 시트 (최종) | `assets/characters/<id>_sheet.png` | **512 × 640** (64칸 8 × 10) | 칸마다 발바닥 (32, 60) | 투명 |
+| 캐릭터 (현재 코드) | `assets/characters/<id>_back.png`, `<id>_front.png` | **64 × 64** 한 프레임 (시트에서 대기 0번을 잘라 씀) | 발바닥 **(32, 60)** | 투명 |
+| 캐릭터 시트 (원본) | `assets/raw/<id>/<id>_64.png` + `<id>_64.json` | 64칸 **12열** × 필요한 행 (가로 768) | 칸마다 발바닥 (32, 60) | 투명 |
 | 투사체 | `assets/skills/<skill>.png` | 16 × 16 / 32 × 32 | 중심 = 투사체 위치, **위쪽 = 진행 방향** | 투명 |
 | 이펙트 | `assets/skills/<name>_fx.png` (미구현) | 32 / 64 / 128 정사각 칸 | 중심 기준 | 투명 |
 | 스킬 아이콘 | `assets/ui/icons/<skill>.png` (미구현) | 32 × 32 | — | 투명 |
 | 카드 그림 | `assets/ui/cards/<card>.png` (경로만 있음) | 미정 | — | — |
 
-`<id>`는 데이터 파일의 캐릭터 ID(`striker`, `guardian` …)다. 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
+`<id>`는 데이터 파일의 캐릭터 ID다. 확정 4종: `nova`(노바), `ryuheon`(류헌), `oscar`(오스카 크루시아), `nazar`(나자르). 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
 
 ---
 
@@ -38,6 +39,7 @@
 - **처음부터 그 크기의 도트 그림**이어야 한다. 큰 그림을 부드럽게(바이큐빅·란초스) 줄이면 경계가 뭉개지고, 그걸 게임이 확대하면 더 흐려진다.
 - 안티앨리어싱 없음, 블러·그라데이션 번짐 없음, 반투명 픽셀은 최소화(빛·그림자 효과만).
 - 외곽선 1px(어두운 색). 색 수는 캐릭터 32색 이하, 전장 64색 이하 권장.
+- **예외(v1.1):** 캐릭터는 큰 그림을 줄인 것(반투명 가장자리·색 수 많음)도 쓴다. 노바·류헌 미리보기에서 선명도가 괜찮다고 확인했다.
 
 ### 2.3 화면에 그려지는 방식 (왜 위 규칙이 필요한가)
 
@@ -85,12 +87,12 @@
 |---|---|
 | 칸 | **64 × 64** |
 | 키 | 머리~발 **50px**(뒷모습), **48px**(정면 — 정면이 더 커 보여서 2px 줄임) |
-| 몸통 폭 | 약 24 ~ 30px. 무기·머리카락·망토를 포함해 칸 밖으로 나가지 않기 |
+| 몸통 폭 | 약 24 ~ 30px. 머리카락·망토로 더 넓어져도 된다(노바 약 37px). 칸 밖으로 나가지 않기 |
 | 기준점 | 모든 프레임에서 **발바닥 y = 60**, **가로 중앙 x = 32** (아래 4px는 여백) |
 | 방향 | **뒷모습** = 내 캐릭터(화면 위쪽을 봄) / **정면** = 상대(화면 아래, 보는 사람 쪽을 봄). 좌우·대각선 없음 |
 | 시점 | 탑다운 3/4. 이미지를 회전시켜 쓰지 않으므로 방향마다 따로 그린다 |
-| 그림자 | 넣지 않는다. 게임이 발밑에 타원 그림자를 그린다 |
-| 판정 참고 | 게임 판정은 몸통 중심 기준 약 **24 × 38** 사각형(발바닥 = 사각형 아래 변). 몸통이 이 범위를 채우게 |
+| 그림자 | **그림에 넣는다**(발밑 타원). 게임은 64 × 64 그림이면 그림자를 따로 그리지 않는다 |
+| 판정 | 게임 판정은 몸통 **24 × 38** 사각형(확정, 모든 캐릭터 공통). 발바닥 = 사각형 아래 변. 몸통이 이 범위를 채우게 |
 
 ```
 64 × 64 칸
@@ -104,28 +106,43 @@
 └────────────────┘ y=64
 ```
 
-### 4.2 시트 배치 (최종)
+### 4.2 시트 배치
 
-8열 × 10행, 칸 64 × 64 → **512 × 640**. 빈 칸은 투명으로 둔다.
+64 × 64 칸, **12열**(가로 768). 행 수는 캐릭터마다 다르다(노바 9행, 류헌 8행). 빈 칸은 투명.
+어느 동작이 어느 칸에 있는지는 시트마다 **같은 이름의 JSON**(`<id>_64.json`)에 적는다. 게임은 JSON을 보고 칸을 찾는다.
 
-| 행 | 동작 | 프레임 수 |
-|---|---|---|
-| 0 | 뒷모습 대기 (idle) | 4 |
-| 1 | 뒷모습 이동 (move) | 4 ~ 6 |
-| 2 | 뒷모습 공격 (attack) | 4 ~ 6 |
-| 3 | 뒷모습 피격 (hit) | 2 |
-| 4 | 정면 대기 | 4 |
-| 5 | 정면 이동 | 4 ~ 6 |
-| 6 | 정면 공격 | 4 ~ 6 |
-| 7 | 정면 피격 | 2 |
-| 8 | 쓰러짐 (down) | 3 ~ 4 |
-| 9 | 궁극기 시전 (뒷모습 3 + 정면 3) | 6 |
+캐릭터 동작은 모든 캐릭터가 같은 자리에 둔다(0 ~ 5행). 6행부터는 캐릭터별 이펙트를 자유롭게 둔다.
+
+| 행 | 0 ~ 3열 | 4 ~ 7열 | 8 ~ 11열 |
+|---|---|---|---|
+| 0 | `back_idle` 4 | `back_walk_left` 4 | `back_walk_right` 4 |
+| 1 | `back_attack` 8 (0 ~ 7열) | | `back_hit` 3 |
+| 2 | `back_down` 4 | (자유: 이펙트 등) | |
+| 3 | `front_idle` 4 | `front_walk_left` 4 | `front_walk_right` 4 |
+| 4 | `front_attack` 8 (0 ~ 7열) | | `front_hit` 3 |
+| 5 | `front_down` 4 | (자유: 상태 표시 등) | |
+| 6 ~ | `fx_*` 캐릭터별 이펙트 | | |
+
+JSON에 동작마다 적는 것:
+
+```json
+"back_attack": {
+  "row": 1, "start_col": 0, "frame_count": 8,
+  "loop": false,
+  "durations_ms": [80, 80, 80, 70, 70, 50, 90, 120],
+  "events": { "fire_frame": 5 }
+}
+```
+
+- `fire_frame`: 이 프레임에서 투사체가 나간다(판정은 서버가 한다).
+- `hold_last_frame`: 쓰러짐처럼 마지막 프레임에서 멈춘다.
+- 이동은 제자리 애니메이션이다. 실제 위치는 코드가 옮긴다.
 
 - 같은 캐릭터의 모든 프레임은 크기·비율·색이 같아야 한다. 프레임마다 키가 달라지면 화면에서 캐릭터가 출렁인다.
 
 ### 4.3 지금 코드가 읽는 파일 (임시)
 
-- 시트는 아직 미구현. 지금은 `<id>_back.png`, `<id>_front.png` 한 장씩만 읽는다(정지 그림).
+- 애니메이션은 아직 미구현(방식 검토 중). 지금은 시트의 `back_idle` 0번(0행 0열)과 `front_idle` 0번(3행 0열)을 잘라 만든 `<id>_back.png`, `<id>_front.png` 한 장씩만 읽는다(정지 그림).
 - 데이터 파일의 `image=characters/<id>.png`에서 `.png`를 `_back.png` / `_front.png`로 바꿔 찾는다. 없으면 원으로 그린다.
 
 ---
@@ -175,7 +192,7 @@ feet resting exactly on row 60 of 64 (4 empty rows below the feet).
 Top-down 3/4 view. FRONT VIEW: the character faces the viewer (facing down the screen).
 Idle pose, standing.
 Hard pixel edges, no anti-aliasing, no blur, no soft shading gradients, no glow outside the character,
-1-pixel dark outline, maximum 32 colors, no ground shadow, no text, no frame, no border.
+1-pixel dark outline, maximum 32 colors, small dark oval ground shadow under the feet, no text, no frame, no border.
 Character: [캐릭터 설명 — 예: girl with long red hair, black-purple tactical outfit, long sniper rifle held diagonally]
 ```
 
@@ -193,7 +210,7 @@ Top-down 3/4 view. [BACK VIEW: the character faces away from the viewer, toward 
 FRONT VIEW: the character faces the viewer].
 Pose: [idle frame 2 of 4, slight breathing / walk frame 1 of 4, left foot forward / attack frame 3 of 5, firing /
 hit frame 1 of 2, recoiling / down frame 3 of 3, lying on the ground / ultimate cast frame 2 of 3].
-Hard pixel edges, no anti-aliasing, no blur, 1-pixel dark outline, max 32 colors, no ground shadow, no text.
+Hard pixel edges, no anti-aliasing, no blur, 1-pixel dark outline, max 32 colors, same small oval ground shadow, no text.
 ```
 
 ### 6.4 전장
@@ -240,7 +257,7 @@ Skill: [스킬 설명]
    from PIL import Image
    im = Image.open("ai_output.png").convert("RGBA")
    n = 16  # 캐릭터 16, 전장 4, 투사체·아이콘 32, 큰 이펙트 8
-   im.resize((im.width // n, im.height // n), Image.NEAREST).save("striker_front.png")
+   im.resize((im.width // n, im.height // n), Image.NEAREST).save("nova_front.png")
    ```
 
    블록 경계가 격자와 어긋나 있으면(AI가 흔히 그렇다) 먼저 블록이 칸에 맞도록 잘라 내고 줄인다.
@@ -252,11 +269,12 @@ Skill: [스킬 설명]
 
 - [ ] PNG, 정확한 크기(캐릭터 64 × 64, 전장 384 × 624 …)
 - [ ] 투명 에셋은 실제 알파(배경 픽셀의 알파 = 0), 체크무늬 없음
-- [ ] 반투명 가장자리 없음(알파는 0 또는 255, 이펙트 빛만 예외)
+- [ ] 반투명 가장자리 최소(전장·투사체·아이콘). 캐릭터는 줄인 그림이라 예외
 - [ ] 캐릭터: 발바닥 y = 60, 가로 중앙 x = 32, 키 50(뒷모습) / 48(정면)
 - [ ] 전장: 바닥이 (60, 36) 264 × 552에 정확히 맞음, 중앙선 y = 312, 8px 이하
 - [ ] 투사체: 위쪽 = 진행 방향
 - [ ] 같은 캐릭터의 모든 프레임이 같은 크기·색
+- [ ] 캐릭터 시트: 12열, 0 ~ 5행 동작 배치(4.2), JSON의 `image` 값 = 시트 파일 이름
 
 ### 6.8 피해야 할 AI 결과 (보이면 다시 요청)
 
@@ -272,8 +290,8 @@ Skill: [스킬 설명]
 
 | 항목 | 규격 | 지금 코드 |
 |---|---|---|
-| 캐릭터 기준점 | 64칸, 발바닥 y = 60 | 이미지 **맨 아래**를 발바닥으로 그림(여백 없이 잘라 낸 임시 그림 기준). 64칸 그림이 오면 4px 떠 보이므로 `BattleScreen.drawPlayer`를 "아래에서 4px"로 바꾼다 |
-| 캐릭터 애니메이션 | 시트 512 × 640 | 한 장(`_back` / `_front`)만 읽음 |
+| 캐릭터 기준점 | 64칸, 발바닥 y = 60 | 맞춤(v1.1). 64 × 64 그림은 y = 60, 그 외 임시 그림은 맨 아래를 발바닥으로 그림 |
+| 캐릭터 애니메이션 | 12열 시트 + JSON | 한 장(`_back` / `_front`)만 읽음. 방식 검토 중 |
 | 투사체 크기 | 원본 크기 그대로 | 판정 지름 × 2.2로 **늘려** 그림 → 정수배가 아니면 흐려짐. 원본 크기로 그리게 바꾼다 |
 | 스킬 아이콘 | 별도 32 × 32 | 투사체 이미지를 HUD 칸 크기(약 60 × 42)로 늘려 씀 |
 | 카드 그림 | 미정 | 경로(`ui/cards/*.png`)만 있고 그리는 곳 없음 |
