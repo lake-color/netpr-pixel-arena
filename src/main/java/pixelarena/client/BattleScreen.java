@@ -31,7 +31,7 @@ import pixelarena.common.Net;
 // 서버 상태(월드 좌표)를 받아 그리기만 한다. 슬롯 1은 전장을 180도 돌려서 본다.
 // 매 프레임 키 상태를 서버로 보낸다(바뀌었을 때, 그리고 0.1초마다 한 번).
 final class BattleScreen extends JPanel {
-    // 화면 명세(임시): 384×720 게임 px 캔버스 = 전장 384×624(벽 포함) + HUD 96. 정수배로 확대해서 띄운다.
+    // 화면 명세(임시): 384×720 게임 px 캔버스 = 전장 384×624(벽 포함) + HUD 96. 화면에 맞게 확대해서 띄운다(pixelScale).
     static final int VIEW_W = 384;
     static final int VIEW_H = 720;
     static final int HUD_HEIGHT = 96;
@@ -40,6 +40,7 @@ final class BattleScreen extends JPanel {
     static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
     private BufferedImage canvas;
     private BufferedImage background;
+    private BufferedImage upscaled; // 소수배 확대용 중간 이미지
     private static final long FLASH_NANOS = 350_000_000L;
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
@@ -139,43 +140,67 @@ final class BattleScreen extends JPanel {
         drawFlashes(f);
         f.dispose();
 
-        // 2) 물리 픽셀 기준 정수배로 확대해서 화면 가운데에 놓는다(Windows 배율 무시).
+        // 2) 물리 픽셀 기준으로 확대해서 화면 가운데에 놓는다(Windows 배율 무시).
         AffineTransform t = g.getTransform();
         double dpi = t.getScaleX();
         int physW = (int) Math.floor(getWidth() * dpi);
         int physH = (int) Math.floor(getHeight() * dpi);
-        int k = pixelScale(physW, physH);
-        int px = (physW - VIEW_W * k) / 2;
-        int py = (physH - VIEW_H * k) / 2;
+        double s = pixelScale(physW, physH);
+        int w = (int) Math.round(VIEW_W * s);
+        int arenaH = (int) Math.round(ARENA_H * s);
+        int px = (physW - w) / 2;
+        int py = (physH - (int) Math.round(VIEW_H * s)) / 2;
         Graphics2D p = (Graphics2D) g0.create();
         p.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX(), t.getTranslateY()));
-        p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        p.drawImage(canvas, px, py, VIEW_W * k, ARENA_H * k, null);
+        drawScaled(p, px, py, w, arenaH, s);
 
         // 3) HUD는 글자가 선명하도록 확대 이미지가 아니라 같은 배율로 직접 그린다.
         Game.PlayerView mine = snap.player(me);
         if (mine != null) {
             p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            p.translate(px, py + ARENA_H * k);
-            p.scale(k, k);
+            p.translate(px, py + arenaH);
+            p.scale(s, s);
             drawHud(p, mine, 0, 0, VIEW_W);
         }
         p.dispose();
         g.dispose();
     }
 
-    // 캔버스 VIEW_W×VIEW_H를 물리 픽셀에 정수배로 맞춘다. 1배도 안 들어가면 1.
-    static int pixelScale(int physW, int physH) {
-        return Math.max(1, Math.min(physW / VIEW_W, physH / VIEW_H));
+    // 정수배면 nearest 그대로. 소수배면 '선명한 확대': nearest로 한 단계 위 정수배까지 키운 뒤 부드럽게 줄인다.
+    // (도트 경계만 1px 정도 섞이고, 픽셀 굵기가 들쭉날쭉해지지 않는다.)
+    private void drawScaled(Graphics2D p, int x, int y, int w, int h, double s) {
+        int m = (int) Math.ceil(s - 1e-9);
+        if (Math.abs(s - m) < 1e-9) {
+            p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            p.drawImage(canvas, x, y, w, h, null);
+            return;
+        }
+        if (upscaled == null || upscaled.getWidth() != VIEW_W * m) {
+            upscaled = new BufferedImage(VIEW_W * m, ARENA_H * m, BufferedImage.TYPE_INT_ARGB);
+        }
+        Graphics2D u = upscaled.createGraphics();
+        u.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        u.drawImage(canvas, 0, 0, upscaled.getWidth(), upscaled.getHeight(), null);
+        u.dispose();
+        p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        p.drawImage(upscaled, x, y, w, h, null);
     }
 
-    // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 들어가는 가장 큰 정수배.
+    // 캔버스 VIEW_W×VIEW_H를 물리 픽셀 영역에 맞추는 배율.
+    // 정수배로 화면의 90% 이상을 채우면 정수배(가장 선명), 아니면 꽉 차는 소수배. 1배보다 작아지면 작은 소수배 그대로.
+    static double pixelScale(int physW, int physH) {
+        double fit = Math.min(physW / (double) VIEW_W, physH / (double) VIEW_H);
+        int k = (int) Math.floor(fit);
+        return k >= 1 && k / fit >= 0.9 ? k : fit;
+    }
+
+    // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 맞춘 배율로 캔버스를 띄우는 크기.
     static java.awt.Dimension preferredWindowContent(java.awt.GraphicsConfiguration gc) {
         double dpi = gc.getDefaultTransform().getScaleX();
         java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        int k = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
-        return new java.awt.Dimension((int) Math.ceil(VIEW_W * k / dpi), (int) Math.ceil(VIEW_H * k / dpi));
+        double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
+        return new java.awt.Dimension((int) Math.ceil(VIEW_W * s / dpi), (int) Math.ceil(VIEW_H * s / dpi));
     }
 
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, double fx, double fy, boolean mine) {

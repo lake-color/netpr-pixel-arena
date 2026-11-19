@@ -126,6 +126,15 @@ class ClientTest {
         assertEquals(100, BattleScreen.viewX(0, 100), 0.001);
     }
 
+    // 정수배로 화면을 충분히 채우면 정수배, 아니면 꽉 차는 소수배.
+    @Test
+    void pixelScaleUsesIntegerWhenItFillsOtherwiseFractional() {
+        assertEquals(2.0, BattleScreen.pixelScale(2560, 1468), 1e-9); // 2560×1600 노트북(150%) 작업표시줄 제외
+        assertEquals(1000 / 720.0, BattleScreen.pixelScale(1920, 1000), 1e-9); // 1920×1080 데스크탑 → 약 1.39
+        assertEquals(1.0, BattleScreen.pixelScale(BattleScreen.VIEW_W, BattleScreen.VIEW_H), 1e-9);
+        assertEquals(0.5, BattleScreen.pixelScale(BattleScreen.VIEW_W / 2, BattleScreen.VIEW_H / 2), 1e-9);
+    }
+
     private static int count(BufferedImage img, int rgb, int fromY, int toY) {
         int n = 0;
         for (int y = fromY; y < toY; y++) {
