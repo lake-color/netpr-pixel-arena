@@ -214,6 +214,8 @@ final class SetupTab extends JPanel {
                 BorderFactory.createLineBorder(Ui.ACCENT.darker()),
                 BorderFactory.createEmptyBorder(12, 12, 12, 12)));
         GridBagConstraints c = grid();
+        c.gridx = 0;
+        c.gridy = 0; // 내용은 1행부터 채우므로 제목은 0행
         c.gridwidth = 3;
         p.add(Ui.title(title, 18), c);
         return p;

@@ -354,10 +354,55 @@ final class BattleScreen extends JPanel {
         g.drawRoundRect(x, y, w, h, 10, 10);
         text(g, a.label, x + w / 2, y + 13, Color.WHITE, 11);
         if (skill != null) {
-            text(g, skill.name(), x + w / 2, y + h - 18, new Color(220, 220, 220), 10);
+            drawSkillName(g, skill.name(), x + w / 2, y + h - 18, w - 6);
         }
         String key = a.action == null ? "자동" : app.keys.label(a.action);
         text(g, "[" + key + "]", x + w / 2, y + h - 5, new Color(170, 170, 170), 10);
+    }
+
+    // 기술 이름을 칸 너비(maxW) 안에 맞춘다. 한 줄로 들어가면 글자를 조금까지만 줄이고,
+    // 그래도 넘치면 가운데에 가까운 띄어쓰기에서 두 줄로 나눈다(두 번째 줄 기준선 = baseline).
+    private static void drawSkillName(Graphics2D g, String name, int cx, int baseline, int maxW) {
+        Color color = new Color(220, 220, 220);
+        for (int size = 10; size >= 8; size--) {
+            if (width(g, name, size) <= maxW) {
+                text(g, name, cx, baseline, color, size);
+                return;
+            }
+        }
+        int split = name.indexOf(' ');
+        for (int i = name.indexOf(' '); i >= 0; i = name.indexOf(' ', i + 1)) {
+            if (Math.abs(i - name.length() / 2) < Math.abs(split - name.length() / 2)) {
+                split = i;
+            }
+        }
+        if (split < 0) { // 띄어쓰기가 없으면 한 줄로 최대한 줄인다
+            text(g, name, cx, baseline, color, fitSize(g, maxW, 10, name));
+            return;
+        }
+        String first = name.substring(0, split);
+        String second = name.substring(split + 1);
+        int size = fitSize(g, maxW, 9, first, second);
+        text(g, first, cx, baseline - size - 1, color, size);
+        text(g, second, cx, baseline, color, size);
+    }
+
+    // lines 가 모두 maxW 안에 들어가는 가장 큰 글자 크기(start 이하, 최소 6).
+    private static int fitSize(Graphics2D g, int maxW, int start, String... lines) {
+        for (int size = start; size > 6; size--) {
+            boolean fits = true;
+            for (String l : lines) {
+                fits &= width(g, l, size) <= maxW;
+            }
+            if (fits) {
+                return size;
+            }
+        }
+        return 6;
+    }
+
+    private static int width(Graphics2D g, String s, int size) {
+        return g.getFontMetrics(new Font(Font.SANS_SERIF, Font.BOLD, size)).stringWidth(s);
     }
 
     private static double hpRatio(Game.PlayerView p) {
