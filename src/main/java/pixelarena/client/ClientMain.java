@@ -52,6 +52,7 @@ public final class ClientMain implements Connection.Listener {
     final Keys keys = new Keys();
     private final File assetDir;
     private final Map<String, Optional<BufferedImage>> images = new HashMap<>();
+    private final Map<String, Optional<Sprites>> sprites = new HashMap<>();
     private final CardLayout cards = new CardLayout();
     final JPanel root = new JPanel(cards);
     final TitleScreen title;
@@ -150,6 +151,16 @@ public final class ClientMain implements Connection.Listener {
                 return Optional.empty();
             }
         }).orElse(null);
+    }
+
+    // 캐릭터 시트(동작 프레임). 시트가 없으면 null → 호출자가 임시 도형으로 그린다.
+    Sprites sprites(String characterId) {
+        GameData.Character ch = data.character(characterId);
+        if (ch == null) {
+            return null;
+        }
+        return sprites.computeIfAbsent(characterId,
+                id -> Optional.ofNullable(Sprites.load(assetDir, ch.image()))).orElse(null);
     }
 
     // ===== 서버 연결 =====
