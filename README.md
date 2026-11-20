@@ -11,6 +11,8 @@
 
 자세한 요구사항은 [`docs/NETWORK_GAME_AGENT_SPEC.md`](docs/NETWORK_GAME_AGENT_SPEC.md)를 참고한다.
 
+> `assets/`의 캐릭터·이펙트·전장 이미지는 GPT·Claude 등 AI 도구로 생성한 뒤 편집했다.
+
 ## 실행 방법
 
 Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
@@ -56,7 +58,7 @@ src/main/java/pixelarena/
     Keys.java        키 설정, 동시 입력 추적
     Ui.java          공통 색·위젯
 src/main/resources/data/*.properties   캐릭터·스킬·카드 수치
-assets/              이미지 에셋 (저장소에 올리지 않음, .gitignore. 없으면 임시 도형으로 그림)
+assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·JSON·미리보기
 ```
 
 ### 핵심 설계
@@ -78,7 +80,7 @@ assets/              이미지 에셋 (저장소에 올리지 않음, .gitignore
 
 ## 에셋 교체
 
-데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다. 크기·기준점 규격과 AI 프롬프트는 [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md). `assets/` 폴더는 저장소에 올리지 않으므로(.gitignore) 따로 받아서 넣는다.
+데이터 파일의 `image` 경로(`assets/` 기준)에 PNG를 넣으면 적용된다. 크기·기준점 규격과 AI 프롬프트는 [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md).
 
 | 대상 | 경로 예 |
 |---|---|

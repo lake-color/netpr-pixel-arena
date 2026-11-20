@@ -39,5 +39,3 @@ desktop.ini
 *.local.properties
 local.properties
 
-# ===== 에셋 (이미지 등은 저장소에 올리지 않음) =====
-assets/
