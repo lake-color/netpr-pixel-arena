@@ -101,7 +101,7 @@ class ClientTest {
     void battleViewShowsOwnCharacterAtBottomForBothSlots() {
         ClientMain app = new ClientMain(GameData.load(), new File("no-assets"));
         app.names = List.of("alice", "bob");
-        List<String> ids = List.of("striker_basic", "fireball", "lance", "spark", "striker_ult");
+        List<String> ids = List.of("nova_basic", "fireball", "lance", "spark", "nova_ult");
         List<Integer> zero = List.of(0, 0, 0, 0, 0);
         List<Integer> total = List.of(1000, 3000, 7000, 3500, 20000);
         float cx = Game.FIELD_WIDTH / 2f;

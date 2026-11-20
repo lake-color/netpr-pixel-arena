@@ -72,7 +72,7 @@ class GameWorldTest {
         GameWorld w = world();
         List<Net.Event> events = w.tick(TICK_MS);
         long basics = events.stream()
-                .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("striker_basic")).count();
+                .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("nova_basic")).count();
         assertEquals(2, basics, "두 플레이어 모두 자동 발사");
         // 쿨타임(1초) 동안은 다시 나가지 않는다
         assertTrue(w.tick(TICK_MS).isEmpty());
