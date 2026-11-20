@@ -128,6 +128,8 @@
 | (류헌) 10 | `fx_ult_dagger` 6 | | |
 | (류헌) 11 | `fx_ult_shuriken` 4 (반복) | | |
 
+**`assets/raw/<id>/` 파일 이름 규칙:** `<id>_64.png` + `<id>_64.json`(게임이 읽는 시트), `<id>_anim_x1.gif`·`_x3.gif`(동작 미리보기, 노바는 `nova_walk_x1/x4.gif`도), `<id>_concept_sprites.*`(스프라이트 기획 시트, 여러 장이면 `_1`, `_2`), `<id>_concept_art.*`(캐릭터 설정화·일러스트, 컷신 원본), `<id>_fx_*.png`(이펙트 줄 원본), `gen_<id>_*.py`(코드로 그린 임시 그림의 생성 스크립트).
+
 류헌 8 ~ 11행(명세 표기 9 ~ 12행)은 코드로 그린 임시 그림이다(`assets/raw/ryuheon/gen_ryuheon_fx.py`). 이 표의 행 번호는 0부터, 명세(NETWORK_GAME_AGENT_SPEC 5.1)의 "N열 M행"은 1부터 센다.
 
 JSON에 동작마다 적는 것:
