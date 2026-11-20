@@ -85,15 +85,17 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 대상 | 경로 예 |
 |---|---|
 | 전장 | `assets/arenas/default.png` (384×624, 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`) |
-| 캐릭터 | `assets/characters/nova_back.png` (내 캐릭터, 뒷모습) / `nova_front.png` (상대, 정면). 64칸, 발바닥 y = 60, 그림자 포함. 원본 시트는 `assets/raw/<id>/` |
-| 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향) |
+| 캐릭터 | `assets/raw/<id>/<id>_64.png` 시트 + `<id>_64.json`(프레임 시간). 64칸, 발바닥 y = 60, 그림자 포함. 내 캐릭터는 뒷모습, 상대는 정면 동작 |
+| 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향). HUD 기술 칸 그림도 이 경로 |
+| 궁극기 컷신 | `assets/ui/cutin/<id>_sheet.png` (2×2 키프레임, 2560×1440) 또는 `<id>_1.png` …. 없으면 캐릭터 색 띠 + 이름 |
 
 ## 임시값 / 아직 안 정한 것
 
 | 항목 | 현재 처리 | 위치 |
 |---|---|---|
 | 캐릭터·카드 수와 수치 | 캐릭터 6종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르·라센 에르노아), 6종 모두 데이터·그림 있음. 카드 5장, 모든 수치 임시 | `data/*.properties` |
-| 기본 공격 주기 | 노바 1초, 류헌 1.5초 (예전 임시 스킬 재사용) | `skills.properties` |
+| 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `skills.properties` |
+| 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
 | 이동 속도 | 데이터 값 × 5 | `GameWorld.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `GameWorld.fire` |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
