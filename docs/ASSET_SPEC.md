@@ -21,7 +21,7 @@
 | 스킬 아이콘 | `assets/ui/icons/<skill>.png` (미구현) | 32 × 32 | — | 투명 |
 | 카드 그림 | `assets/ui/cards/<card>.png` (경로만 있음) | 미정 | — | — |
 
-`<id>`는 데이터 파일의 캐릭터 ID다. 확정 4종: `nova`(노바), `ryuheon`(류헌), `oscar`(오스카 크루시아), `nazar`(나자르). 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
+`<id>`는 데이터 파일의 캐릭터 ID다. 확정 5종: `nova`(노바), `ryuheon`(류헌), `oscar_crucia`(오스카 크루시아), `persephone`(페르세포네), `nazar`(나자르). 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
 
 ---
 
