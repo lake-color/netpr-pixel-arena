@@ -33,7 +33,7 @@ final class Match {
         List<String> names = List.of(players[0].nickname, players[1].nickname);
         for (int slot = 0; slot < 2; slot++) {
             players[slot].conn.send(new Net.MatchStart(id, slot, names));
-            players[slot].conn.send(new Net.State(world.snapshot(0)));
+            players[slot].conn.send(new Net.State(world.snapshot(0, slot)));
         }
         GameServer.log("[매치#%d 시작] %s vs %s", id, describe(0), describe(1));
         long period = 1_000_000_000L / Game.TICK_RATE;
@@ -90,10 +90,17 @@ final class Match {
             GameServer.log("[피격] 매치#%d %s → %s %s %d 피해 (남은 체력 %d)", id, players[h.attacker()].nickname,
                     players[h.target()].nickname, data.skill(h.skillId()).name(), h.damage(), h.hpLeft());
         }
-        Net.State state = new Net.State(world.snapshot(tick));
-        for (GameServer.Client c : players) {
-            events.forEach(c.conn::send);
-            c.conn.send(state);
+        for (int slot = 0; slot < 2; slot++) {
+            // 숨은 상대(류헌 궁극기)의 위치는 상태에도, 기술 사용 이벤트에도 넣지 않는다.
+            Game.Snapshot snap = world.snapshot(tick, slot);
+            for (Net.Event e : events) {
+                boolean hiddenUse = e.type() == Game.EventType.ABILITY_USED && e.slot() != slot
+                        && snap.player(e.slot()) == null;
+                if (!hiddenUse) {
+                    players[slot].conn.send(e);
+                }
+            }
+            players[slot].conn.send(new Net.State(snap));
         }
         if (world.finished()) {
             finish(world.winner(), world.finishReason());

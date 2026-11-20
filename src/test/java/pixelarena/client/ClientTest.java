@@ -107,8 +107,9 @@ class ClientTest {
         float cx = Game.FIELD_WIDTH / 2f;
         app.snapshot = new Game.Snapshot(1, List.of(
                 new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, ids, zero,
-                        total),
-                new Game.PlayerView(1, "nova", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, ids, zero, total)), List.of());
+                        total, false, false),
+                new Game.PlayerView(1, "nova", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, ids, zero, total, false, false)),
+                List.of(), List.of(), Game.MATCH_TIME_MS, 0, List.of());
         // 캔버스와 같은 크기 → 1배. 중앙선(캔버스 y) 위가 상대 진영, 아래가 내 진영.
         app.battle.setSize(BattleScreen.VIEW_W, BattleScreen.VIEW_H);
         int mid = BattleScreen.WALL_Y + Game.FIELD_HEIGHT / 2;

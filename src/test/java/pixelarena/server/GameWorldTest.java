@@ -1,6 +1,7 @@
 package pixelarena.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
+import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.EventType;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
@@ -16,11 +18,25 @@ import pixelarena.common.Net;
 
 class GameWorldTest {
     private static final double TICK_MS = 1000.0 / Game.TICK_RATE;
+    private static final List<String> CARDS = List.of("fireball", "lance", "spark");
     private final GameData data = GameData.load();
-    private final Loadout nova = new Loadout("nova", List.of("fireball", "lance", "spark"));
+    // 공통 규칙 테스트용: 기본 공격이 평범한 직선 투사체인 캐릭터
+    private final Loadout plain = new Loadout("oscar_crucia", CARDS);
+    private final Loadout nova = new Loadout("nova", CARDS);
+    private final Loadout ryuheon = new Loadout("ryuheon", CARDS);
 
     private GameWorld world() {
-        return new GameWorld(data, nova, nova);
+        return new GameWorld(data, plain, plain);
+    }
+
+    private static void run(GameWorld w, double ms) {
+        for (int i = 0; i < Math.round(ms / TICK_MS); i++) {
+            w.tick(TICK_MS);
+        }
+    }
+
+    private static List<Game.EffectView> effects(GameWorld w, EffectKind kind) {
+        return w.snapshot(0).effects().stream().filter(e -> e.kind() == kind).toList();
     }
 
     @Test
@@ -38,10 +54,10 @@ class GameWorldTest {
         for (int i = 0; i < 6; i++) { // 0.1초
             w.tick(TICK_MS);
         }
-        // 스트라이커 이동 속도 240 × 5배 × 0.1초 = 120
+        double moved = data.character("oscar_crucia").moveSpeed() * 5 * 0.1;
         Game.Snapshot s = w.snapshot(6);
-        assertEquals(Game.FIELD_HEIGHT - Game.SPAWN_MARGIN - 120, s.player(0).y(), 0.5);
-        assertEquals(Game.SPAWN_MARGIN + 120, s.player(1).y(), 0.5);
+        assertEquals(Game.FIELD_HEIGHT - Game.SPAWN_MARGIN - moved, s.player(0).y(), 0.5);
+        assertEquals(Game.SPAWN_MARGIN + moved, s.player(1).y(), 0.5);
     }
 
     @Test
@@ -72,9 +88,9 @@ class GameWorldTest {
         GameWorld w = world();
         List<Net.Event> events = w.tick(TICK_MS);
         long basics = events.stream()
-                .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("nova_basic")).count();
+                .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("oscar_crucia_basic")).count();
         assertEquals(2, basics, "두 플레이어 모두 자동 발사");
-        // 쿨타임(1초) 동안은 다시 나가지 않는다
+        // 쿨타임 동안은 다시 나가지 않는다
         assertTrue(w.tick(TICK_MS).isEmpty());
     }
 
@@ -131,6 +147,169 @@ class GameWorldTest {
         assertTrue(w.finished());
         assertEquals(-1, w.winner());
         assertTrue(w.finishReason().startsWith("시간 종료"));
+    }
+
+    // ===== 노바 =====
+
+    @Test
+    void novaAimIsFixedWhereTargetWasAndCanBeDodged() {
+        GameWorld w = new GameWorld(data, nova, plain);
+        w.tick(TICK_MS);
+        List<Game.EffectView> aims = effects(w, EffectKind.NOVA_AIM);
+        assertEquals(1, aims.size(), "조준선은 상대 위치에 생긴다");
+        assertEquals(Game.FIELD_WIDTH / 2.0, aims.get(0).x(), 0.01);
+        assertEquals(Game.SPAWN_MARGIN, aims.get(0).y(), 0.01);
+        w.input(1, Action.MOVE_LEFT.bit()); // 비켜선다
+        run(w, data.skill("nova_basic").param("aimDelayMs"));
+        assertTrue(w.snapshot(0).player(1).x() != aims.get(0).x(), "상대는 움직였다");
+        assertEquals(data.character("oscar_crucia").maxHp(), w.snapshot(0).player(1).hp(), "고정된 조준선이라 피했다");
+        assertEquals(1, effects(w, EffectKind.NOVA_BLAST).size(), "격발은 조준선 자리에서");
+    }
+
+    @Test
+    void novaAimHitsStandingTargetAfterDelay() {
+        GameWorld w = new GameWorld(data, nova, plain);
+        boolean hit = false;
+        for (int i = 0; i < 60 && !hit; i++) {
+            w.tick(TICK_MS);
+            hit = w.lastHits().stream().anyMatch(h -> h.skillId().equals("nova_basic"));
+        }
+        assertTrue(hit);
+    }
+
+    @Test
+    void novaUltimateEmpowersMoveSpeed() {
+        GameWorld w = new GameWorld(data, nova, plain);
+        w.input(0, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(0, 0);
+        assertTrue(w.snapshot(0).player(0).empowered());
+        run(w, Game.ULT_FREEZE_MS); // 궁극기 정지가 끝난 뒤부터 움직인다
+        double y0 = w.snapshot(0).player(0).y();
+        w.input(0, Action.MOVE_UP.bit());
+        run(w, 100);
+        double expected = data.character("nova").moveSpeed() * (1 + data.skill("nova_ult").param("moveSpeedPercent") / 100)
+                * 5 * 0.1;
+        assertEquals(y0 - expected, w.snapshot(0).player(0).y(), 1.0);
+        run(w, data.skill("nova_ult").param("durationMs"));
+        assertFalse(w.snapshot(0).player(0).empowered(), "시간이 지나면 강화가 끝난다");
+    }
+
+    // ===== 류헌 =====
+
+    @Test
+    void ryuheonHiddenIsNotSentToOpponentAndNovaDoesNotAim() {
+        GameWorld w = new GameWorld(data, nova, ryuheon);
+        w.input(1, Action.ULTIMATE.bit());
+        w.tick(TICK_MS); // 노바는 첫 틱에 이미 조준(류헌이 숨기 전)
+        w.input(1, 0);
+        assertNull(w.snapshot(1, 0).player(1), "노바 화면에는 류헌 위치가 오지 않는다");
+        assertTrue(w.snapshot(1, 1).player(1).hidden(), "류헌 본인 화면에는 온다");
+        run(w, Game.ULT_FREEZE_MS); // 정지 동안은 숨은 시간도 줄지 않는다
+        assertNull(w.snapshot(1, 0).player(1));
+        boolean novaFired = false;
+        boolean ryuheonThrew = false;
+        double hideMs = data.skill("ryuheon_ult").param("durationMs");
+        for (int i = 0; i < Math.round(hideMs / TICK_MS) - 2; i++) {
+            for (Net.Event e : w.tick(TICK_MS)) {
+                novaFired |= e.abilityId().equals("nova_basic") && e.type() == EventType.ABILITY_USED;
+                ryuheonThrew |= e.abilityId().equals("ryuheon_basic") && e.type() == EventType.ABILITY_USED;
+            }
+        }
+        assertFalse(novaFired, "숨은 상대에게는 조준선을 만들지 않는다");
+        assertFalse(ryuheonThrew, "숨은 동안 류헌 기본 공격도 멈춘다");
+        assertEquals(0, effects(w, EffectKind.NOVA_AIM).size());
+        run(w, 100);
+        assertNotNull(w.snapshot(1, 0).player(1), "숨음이 끝나면 다시 보낸다");
+        assertTrue(effects(w, EffectKind.NOVA_AIM).size() + effects(w, EffectKind.NOVA_BLAST).size() > 0,
+                "보이면 바로 다시 조준한다");
+    }
+
+    @Test
+    void ryuheonUltimateStrikesNineCellCentersOfEnemyHalf() {
+        GameWorld w = new GameWorld(data, ryuheon, plain);
+        w.input(0, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(0, 0);
+        boolean ultHit = false;
+        double total = Game.ULT_FREEZE_MS + data.skill("ryuheon_ult").param("durationMs");
+        for (int i = 0; i < Math.round(total / TICK_MS) + 2; i++) {
+            w.tick(TICK_MS);
+            ultHit |= w.lastHits().stream().anyMatch(h -> h.skillId().equals("ryuheon_ult"));
+        }
+        List<Game.EffectView> strikes = effects(w, EffectKind.RYUHEON_STRIKE);
+        assertEquals(9, strikes.size());
+        double cellH = Game.FIELD_HEIGHT / 2.0 / 3;
+        for (Game.EffectView s : strikes) {
+            assertTrue(s.y() < Game.FIELD_HEIGHT / 2.0, "상대(위쪽) 진영에만");
+            double col = s.x() / (Game.FIELD_WIDTH / 3.0) - 0.5;
+            double row = s.y() / cellH - 0.5;
+            assertEquals(Math.round(col), col, 1e-4, "칸 중심 x");
+            assertEquals(Math.round(row), row, 1e-4, "칸 중심 y");
+        }
+        assertTrue(ultHit, "가운데 위 칸 중심 근처에 서 있던 상대가 맞는다");
+    }
+
+    @Test
+    void ryuheonDaggerFliesToWallSticksThenReturnsAlongLine() {
+        GameWorld w = new GameWorld(data, ryuheon, plain);
+        GameData.Skill s = data.skill("ryuheon_basic");
+        int flyHits = 0;
+        int returnHits = 0;
+        boolean stuck = false;
+        double until = s.cooldownMs() + 400; // 첫 비도: 날아감 → 박힘 → 피격선 → 회수
+        for (int i = 0; i < Math.round(until / TICK_MS); i++) {
+            w.tick(TICK_MS);
+            for (GameWorld.Hit h : w.lastHits()) {
+                if (h.skillId().equals("ryuheon_basic")) {
+                    if (h.damage() == s.damage()) {
+                        flyHits++;
+                    } else if (h.damage() == (int) s.param("returnDamage")) {
+                        returnHits++;
+                    }
+                }
+            }
+            for (Game.EffectView e : effects(w, EffectKind.RYUHEON_STUCK)) {
+                stuck |= e.y() == 0;
+            }
+        }
+        assertEquals(1, flyHits, "날아가며 한 번 맞히고 벽까지 간다");
+        assertTrue(stuck, "위쪽 벽에 박힌다");
+        assertEquals(1, returnHits, "피격선 위에 서 있으면 회수할 때 맞는다");
+    }
+
+    // ===== 궁극기 정지 =====
+
+    @Test
+    void ultimateFreezesWorldAndOpponentUltimateRefillsFreeze() {
+        GameWorld w = world();
+        w.tick(TICK_MS);
+        Game.Snapshot before = w.snapshot(1);
+        w.input(0, Action.ULTIMATE.bit() | Action.MOVE_LEFT.bit());
+        w.tick(TICK_MS);
+        w.input(0, Action.MOVE_LEFT.bit());
+        Game.Snapshot frozen = w.snapshot(2);
+        assertEquals(Game.ULT_FREEZE_MS, frozen.freezeLeftMs(), 1);
+        assertEquals(1, frozen.cutins().size());
+        assertEquals(0, frozen.cutins().get(0).slot());
+        run(w, 1000);
+        Game.Snapshot mid = w.snapshot(3);
+        assertEquals(frozen.player(0).x(), mid.player(0).x(), 0.001, "멈춘 동안은 움직이지 않는다");
+        assertEquals(frozen.timeLeftMs(), mid.timeLeftMs(), "남은 경기 시간도 멈춘다");
+        assertEquals(frozen.player(0).cooldownLeftMs(), mid.player(0).cooldownLeftMs(), "쿨타임도 멈춘다");
+        // 멈춘 동안 상대도 궁극기를 쓸 수 있고, 정지 시간을 다시 채운다.
+        w.input(1, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(1, 0);
+        Game.Snapshot both = w.snapshot(4);
+        assertEquals(Game.ULT_FREEZE_MS, both.freezeLeftMs(), 1);
+        assertEquals(List.of(0, 1), both.cutins().stream().map(Game.CutinView::slot).toList());
+        run(w, Game.ULT_FREEZE_MS + 50);
+        Game.Snapshot after = w.snapshot(5);
+        assertEquals(0, after.freezeLeftMs());
+        assertTrue(after.cutins().isEmpty());
+        assertTrue(after.player(0).x() < mid.player(0).x(), "정지가 끝나면 다시 움직인다");
+        assertTrue(before.timeLeftMs() > after.timeLeftMs());
     }
 
     @Test

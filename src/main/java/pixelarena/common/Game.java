@@ -26,6 +26,10 @@ public final class Game {
     // 제한 시간 3분. 그때까지 안 끝나면 체력 많은 쪽 승리, 같으면 무승부.
     public static final int MATCH_TIME_MS = 180_000;
 
+    // 궁극기를 쓰면 2초 동안 시간이 멈추고 컷신이 뜬다(남은 경기 시간·쿨타임·기술 시간 모두 멈춤).
+    // 멈춘 동안 상대도 궁극기를 쓸 수 있고, 그러면 다시 2초로 채운다.
+    public static final int ULT_FREEZE_MS = 2000;
+
     // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).
     public static int forwardY(int slot) {
         return slot == 0 ? -1 : 1;
@@ -95,16 +99,49 @@ public final class Game {
     }
 
     // abilityIds / cooldown 목록은 Ability 순서.
+    // empowered = 노바 궁극기 강화 중. hidden = 류헌 궁극기로 숨은 중(본인 화면에만 오고, 상대 화면에는 아예 안 온다).
     public record PlayerView(int slot, String characterId, float x, float y, float facingX, float facingY,
                              int hp, int maxHp, List<String> abilityIds,
-                             List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs) implements Serializable {
+                             List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs,
+                             boolean empowered, boolean hidden) implements Serializable {
+    }
+
+    // 투사체가 아닌 기술의 화면 표시용 상태. 판정은 서버가 하고, 클라이언트는 그리기만 한다.
+    public enum EffectKind {
+        NOVA_AIM,           // 고정된 조준선 (x, y, size = 피해 반지름)
+        NOVA_LASER,         // 격발 레이저 (x, y) → (x2, y2)
+        NOVA_BLAST,         // 조준선 중앙 타격 (size = 반지름)
+        NOVA_BLAST_EMPOWERED,
+        RYUHEON_DAGGER,     // 날아가는 비도 (x, y), 진행 방향 = (x2, y2) - (x, y)
+        RYUHEON_STUCK,      // 벽에 박힌 비도 (x, y), 날아가던 방향 = (x2, y2) - (x, y)
+        RYUHEON_LINE,       // 붉은 피격선 (x, y) → (x2, y2), size = 폭
+        RYUHEON_RETURN,     // 돌아오는 비도: 지금 위치 (x, y), 돌아가는 곳 (x2, y2)
+        RYUHEON_HIT,        // 비도 적중 (x, y)
+        RYUHEON_SLASH,      // 돌아온 비도의 베기 (x, y), 비도 진행 방향 = (x2, y2) - (x, y)
+        RYUHEON_STRIKE      // 궁극기 타격 (x, y, size = 반지름)
+    }
+
+    // 류헌 궁극기 9칸(행 × 3 + 열) 중 이펙트가 오래 남아 도는 칸. 나머지는 짧게 번쩍인다.
+    public static boolean ryuheonStrikeLingers(int cell) {
+        return cell == 1 || cell == 3 || cell == 8;
+    }
+
+    // 궁극기 컷신 하나. ageMs = 뜬 지 지난 시간. 목록 순서 = 쓴 순서.
+    public record CutinView(int slot, String characterId, int ageMs) implements Serializable {
+    }
+
+    // progress: 0(시작) ~ 1(끝).
+    public record EffectView(EffectKind kind, int ownerSlot, float x, float y, float x2, float y2, float size,
+                             float progress) implements Serializable {
     }
 
     public record ProjectileView(int ownerSlot, String skillId, float x, float y, float vx, float vy, float radius)
             implements Serializable {
     }
 
-    public record Snapshot(long tick, List<PlayerView> players, List<ProjectileView> projectiles)
+    // timeLeftMs = 남은 경기 시간(멈춘 동안은 줄지 않음). freezeLeftMs > 0 이면 궁극기 정지 중.
+    public record Snapshot(long tick, List<PlayerView> players, List<ProjectileView> projectiles,
+                           List<EffectView> effects, int timeLeftMs, int freezeLeftMs, List<CutinView> cutins)
             implements Serializable {
         public PlayerView player(int slot) {
             for (PlayerView p : players) {

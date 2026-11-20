@@ -6,20 +6,32 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 // 캐릭터·스킬·카드 정의. 수치는 data/*.properties 에서 읽는다(캐릭터·카드 수와 수치는 미결정 → 임시값).
 public final class GameData {
 
-    // 기본 공격·궁극기·카드 스킬 공용 투사체 정의.
+    // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌)의 추가 수치는 params.
     public record Skill(String id, String name, String description, String image,
                         double speed, int damage, int cooldownMs, double radius, double range,
-                        int count, double spreadDegrees) {
+                        int count, double spreadDegrees, Map<String, Double> params) {
+        public double param(String key) {
+            Double v = params.get(key);
+            if (v == null) {
+                throw new IllegalStateException("필수 항목 누락: skill." + id + "." + key);
+            }
+            return v;
+        }
     }
+
+    private static final Set<String> SKILL_KEYS = Set.of("name", "description", "image", "speed", "damage",
+            "cooldownMs", "radius", "range", "count", "spreadDegrees");
 
     public record Character(String id, String name, String description, String image,
                             int maxHp, double moveSpeed, String basicAttackId, String ultimateId) {
@@ -40,11 +52,17 @@ public final class GameData {
         Properties sp = read("data/skills.properties");
         for (String id : ids(sp, "skills")) {
             String k = "skill." + id + ".";
+            Map<String, Double> params = new HashMap<>();
+            for (String key : sp.stringPropertyNames()) {
+                String rest = key.startsWith(k) ? key.substring(k.length()) : "";
+                if (!rest.isEmpty() && !SKILL_KEYS.contains(rest)) {
+                    params.put(rest, num(sp, key));
+                }
+            }
             data.skills.put(id, new Skill(id, req(sp, k + "name"), sp.getProperty(k + "description", ""),
-                    sp.getProperty(k + "image", ""), num(sp, k + "speed"), (int) num(sp, k + "damage"),
-                    (int) num(sp, k + "cooldownMs"), num(sp, k + "radius"), num(sp, k + "range"),
-                    Integer.parseInt(sp.getProperty(k + "count", "1").trim()),
-                    Double.parseDouble(sp.getProperty(k + "spreadDegrees", "0").trim())));
+                    sp.getProperty(k + "image", ""), opt(sp, k + "speed", 0), (int) num(sp, k + "damage"),
+                    (int) num(sp, k + "cooldownMs"), opt(sp, k + "radius", 0), opt(sp, k + "range", 0),
+                    (int) opt(sp, k + "count", 1), opt(sp, k + "spreadDegrees", 0), Map.copyOf(params)));
         }
         Properties cp = read("data/characters.properties");
         for (String id : ids(cp, "characters")) {
@@ -146,5 +164,10 @@ public final class GameData {
 
     private static double num(Properties p, String key) {
         return Double.parseDouble(req(p, key));
+    }
+
+    private static double opt(Properties p, String key, double fallback) {
+        String v = p.getProperty(key);
+        return v == null ? fallback : Double.parseDouble(v.trim());
     }
 }

@@ -286,10 +286,11 @@ class GameServerTest {
                 }
             });
             Game.PlayerView p = new Game.PlayerView(0, "nova", 1, 2, 0, 1, 100, 100,
-                    List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1));
+                    List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1), false, false);
             Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4, 5);
             for (int i = 0; i < count; i++) {
-                sender.send(new Net.State(new Game.Snapshot(i, List.of(p, p), List.of(pr, pr, pr))));
+                sender.send(new Net.State(new Game.Snapshot(i, List.of(p, p), List.of(pr, pr, pr), List.of(), 1000, 0,
+                        List.of())));
             }
             assertTrue(received.await(30, TimeUnit.SECONDS), "남은 메시지 " + received.getCount() + "개");
             assertFalse(closed.get(), "수신 중 연결이 끊김");
