@@ -85,9 +85,9 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 대상 | 경로 예 |
 |---|---|
 | 전장 | `assets/arenas/default.png` (384×624, 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`) |
-| 캐릭터 | `assets/raw/<id>/<id>_64.png` 시트 + `<id>_64.json`(프레임 시간). 64칸, 발바닥 y = 60, 그림자 포함. 내 캐릭터는 뒷모습, 상대는 정면 동작 |
-| 스킬·투사체 | `assets/skills/fireball.png` (이미지 위쪽 = 진행 방향). HUD 기술 칸 그림도 이 경로 |
-| 궁극기 컷신 | `assets/ui/cutin/<id>_sheet.png` (2×2 키프레임, 2560×1440) 또는 `<id>_1.png` …. 없으면 캐릭터 색 띠 + 이름 |
+| 캐릭터 | `assets/characters/<id>/` — `motion/`(동작 한 줄씩 + `motion.json`), `fx/`(기술 이펙트), `cutin/`(궁극기 컷신 `1.png` …), `icon/`(`basic.png`·`ult.png`). 64칸, 발바닥 y = 60. 내 캐릭터는 뒷모습, 상대는 정면 |
+| 원본 시트 | `assets/raw/<id>/` (게임은 읽지 않음). 고치면 `python tools/export_character_art.py`로 `motion/`·`fx/`를 다시 내보낸다 |
+| 카드 스킬 | `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체, 이미지 위쪽 = 진행 방향) |
 
 ## 임시값 / 아직 안 정한 것
 
