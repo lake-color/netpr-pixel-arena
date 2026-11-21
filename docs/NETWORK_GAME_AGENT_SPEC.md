@@ -2,7 +2,9 @@
 
 > **문서 목적:** 개발 에이전트가 프로젝트를 이해하고, 구현·설계·테스트할 때 따를 기준 문서.
 >
-> **상태:** 요구사항 명세 **v0.10**. 명시되지 않은 항목은 임의로 확정하지 않는다.
+> **상태:** 요구사항 명세 **v0.11**. 명시되지 않은 항목은 임의로 확정하지 않는다.
+>
+> **v0.11 변경:** 페르세포네 기술 구현(5.1). 게임이 읽는 그림을 캐릭터별 폴더 `assets/characters/<id>/`(motion·fx·cutin·icon)로 정리, `raw/`는 원본 보관(게임이 읽지 않음, `tools/export_character_art.py`로 내보냄). 스킬 그림은 `icon`·`projectile`로 분리. 전장을 화면 배율로 직접 그려 흐림 해결.
 >
 > **v0.10 변경:** 노바 공격 동작의 발사 프레임 = 레이저·타격 순간(레이저는 총구 위치에서 격발 순간 이어짐). 류헌 이펙트 시트 9~12행 추가(비도·궁극기 수리검/단검/베기, 임시 그림). 컷신은 키프레임 여러 장(C안), 두 명일 때도 기운 띠. 구현 현황·코드 지도·다음 할 일(11장) 추가.
 >
@@ -125,7 +127,7 @@
 
 ### 5.1 캐릭터 기술 (노바·류헌 동작 확정·구현, 수치 `X`는 임시값 → `skills.properties`)
 
-이펙트 위치는 원본 시트(`assets/raw/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로).
+이펙트 위치는 원본 시트(`assets/raw/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표).
 
 **노바**
 
@@ -160,10 +162,19 @@
 - **기본 공격 — 타키온 플러시**
 - **궁극기 — 초곡면 위상 변이**
 
-**페르세포네** — 이름만 확정, 동작 미정
+**페르세포네**
 
-- **기본 공격 — 석류빛 종언**
+- **기본 공격 — 석류빛 종언** (자동, X초마다)
+  1. 공격 동작의 발사 프레임(X초 뒤)에 **손끝**(발사 프레임 칸 안 뒷모습 (43, 26), 정면 (52, 30))에서 정면으로 벽까지 빔(2열 7행: 촉·꼬리는 원래 크기, 줄기만 늘림). **직사각형 범위**(폭 X), 닿으면 피해.
+  2. 맞으면 **즉시** 그 자리에 5열 7행 이펙트가 뜨며 X초 동안 **속박**(이동 불가). 상대 위에 7열 7행. 둘 다 캐릭터 앞에 진하게(두 번 겹쳐) 그린다. (처음 명세의 "X초 뒤 꽃 폭발"은 없앰)
 - **궁극기 — 드리워진 밤 아래의 성례**
+  - 컷신: `assets/characters/persephone/cutin/1~6.png`(장미 채찍을 휘두르는 임시 그림, 생성 스크립트 `assets/raw/persephone/gen_persephone_cutin.py`).
+  - 상대 진영 전체가 검게 덮이고, 페르세포네는 왕좌(6열 8행, 캐릭터 뒤에)에 앉는다. 앉은 동안 이동·기본 공격 멈춤(임시 결정).
+  - 컷신(궁극기 정지 2초)이 끝나고 X초 뒤에 시작한다. 정지 중에는 참격 예고도 뜨지 않는다(정지 동안 예고만 보고 못 피하던 문제).
+  - 참격 **10회**, X초 간격: 그 순간 상대 위치를 지나는 **대각선**(좌우 벽을 잇고 상대 진영 밖으로 넘어가지 않음, 기울기는 무작위)이 X초 예고된 뒤 **직사각형 범위**(폭 X)로 벤다. 맞으면 피해 + X초 **둔화**(X%). 상대가 숨었으면(류헌 궁극기) 상대 진영 안 무작위 위치를 지난다.
+  - 마지막 참격 X초 뒤 화면이 밝아지며(X초), 상대 진영 세로 중앙 기준 상대 진영 높이의 60%를 채우는 큰 직사각형 1회 참격. **둔화 없음**.
+  - 참격 그림은 붉은 장미 가지 느낌, 지금은 코드가 그린 임시 그림.
+  - 속박 표시는 숨은 상대의 위치를 드러내지 않도록, 숨은 캐릭터에게는 상대 화면에 보내지 않는다.
 
 **나자르** — 이름만 확정, 동작 미정
 
@@ -182,7 +193,7 @@
 - 컷신은 화면 높이의 70%(504px) 영역에 그리되, 중심을 **전장 중앙선**(캔버스 y = 312)에 맞춘다 → y 60 ~ 564. (화면 가운데 y = 360 기준이면 HUD 때문에 48px 아래로 처져 보여서 옮김)
   - 한 명: 30도 기운 띠. 내 컷신은 왼쪽 아래 → 오른쪽 위, 상대 컷신은 반대. 띠 방향으로 쓸고 들어와 반대쪽으로 빠진다.
   - 두 명: 같은 30도로 기운 띠 두 개를 나란히, 위(상대) · 아래(나). 사이를 비스듬한 흰 선으로 가르고, 새 컷신이 뜰 때 번쩍인다.
-- 일러스트는 키프레임 여러 장(C안): `assets/ui/cutin/<id>_1.png`, `_2.png` …(16:9, 투명 또는 #00FF00 배경, 얼굴 중심 = 가로 50% · 세로 420/1080). 2×2 격자 한 장(`<id>_sheet.png`)이나 한 장(`<id>.png`)도 읽는다. 한 장당 X초씩 넘기고 마지막 장은 끝까지 유지. 없으면 캐릭터 색 띠 + 이름 + 궁극기 이름(임시). 배경 그라데이션·집중선·띠 가장자리는 코드가 그린다.
+- 일러스트는 키프레임 여러 장(C안): `assets/characters/<id>/cutin/1.png`, `2.png` …(16:9, 투명 또는 #00FF00 배경, 얼굴 중심 = 가로 50% · 세로 420/1080). 2×2 격자 한 장(`sheet.png`)이나 한 장(`cutin.png`)도 읽는다. 큰 그림은 화면 크기로 미리 곱게 줄여서 그린다. 한 장당 X초씩 넘기고 마지막 장은 끝까지 유지. 없으면 캐릭터 색 띠 + 이름 + 궁극기 이름(임시). 배경 그라데이션·집중선·띠 가장자리는 코드가 그린다.
 
 ## 6. 시점 — 핵심 불변 조건
 
@@ -212,18 +223,17 @@
 
 ## 8. 에셋
 
-- `assets/raw/<id>/`(캐릭터 시트), `assets/skills/`, `assets/arenas/`, `assets/ui/` 에서 이미지를 읽는다.
-  - 캐릭터: 시트 `assets/raw/<id>/<id>_64.png`를 직접 읽고, 프레임 시간·발사 프레임은 같은 이름의 JSON에서 읽는다(`client/Sprites`). `assets/characters/<id>_back.png`·`_front.png`는 지금 코드에서 쓰지 않는다.
-  - 류헌 시트 9~12행(`fx_dagger_glow`, `fx_ult_slash`, `fx_ult_dagger`, `fx_ult_shuriken`)은 **코드로 그린 임시 그림**(생성 스크립트 `assets/raw/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/ryuheon/ryuheon_fx_*.png`.
-  - `assets/skills/ryuheon_basic.png`(비도), `ryuheon_ult.png`(수리검): HUD 기술 칸 그림.
-  - 컷신: `assets/ui/cutin/`(5.2).
+- `assets/characters/<id>/`, `assets/skills/`, `assets/arenas/`, `assets/ui/` 에서 이미지를 읽는다. **`assets/raw/`는 읽지 않는다**(원본 보관).
+  - 캐릭터(`characters.properties`의 `art`): `motion/<facing>_<동작>.png`(동작 한 줄) + `motion/motion.json`(프레임 시간·발사 프레임), `fx/<이름>.png`(기술 이펙트), `cutin/`(5.2), `icon/basic.png`·`ult.png`(HUD 기술 칸). `motion`·`fx`는 `tools/export_character_art.py`가 원본 시트에서 잘라 만든다(원본을 고치면 다시 실행).
+  - 카드 스킬(`skills.properties`의 `icon`·`projectile`): `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체).
+  - 류헌 시트 9~12행(`fx/dagger`, `ult_slash`, `ult_dagger`, `ult_shuriken`)은 **코드로 그린 임시 그림**(생성 스크립트 `assets/raw/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/ryuheon/ryuheon_fx_*.png`.
 - 에셋이 없으면 임시 도형으로 그린다. 에셋 경로는 유지한다.
 - 모든 이미지는 **처음부터 그 크기의 도트 그림**(PNG)이어야 한다. 큰 그림을 부드럽게 줄이면 흐려지고, 그걸 확대하면 더 흐려진다. 예외: 캐릭터는 줄인 그림도 쓴다(미리보기로 확인함).
 - **형식·크기·기준점·AI 제작 프롬프트는 [ASSET_SPEC.md](ASSET_SPEC.md)를 따른다.** 요약:
   - PNG만(webp·jpg 금지), 투명은 실제 알파.
   - 전장 `arenas/default.png` 384 × 624 한 장, 바닥 (60, 36) 264 × 552, 중앙선 y = 312.
   - 캐릭터 64 × 64 칸, 발바닥 (32, 60), 키 50(뒷모습) / 48(정면), 그림자는 그림에 포함. 뒷모습 = 나, 정면 = 상대.
-  - 캐릭터 시트는 12열 + 동작 위치를 적은 JSON. 원본은 `assets/raw/<id>/`.
+  - 캐릭터 원본 시트는 12열 + 동작 위치를 적은 JSON(`assets/raw/<id>/`). 게임용 파일은 내보내기 스크립트로 만든다.
   - AI는 N배 캔버스에 "픽셀 = N × N 블록"으로 그리게 하고, nearest로 정확히 1/N 줄인다.
 
 ## 9. 검수 시나리오
@@ -280,10 +290,11 @@
 | `server/Match.java` | 경기 하나의 60Hz 틱, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 결과 |
 | `server/GameServer.java` | 접속·닉네임·매칭·방·로그 |
 | `client/BattleScreen.java` | 대전 화면 그리기: 시점 변환, 캐릭터 동작 선택(`pose`), 기술 이펙트(`drawEffects`, `drawDagger`, `drawStrike`, `drawBeam`), 노바 격발 동작 맞추기(`syncNovaShot`), 컷신(`drawCutins`, `drawCutin`, `cutinArt`), HUD. 동작 시계(`animClock`)는 정지 중 멈춘다 |
-| `client/Sprites.java` | 캐릭터 시트 한 장: 동작 위치(ASSET_SPEC 4.2 배치 고정), JSON의 `durations_ms`·`fire_frame`, 칸 자르기(`spec(N열, M행)`) |
+| `client/Sprites.java` | 캐릭터 그림 한 벌(`characters/<id>/`): 동작 줄(`motion/`)과 `motion.json`의 `durations_ms`·`fire_frame`, 이펙트(`fx(이름, 프레임)`) |
 | `client/ClientMain.java` | 화면 전환, 서버 연결, 이미지·시트 캐시 |
 | `resources/data/skills.properties` | 기술 수치(임시값). 노바·류헌 전용 키: `aimDelayMs`, `durationMs`, `moveSpeedPercent`, `basicCooldownPercent`, `basicRadiusPercent`, `basicDamagePercent`, `stuckMs`, `lineMs`, `lineWidth`, `returnDamage` |
-| `resources/data/characters.properties` | 캐릭터 6종: 이름, 시트 경로(`image`), 체력, 이동 속도, 기본 공격·궁극기 ID |
+| `resources/data/characters.properties` | 캐릭터 6종: 이름, 그림 폴더(`art`), 체력, 이동 속도, 기본 공격·궁극기 ID |
+| `tools/export_character_art.py` | 원본 시트(`assets/raw/<id>/`) → `assets/characters/<id>/motion`·`fx` 내보내기. 이펙트 이름 ↔ 시트 칸 표(`FX`) |
 
 - 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `GameWorld`의 `LASER_MS`·`BLAST_MS`·`HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
 
@@ -291,7 +302,7 @@
 
 1. `skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
 2. 판정: `GameWorld.use`에 기술 ID 분기 추가. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `GameWorld.snapshot`에서 `EffectView`로 내보낸다.
-3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 그 캐릭터 시트의 칸(`Sprites.spec(N열, M행)`).
+3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. `GameWorldTest`에 판정 테스트 추가.
 
 ### 11.4 화면 확인 방법
@@ -301,9 +312,9 @@
 
 ### 11.5 다음 할 일 / 기다리는 것
 
-1. **컷신 그림(C안)**: 노바·류헌 2×2 키프레임(`assets/ui/cutin/<id>_sheet.png`, 2560×1440, 칸 1280×720, #00FF00 배경, 초록 쓰지 않기, 얼굴 중심 칸 안 (640, 280), 안전 영역 x 213 ~ 1067 · y 107 ~ 600). 들어오면 넘기는 속도와 띠 안 위치를 맞춘다.
+1. **컷신 그림(C안)**: 노바·류헌 2×2 키프레임(`assets/characters/<id>/cutin/sheet.png`, 2560×1440, 칸 1280×720, #00FF00 배경, 초록 쓰지 않기, 얼굴 중심 칸 안 (640, 280), 안전 영역 x 213 ~ 1067 · y 107 ~ 600). 들어오면 넘기는 속도와 띠 안 위치를 맞춘다.
 2. 류헌 9~12행 임시 그림을 AI 그림으로 바꿀지(바꾸면 시트 행만 교체, 코드는 그대로).
-3. 나머지 4종(오스카 크루시아·페르세포네·나자르·라센 에르노아)의 기술 동작과 컷신.
+3. 나머지 3종(오스카 크루시아·나자르·라센 에르노아)의 기술 동작과 컷신. 페르세포네 참격 그림(지금은 코드가 그린 붉은 장미 가지).
 4. 수치 조정(10장 1, 3).
-5. 컷신 그림: 류헌·노바 키프레임 6장씩 들어옴(`assets/ui/cutin/ryuheon_1~6.png`, `nova_1~6.png`). 설정화(`<id>_concept_art.*`)를 오려 코드로 효과를 더한 임시 그림, 생성 스크립트 `assets/raw/<id>/gen_<id>_cutin.py`. 컷마다 길이는 나중에 정한다(지금은 한 장당 0.12초 고정). 받은 원본은 `assets/temporary/`(번호_내용 폴더, README 참고)에 보관.
+5. 컷신 그림: 류헌·노바·페르세포네 키프레임 6장씩 들어옴(`assets/characters/<id>/cutin/1~6.png`). 설정화(`<id>_concept_art.*`)를 오려 코드로 효과를 더한 임시 그림, 생성 스크립트 `assets/raw/<id>/gen_<id>_cutin.py`. 컷마다 길이는 나중에 정한다(지금은 한 장당 0.12초 고정). 받은 원본은 `assets/temporary/`(번호_내용 폴더, README 참고)에 보관.
 6. 확인 필요: "류헌 비도가 돌아올 때 본인 피격 모션이 보인다"는 피드백. 코드상 자기 비도로는 피격 이벤트가 생기지 않는다. 던지기 동작 3번째 프레임(몸을 크게 젖힘)이 비도가 돌아오는 때와 겹쳐 피격처럼 보였을 가능성이 크다. 계속 보이면 "비도를 받은 뒤 다음 비도를 던지기"를 검토(공격 주기가 바뀌므로 결정 필요).

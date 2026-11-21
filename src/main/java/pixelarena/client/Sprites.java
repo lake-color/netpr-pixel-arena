@@ -7,27 +7,26 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 
-// 캐릭터 시트 한 장(64칸, 12열). 모든 캐릭터가 같은 배치(ASSET_SPEC 4.2)라 동작 위치는 여기 고정하고,
-// 프레임 시간만 같은 이름의 JSON(durations_ms)에서 읽는다. JSON이 없거나 못 읽으면 기본 시간.
+// 캐릭터 그림 한 벌: assets/characters/<id>/ (원본 시트에서 tools/export_character_art.py 로 내보낸 것).
+//   motion/<facing>_<motion>.png  동작 한 줄(64칸 프레임을 가로로 이어 붙임), facing = back(나) / front(상대)
+//   motion/motion.json            동작별 durations_ms, fire_frame
+//   fx/<name>.png                 기술 이펙트 한 줄(64칸)
+// 파일이 없거나 못 읽으면 기본 시간·null(호출자가 임시 도형으로 그린다).
 final class Sprites {
     static final int CELL = 64;
     static final int FOOT_Y = 60; // 칸 안 발바닥 y
 
-    // 뒷모습 기준 {행, 시작 열, 프레임 수, 기본 프레임 시간}. 정면은 행 + 3.
-    private static final Map<String, int[]> LAYOUT = Map.of(
-            "idle", new int[]{0, 0, 4, 180},
-            "walk_left", new int[]{0, 4, 4, 120},
-            "walk_right", new int[]{0, 8, 4, 120},
-            "attack", new int[]{1, 0, 8, 80},
-            "hit", new int[]{1, 8, 3, 90},
-            "down", new int[]{2, 0, 4, 100});
+    // 동작 이름 → 기본 프레임 시간(JSON이 없을 때).
+    private static final Map<String, Integer> DEFAULT_MS = Map.of(
+            "idle", 180, "walk_left", 120, "walk_right", 120, "attack", 80, "hit", 90, "down", 100);
 
-    // fireFrame = 발사·던짐 순간 프레임(JSON events.fire_frame). 없으면 -1.
-    private record Anim(int row, int col, int[] durations, int fireFrame) {
+    // fireFrame = 발사·던짐 순간 프레임(JSON fire_frame). 없으면 -1.
+    private record Anim(BufferedImage[] frames, int[] durations, int fireFrame) {
         int total() {
             int t = 0;
             for (int d : durations) {
@@ -37,41 +36,56 @@ final class Sprites {
         }
     }
 
-    private final BufferedImage sheet;
+    private final File dir;
     private final Map<String, Anim> anims = new HashMap<>();
-    private final Map<Integer, BufferedImage> cells = new HashMap<>();
+    private final Map<String, Optional<BufferedImage[]>> fx = new HashMap<>();
 
-    private Sprites(BufferedImage sheet, String json) {
-        this.sheet = sheet;
-        for (Map.Entry<String, int[]> e : LAYOUT.entrySet()) {
-            for (String facing : new String[]{"back", "front"}) {
-                int[] l = e.getValue();
-                String name = facing + "_" + e.getKey();
-                int[] durations = durations(json, name, l[2]);
-                if (durations == null) {
-                    durations = new int[l[2]];
-                    java.util.Arrays.fill(durations, l[3]);
-                }
-                anims.put(name, new Anim(l[0] + (facing.equals("front") ? 3 : 0), l[1], durations,
-                        fireFrame(json, name)));
-            }
-        }
+    private Sprites(File dir) {
+        this.dir = dir;
     }
 
-    // imagePath: assets 기준 시트 경로(예: raw/nova/nova_64.png). 시트가 없으면 null.
-    static Sprites load(File assetDir, String imagePath) {
-        File png = new File(assetDir, imagePath);
-        if (!png.isFile()) {
-            return null;
-        }
+    // artDir: assets 기준 캐릭터 폴더(예: characters/nova). 동작 그림이 하나도 없으면 null.
+    static Sprites load(File assetDir, String artDir) {
+        File dir = new File(assetDir, artDir);
+        File json = new File(dir, "motion/motion.json");
+        String text = "";
         try {
-            BufferedImage sheet = ImageIO.read(png);
-            if (sheet == null) {
+            text = json.isFile() ? Files.readString(json.toPath(), StandardCharsets.UTF_8) : "";
+        } catch (IOException e) {
+            // 시간 정보가 없으면 기본 시간
+        }
+        Sprites s = new Sprites(dir);
+        for (String facing : new String[]{"back", "front"}) {
+            for (Map.Entry<String, Integer> e : DEFAULT_MS.entrySet()) {
+                String name = facing + "_" + e.getKey();
+                BufferedImage[] frames = frames(new File(dir, "motion/" + name + ".png"));
+                if (frames == null) {
+                    return null;
+                }
+                int[] durations = durations(text, name, frames.length);
+                if (durations == null) {
+                    durations = new int[frames.length];
+                    java.util.Arrays.fill(durations, e.getValue());
+                }
+                s.anims.put(name, new Anim(frames, durations, fireFrame(text, name)));
+            }
+        }
+        return s;
+    }
+
+    // 가로로 이어 붙인 64칸 한 줄 → 프레임 배열. 없으면 null.
+    private static BufferedImage[] frames(File png) {
+        try {
+            BufferedImage strip = png.isFile() ? ImageIO.read(png) : null;
+            if (strip == null) {
                 return null;
             }
-            File json = new File(assetDir, imagePath.replaceAll("\\.png$", ".json"));
-            String text = json.isFile() ? Files.readString(json.toPath(), StandardCharsets.UTF_8) : "";
-            return new Sprites(sheet, text);
+            int n = Math.max(1, strip.getWidth() / CELL);
+            BufferedImage[] out = new BufferedImage[n];
+            for (int i = 0; i < n; i++) {
+                out[i] = strip.getSubimage(i * CELL, 0, CELL, Math.min(CELL, strip.getHeight()));
+            }
+            return out;
         } catch (IOException e) {
             return null;
         }
@@ -79,8 +93,8 @@ final class Sprites {
 
     // "back_attack" 같은 동작의 durations_ms. 프레임 수가 맞지 않으면 null.
     private static int[] durations(String json, String name, int count) {
-        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\\{.*?\"durations_ms\"\\s*:\\s*\\[([^\\]]*)\\]",
-                Pattern.DOTALL).matcher(json);
+        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\\{[^{}]*?\"durations_ms\"\\s*:\\s*\\[([^\\]]*)\\]")
+                .matcher(json);
         if (!m.find()) {
             return null;
         }
@@ -96,8 +110,7 @@ final class Sprites {
     }
 
     private static int fireFrame(String json, String name) {
-        Matcher m = Pattern.compile("\"" + name
-                + "\"\\s*:\\s*\\{[^{}]*\"events\"\\s*:\\s*\\{[^{}]*\"fire_frame\"\\s*:\\s*(\\d+)").matcher(json);
+        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\\{[^{}]*\"fire_frame\"\\s*:\\s*(\\d+)").matcher(json);
         return m.find() ? Integer.parseInt(m.group(1)) : -1;
     }
 
@@ -125,16 +138,17 @@ final class Sprites {
             t -= a.durations()[i];
             i++;
         }
-        return cell(a.col() + i, a.row());
+        return a.frames()[i];
     }
 
-    // 0부터 센 열·행의 칸.
-    BufferedImage cell(int col, int row) {
-        return cells.computeIfAbsent(row * 100 + col, k -> sheet.getSubimage(col * CELL, row * CELL, CELL, CELL));
+    // 이펙트 fx/<name>.png 의 i번째 프레임(0부터, 넘치면 마지막). 파일이 없으면 null.
+    BufferedImage fx(String name, int i) {
+        BufferedImage[] f = fx.computeIfAbsent(name, n -> Optional.ofNullable(frames(new File(dir, "fx/" + n + ".png"))))
+                .orElse(null);
+        return f == null ? null : f[Math.max(0, Math.min(f.length - 1, i))];
     }
 
-    // 명세 표기(1부터 센 N열 M행)의 칸.
-    BufferedImage spec(int col, int row) {
-        return cell(col - 1, row - 1);
+    BufferedImage fx(String name) {
+        return fx(name, 0);
     }
 }

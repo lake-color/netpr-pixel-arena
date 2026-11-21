@@ -17,8 +17,9 @@ import java.util.Set;
 // 캐릭터·스킬·카드 정의. 수치는 data/*.properties 에서 읽는다(캐릭터·카드 수와 수치는 미결정 → 임시값).
 public final class GameData {
 
-    // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌)의 추가 수치는 params.
-    public record Skill(String id, String name, String description, String image,
+    // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌 등)의 추가 수치는 params.
+    // icon = HUD 기술 칸 그림, projectile = 날아가는 투사체 그림(assets 기준 경로, 없으면 임시 도형).
+    public record Skill(String id, String name, String description, String icon, String projectile,
                         double speed, int damage, int cooldownMs, double radius, double range,
                         int count, double spreadDegrees, Map<String, Double> params) {
         public double param(String key) {
@@ -30,10 +31,11 @@ public final class GameData {
         }
     }
 
-    private static final Set<String> SKILL_KEYS = Set.of("name", "description", "image", "speed", "damage",
+    private static final Set<String> SKILL_KEYS = Set.of("name", "description", "icon", "projectile", "speed", "damage",
             "cooldownMs", "radius", "range", "count", "spreadDegrees");
 
-    public record Character(String id, String name, String description, String image,
+    // art = 캐릭터 그림 폴더(assets 기준, 예: characters/nova). 동작·이펙트·컷신·아이콘이 그 안에 있다.
+    public record Character(String id, String name, String description, String art,
                             int maxHp, double moveSpeed, String basicAttackId, String ultimateId) {
     }
 
@@ -60,7 +62,7 @@ public final class GameData {
                 }
             }
             data.skills.put(id, new Skill(id, req(sp, k + "name"), sp.getProperty(k + "description", ""),
-                    sp.getProperty(k + "image", ""), opt(sp, k + "speed", 0), (int) num(sp, k + "damage"),
+                    sp.getProperty(k + "icon", ""), sp.getProperty(k + "projectile", ""), opt(sp, k + "speed", 0), (int) num(sp, k + "damage"),
                     (int) num(sp, k + "cooldownMs"), opt(sp, k + "radius", 0), opt(sp, k + "range", 0),
                     (int) opt(sp, k + "count", 1), opt(sp, k + "spreadDegrees", 0), Map.copyOf(params)));
         }
@@ -68,7 +70,7 @@ public final class GameData {
         for (String id : ids(cp, "characters")) {
             String k = "character." + id + ".";
             data.characters.put(id, new Character(id, req(cp, k + "name"), cp.getProperty(k + "description", ""),
-                    cp.getProperty(k + "image", ""), (int) num(cp, k + "maxHp"), num(cp, k + "moveSpeed"),
+                    cp.getProperty(k + "art", "characters/" + id), (int) num(cp, k + "maxHp"), num(cp, k + "moveSpeed"),
                     data.skill(req(cp, k + "basicAttack")).id(),
                     data.skill(req(cp, k + "ultimate")).id()));
         }

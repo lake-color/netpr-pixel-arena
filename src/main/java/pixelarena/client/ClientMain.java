@@ -153,14 +153,14 @@ public final class ClientMain implements Connection.Listener {
         }).orElse(null);
     }
 
-    // 캐릭터 시트(동작 프레임). 시트가 없으면 null → 호출자가 임시 도형으로 그린다.
+    // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null → 호출자가 임시 도형으로 그린다.
     Sprites sprites(String characterId) {
         GameData.Character ch = data.character(characterId);
         if (ch == null) {
             return null;
         }
         return sprites.computeIfAbsent(characterId,
-                id -> Optional.ofNullable(Sprites.load(assetDir, ch.image()))).orElse(null);
+                id -> Optional.ofNullable(Sprites.load(assetDir, ch.art()))).orElse(null);
     }
 
     // ===== 서버 연결 =====

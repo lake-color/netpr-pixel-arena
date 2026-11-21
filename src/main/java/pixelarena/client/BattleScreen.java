@@ -45,9 +45,7 @@ final class BattleScreen extends JPanel {
     static final int ARENA_H = VIEW_H - HUD_HEIGHT;
     static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
     static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
-    private BufferedImage canvas;
     private BufferedImage background;
-    private BufferedImage upscaled; // 소수배 확대용 중간 이미지
     private static final long FLASH_NANOS = 350_000_000L;
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
@@ -76,6 +74,7 @@ final class BattleScreen extends JPanel {
     private final Motion[] motions = {new Motion(), new Motion()};
     private int lastMask = -1;
     private long lastSentAt;
+    private final java.util.Set<Integer> thronedSlots = new java.util.HashSet<>();
 
     BattleScreen(ClientMain app) {
         this.app = app;
@@ -145,33 +144,13 @@ final class BattleScreen extends JPanel {
             g.dispose();
             return;
         }
-        // 1) 전장(벽 포함)을 VIEW_W×ARENA_H 캔버스에 1배로 그린다.
-        if (canvas == null) {
-            canvas = new BufferedImage(VIEW_W, ARENA_H, BufferedImage.TYPE_INT_ARGB);
+        if (background == null) {
             BufferedImage skin = app.image("arenas/default.png"); // 있으면 전장 이미지, 없으면 임시 도트 배경
             background = skin != null ? skin
                     : ArenaArt.render(VIEW_W, ARENA_H, WALL_X, WALL_Y, Game.FIELD_WIDTH, Game.FIELD_HEIGHT);
         }
         tickClock(snap.freezeLeftMs() > 0);
-        Graphics2D f = canvas.createGraphics();
-        f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null);
-        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 활동 영역
-        collectFlashes(me);
-        int sign = Game.viewSign(me);
-        drawEffects(f, snap, me, true); // 바닥: 피격선, 박힌 비도
-        for (Game.ProjectileView p : snap.projectiles()) {
-            drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, p.ownerSlot() == me);
-        }
-        // 숨은 상대(류헌 궁극기)는 서버가 보내지 않으므로 목록에 없다.
-        for (Game.PlayerView p : snap.players()) {
-            drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.facingX() * sign, p.facingY() * sign,
-                    p.slot() == me);
-        }
-        drawEffects(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
-        drawFlashes(f);
-        f.dispose();
-
-        // 2) 물리 픽셀 기준으로 확대해서 화면 가운데에 놓는다(Windows 배율 무시).
+        // 물리 픽셀 기준 배율과 위치(Windows 배율 무시).
         AffineTransform t = g.getTransform();
         double dpi = t.getScaleX();
         int physW = (int) Math.floor(getWidth() * dpi);
@@ -181,9 +160,39 @@ final class BattleScreen extends JPanel {
         int arenaH = (int) Math.round(ARENA_H * s);
         int px = (physW - w) / 2;
         int py = (physH - (int) Math.round(VIEW_H * s)) / 2;
+        // 1) 전장: 1배 캔버스를 키우면(소수배) 흐려지므로, 화면 배율 그대로 직접 그린다.
+        //    그림은 nearest(도트 유지), 선·면은 화면 픽셀 단위로 그려져 선명하다.
+        Graphics2D f = (Graphics2D) g0.create();
+        f.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
+        f.scale(s, s);
+        f.clipRect(0, 0, VIEW_W, ARENA_H);
+        f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        f.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null);
+        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 활동 영역
+        collectFlashes(me);
+        int sign = Game.viewSign(me);
+        drawEffects(f, snap, me, true); // 바닥: 피격선, 박힌 비도
+        for (Game.ProjectileView p : snap.projectiles()) {
+            drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, p.ownerSlot() == me);
+        }
+        // 숨은 상대(류헌 궁극기)는 서버가 보내지 않으므로 목록에 없다.
+        thronedSlots.clear(); // 페르세포네 궁극기: 왕좌에 앉은 캐릭터는 8행 6열 그림으로
+        for (Game.EffectView e : snap.effects()) {
+            if (e.kind() == EffectKind.PERSEPHONE_THRONE) {
+                thronedSlots.add(e.ownerSlot());
+            }
+        }
+        for (Game.PlayerView p : snap.players()) {
+            drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.facingX() * sign, p.facingY() * sign,
+                    p.slot() == me);
+        }
+        drawEffects(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
+        drawFlashes(f);
+        f.dispose();
+
         Graphics2D p = (Graphics2D) g0.create();
         p.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX(), t.getTranslateY()));
-        drawScaled(p, px, py, w, arenaH, s);
 
         // 3) HUD는 글자가 선명하도록 확대 이미지가 아니라 같은 배율로 직접 그린다.
         Game.PlayerView mine = snap.player(me);
@@ -298,7 +307,16 @@ final class BattleScreen extends JPanel {
             double scale = thick * 1.45 / art.getHeight();
             int w = (int) (art.getWidth() * scale);
             int h = (int) (art.getHeight() * scale);
-            g.drawImage(art, -w / 2, (int) (-h * 420.0 / 1080 - thick * 0.05), w, h, null);
+            // 큰 그림(1920×1080)을 한 번에 줄이면 거칠고 흐려서, 화면 픽셀 크기로 미리 곱게 줄여 둔 그림을 쓴다.
+            AffineTransform m = g.getTransform();
+            double dev = Math.hypot(m.getScaleX(), m.getShearY());
+            BufferedImage fine = downscaled(art, (int) Math.round(w * dev), (int) Math.round(h * dev));
+            AffineTransform before = g.getTransform();
+            g.translate(-w / 2.0, -h * 420.0 / 1080 - thick * 0.05);
+            g.scale(1 / dev, 1 / dev);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(fine, 0, 0, null);
+            g.setTransform(before);
         } else if (ch != null) { // 임시: 이름 + 궁극기 이름
             g.setColor(new Color(255, 255, 255, 230));
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.min(44, thick * 0.2)));
@@ -320,22 +338,24 @@ final class BattleScreen extends JPanel {
         return switch (characterId) {
             case "nova" -> new Color(120, 70, 230);
             case "ryuheon" -> new Color(190, 25, 45);
+            case "persephone" -> new Color(110, 10, 35);
             default -> mine ? Ui.MINE : Ui.ENEMY;
         };
     }
 
-    // 컷신 그림(assets/ui/cutin/). 찾는 순서:
-    //  1) <id>_1.png, <id>_2.png ... (키프레임 한 장씩, 16:9)
-    //  2) <id>_sheet.png (2×2 격자, 왼쪽 위 → 오른쪽 위 → 왼쪽 아래 → 오른쪽 아래)
-    //  3) <id>.png (한 장)
+    // 컷신 그림(assets/characters/<id>/cutin/). 찾는 순서:
+    //  1) 1.png, 2.png ... (키프레임 한 장씩, 16:9)
+    //  2) sheet.png (2×2 격자, 왼쪽 위 → 오른쪽 위 → 왼쪽 아래 → 오른쪽 아래)
+    //  3) cutin.png (한 장)
     // 배경이 순수 초록(#00FF00)이면 투명으로 바꾼다. 없으면 빈 목록.
     private List<BufferedImage> cutinArt(String characterId) {
         return cutinArt.computeIfAbsent(characterId, id -> {
             List<BufferedImage> frames = new ArrayList<>();
-            for (int i = 1; app.image("ui/cutin/" + id + "_" + i + ".png") != null; i++) {
-                frames.add(keyGreen(app.image("ui/cutin/" + id + "_" + i + ".png")));
+            String dir = "characters/" + id + "/cutin/";
+            for (int i = 1; app.image(dir + i + ".png") != null; i++) {
+                frames.add(keyGreen(app.image(dir + i + ".png")));
             }
-            BufferedImage sheet = frames.isEmpty() ? app.image("ui/cutin/" + id + "_sheet.png") : null;
+            BufferedImage sheet = frames.isEmpty() ? app.image(dir + "sheet.png") : null;
             if (sheet != null) {
                 int w = sheet.getWidth() / 2;
                 int h = sheet.getHeight() / 2;
@@ -343,12 +363,39 @@ final class BattleScreen extends JPanel {
                     frames.add(keyGreen(sheet.getSubimage(i % 2 * w, i / 2 * h, w, h)));
                 }
             }
-            BufferedImage single = frames.isEmpty() ? app.image("ui/cutin/" + id + ".png") : null;
+            BufferedImage single = frames.isEmpty() ? app.image(dir + "cutin.png") : null;
             if (single != null) {
                 frames.add(keyGreen(single));
             }
             return frames;
         });
+    }
+
+    // 큰 그림을 (w, h)로 곱게 줄인 것(반씩 여러 번 줄인 뒤 마지막에 맞춤). 크기별로 캐시.
+    private final Map<BufferedImage, BufferedImage> downscaled = new IdentityHashMap<>();
+
+    private BufferedImage downscaled(BufferedImage src, int w, int h) {
+        BufferedImage cached = downscaled.get(src);
+        if (cached != null && cached.getWidth() == w && cached.getHeight() == h) {
+            return cached;
+        }
+        BufferedImage cur = src;
+        while (cur.getWidth() / 2 >= w && cur.getHeight() / 2 >= h) {
+            cur = resize(cur, cur.getWidth() / 2, cur.getHeight() / 2);
+        }
+        BufferedImage out = resize(cur, Math.max(1, w), Math.max(1, h));
+        downscaled.put(src, out);
+        return out;
+    }
+
+    private static BufferedImage resize(BufferedImage src, int w, int h) {
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(src, 0, 0, w, h, null);
+        g.dispose();
+        return out;
     }
 
     private static BufferedImage keyGreen(BufferedImage src) {
@@ -366,26 +413,6 @@ final class BattleScreen extends JPanel {
             }
         }
         return out;
-    }
-
-    // 정수배면 nearest 그대로. 소수배면 '선명한 확대': nearest로 한 단계 위 정수배까지 키운 뒤 부드럽게 줄인다.
-    // (도트 경계만 1px 정도 섞이고, 픽셀 굵기가 들쭉날쭉해지지 않는다.)
-    private void drawScaled(Graphics2D p, int x, int y, int w, int h, double s) {
-        int m = (int) Math.ceil(s - 1e-9);
-        if (Math.abs(s - m) < 1e-9) {
-            p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            p.drawImage(canvas, x, y, w, h, null);
-            return;
-        }
-        if (upscaled == null || upscaled.getWidth() != VIEW_W * m) {
-            upscaled = new BufferedImage(VIEW_W * m, ARENA_H * m, BufferedImage.TYPE_INT_ARGB);
-        }
-        Graphics2D u = upscaled.createGraphics();
-        u.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        u.drawImage(canvas, 0, 0, upscaled.getWidth(), upscaled.getHeight(), null);
-        u.dispose();
-        p.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        p.drawImage(upscaled, x, y, w, h, null);
     }
 
     // 캔버스 VIEW_W×VIEW_H를 물리 픽셀 영역에 맞추는 배율.
@@ -417,6 +444,11 @@ final class BattleScreen extends JPanel {
             BufferedImage img = pose(sprites, p.slot(), x, y, mine);
             int left = (int) Math.round(x - Sprites.CELL / 2.0);
             int top = (int) Math.round(y + hh - Sprites.FOOT_Y); // 칸의 발바닥 y = 60, 그림자는 그림에 들어 있다
+            BufferedImage throne = thronedSlots.contains(p.slot()) ? sprites.fx("throne") : null;
+            if (throne != null) { // 페르세포네 궁극기: 가시 왕좌(아치)를 캐릭터 뒤에, 조금 크게
+                int size = (int) (Sprites.CELL * 1.25);
+                g.drawImage(throne, (int) Math.round(x - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
+            }
             Composite saved = g.getComposite();
             if (p.hidden()) { // 류헌 궁극기: 내 화면에서만 반투명하게 보인다
                 g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
@@ -428,9 +460,10 @@ final class BattleScreen extends JPanel {
                         0.75f * (1 - sinceHit / (float) HIT_FLASH_MS)));
                 g.drawImage(silhouette(img), left, top, null);
             }
-            if (p.empowered()) { // 노바 궁극기 오라: 4열 8행 / 5열 8행 번갈아, 캐릭터 위에 반투명하게
+            BufferedImage aura = p.empowered() ? sprites.fx("aura", (int) (nowMs() / 120 % 2)) : null;
+            if (aura != null) { // 노바 궁극기 오라: 두 장 번갈아, 캐릭터 위에 반투명하게
                 g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f)); // 임시값
-                g.drawImage(sprites.spec(nowMs() / 120 % 2 == 0 ? 4 : 5, 8), left, top, null);
+                g.drawImage(aura, left, top, null);
             }
             g.setComposite(saved);
             g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150)); // 판정 사각형(확인용)
@@ -503,18 +536,36 @@ final class BattleScreen extends JPanel {
         return animClock;
     }
 
-    // ===== 노바·류헌 기술 표시 (칸 위치는 명세 5.1의 N열 M행) =====
+    // ===== 기술 표시 (그림 = assets/characters/<id>/fx/<이름>.png) =====
 
     // 노바 시트 공격 동작 발사 프레임(6번째 칸)의 총구 반짝임 위치(칸 안 좌표). 뒷모습 2행, 정면 5행.
     private static final int[] NOVA_MUZZLE_BACK = {45, 9};
     private static final int[] NOVA_MUZZLE_FRONT = {51, 49};
+    // 페르세포네 공격 동작 발사 프레임(5번째 칸)의 손끝 위치(칸 안 좌표). 뒷모습 / 정면.
+    private static final int[] PERSEPHONE_FINGER_BACK = {43, 26};
+    private static final int[] PERSEPHONE_FINGER_FRONT = {52, 30};
+
+    // 주인 캐릭터 그림 칸 안의 (cx, cy) 지점 → 화면 좌표. 주인이 안 보이면 null.
+    private static double[] spritePoint(Game.Snapshot snap, int owner, int me, int[] back, int[] front) {
+        Game.PlayerView p = snap.player(owner);
+        if (p == null) {
+            return null;
+        }
+        boolean mine = owner == me;
+        double left = viewX(me, p.x()) - Sprites.CELL / 2.0;
+        double top = viewY(me, p.y()) + Game.BODY_HALF_H - Sprites.FOOT_Y;
+        int[] at = mine ? back : front;
+        return new double[]{left + at[0], top + at[1]};
+    }
 
     private void drawEffects(Graphics2D g, Game.Snapshot snap, int me, boolean ground) {
         Sprites nova = app.sprites("nova");
         Sprites ryuheon = app.sprites("ryuheon");
+        Sprites persephone = app.sprites("persephone");
         for (Game.EffectView e : snap.effects()) {
             EffectKind k = e.kind();
-            boolean onGround = k == EffectKind.RYUHEON_LINE || k == EffectKind.RYUHEON_STUCK;
+            boolean onGround = k == EffectKind.RYUHEON_LINE || k == EffectKind.RYUHEON_STUCK
+                    || k == EffectKind.PERSEPHONE_NIGHT || k == EffectKind.PERSEPHONE_SLASH_WARN;
             if (onGround != ground) {
                 continue;
             }
@@ -527,34 +578,194 @@ final class BattleScreen extends JPanel {
             switch (k) {
                 case NOVA_AIM -> {
                     // 조준선은 캐릭터 위에. 격발이 가까울수록 진해진다.
-                    drawCell(g, fx(nova, 1, 7, team), x, y, e.size() * 2.4, 0, 0, 0.6f + 0.4f * t, team);
+                    drawCell(g, fx(nova, "aim", 0, team), x, y, e.size() * 2.4, 0, 0, 0.6f + 0.4f * t, team);
                     syncNovaShot(e, me, t);
                 }
                 case NOVA_LASER -> { // 레이저는 공격 동작 발사 프레임의 총구 반짝임 자리에서 나간다
-                    Game.PlayerView owner = snap.player(e.ownerSlot());
-                    if (owner != null) {
-                        boolean mine = owner.slot() == me;
-                        double left = viewX(me, owner.x()) - Sprites.CELL / 2.0;
-                        double top = viewY(me, owner.y()) + Game.BODY_HALF_H - Sprites.FOOT_Y;
-                        x = left + (mine ? NOVA_MUZZLE_BACK[0] : NOVA_MUZZLE_FRONT[0]);
-                        y = top + (mine ? NOVA_MUZZLE_BACK[1] : NOVA_MUZZLE_FRONT[1]);
+                    double[] muzzle = spritePoint(snap, e.ownerSlot(), me, NOVA_MUZZLE_BACK, NOVA_MUZZLE_FRONT);
+                    if (muzzle != null) {
+                        x = muzzle[0];
+                        y = muzzle[1];
                     }
-                    drawBeam(g, fx(nova, 5, 7, team), x, y, x2, y2, 1 - t * t);
+                    drawBeam(g, fx(nova, "laser", 0, team), x, y, x2, y2, 1 - t * t);
                 }
-                case NOVA_BLAST -> drawCell(g, fx(nova, 8, 7, team), x, y, e.size() * 2.6, 0, 0, 1 - t * 0.7f, team);
+                case NOVA_BLAST -> drawCell(g, fx(nova, "blast", 0, team), x, y, e.size() * 2.6, 0, 0, 1 - t * 0.7f, team);
                 case NOVA_BLAST_EMPOWERED ->
-                        drawCell(g, fx(nova, 10, 7, team), x, y, e.size() * 2.6, 0, 0, 1 - t * 0.7f, team);
+                        drawCell(g, fx(nova, "blast_empowered", 0, team), x, y, e.size() * 2.6, 0, 0, 1 - t * 0.7f, team);
                 case RYUHEON_DAGGER -> drawDagger(g, ryuheon, x, y, x2 - x, y2 - y, team);
                 case RYUHEON_STUCK ->
-                        drawCell(g, fx(ryuheon, 6, 7, team), x, y, Sprites.CELL, x2 - x, y2 - y, 1, team);
+                        drawCell(g, fx(ryuheon, "dagger_stuck", 0, team), x, y, Sprites.CELL, x2 - x, y2 - y, 1, team);
                 case RYUHEON_LINE -> drawLine(g, x, y, x2, y2, e.size(), 0.35f + 0.45f * t, team);
                 case RYUHEON_RETURN -> drawDagger(g, ryuheon, x, y, x2 - x, y2 - y, team); // 갈 때와 같은 모습으로
-                case RYUHEON_HIT -> drawCell(g, fx(ryuheon, 9 + Math.min(3, (int) (t * 4)), 8, team), x, y, 48, 0, 0,
+                case RYUHEON_HIT -> drawCell(g, fx(ryuheon, "hit", (int) (t * 4), team), x, y, 48, 0, 0,
                         1, team);
-                case RYUHEON_SLASH -> drawCell(g, fx(ryuheon, 5 + Math.min(3, (int) (t * 4)), 8, team), x, y,
+                case RYUHEON_SLASH -> drawCell(g, fx(ryuheon, "slash", (int) (t * 4), team), x, y,
                         Sprites.CELL, x2 - x, y2 - y, 1, team);
                 case RYUHEON_STRIKE -> drawStrike(g, ryuheon, e, x, y, t, team);
+                // 페르세포네: 빔 = 손끝에서, 적중 꽃·속박은 캐릭터 앞에 진하게(두 번 겹쳐 그림).
+                // 참격은 임시로 코드가 그린 붉은 장미 가지
+                case PERSEPHONE_BEAM -> {
+                    double[] finger = spritePoint(snap, e.ownerSlot(), me, PERSEPHONE_FINGER_BACK,
+                            PERSEPHONE_FINGER_FRONT);
+                    if (finger != null) {
+                        x = finger[0];
+                        y = finger[1];
+                    }
+                    // 늘린 그림에 테두리를 붙이면 굵은 줄무늬가 되어 테두리 없이(빔은 주인 손끝에서 나가 구분된다)
+                    drawTippedBeam(g, persephone == null ? null : persephone.fx("beam"), x, y, x2, y2, 1 - t * t);
+                }
+                case PERSEPHONE_BURST -> {
+                    float a = t < 0.6f ? 1 : (1 - t) / 0.4f;
+                    BufferedImage img = fx(persephone, "burst", 0, team);
+                    drawCell(g, img, x, y, Sprites.CELL, 0, 0, a, team);
+                    drawCell(g, img, x, y, Sprites.CELL, 0, 0, a, team);
+                }
+                case PERSEPHONE_ROOT -> {
+                    float a = t < 0.85f ? 1 : (1 - t) / 0.15f;
+                    BufferedImage img = fx(persephone, "root", 0, team);
+                    drawCell(g, img, x, y + 4, Sprites.CELL, 0, 0, a, team);
+                    drawCell(g, img, x, y + 4, Sprites.CELL, 0, 0, a, team);
+                }
+                case PERSEPHONE_NIGHT -> drawNight(g, x, y, x2, y2, e.size());
+                case PERSEPHONE_THRONE -> { } // drawPlayer 에서 캐릭터 그림을 바꾼다
+                case PERSEPHONE_SLASH_WARN -> drawRoseBranch(g, x, y, x2, y2, e.size(), 0.3f + 0.6f * t, team, false);
+                case PERSEPHONE_SLASH -> drawRoseBranch(g, x, y, x2, y2, e.size() * (1.3 - t * 0.3), 1 - t * t, team,
+                        true);
+                case PERSEPHONE_FINAL -> drawFinalSlash(g, x, y, x2, y2, e.size(), t, team);
             }
+        }
+    }
+
+    // 페르세포네 빔 그림(fx/beam.png, 가로): x 6~24 = 촉(빔 끝), 26~34 = 깨끗한 빔 줄기, 34~56 = 손끝 쪽 꼬리(퍼짐).
+    // 촉과 꼬리는 원래 크기로 두고 줄기만 길이만큼 늘린다. 손끝 (x1, y1) → 빔 끝 (x2, y2).
+    private static final int[] BEAM_TIP = {6, 24};
+    private static final int[] BEAM_BODY = {26, 34};
+    private static final int[] BEAM_TAIL = {34, 56};
+
+    private static void drawTippedBeam(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2,
+                                       float alpha) {
+        double len = Math.hypot(x2 - x1, y2 - y1);
+        if (img == null || len < 1) {
+            drawBeam(g, img, x1, y1, x2, y2, alpha);
+            return;
+        }
+        int tip = BEAM_TIP[1] - BEAM_TIP[0];
+        int tail = BEAM_TAIL[1] - BEAM_TAIL[0];
+        int h = Sprites.CELL;
+        Composite saved = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
+        AffineTransform t = g.getTransform();
+        g.translate(x2, y2); // 원점 = 빔 끝, +x = 페르세포네 쪽
+        g.rotate(Math.atan2(y1 - y2, x1 - x2));
+        double body = Math.max(0, len - tip - tail);
+        g.drawImage(img.getSubimage(BEAM_TIP[0], 0, tip, h), 0, -h / 2, null);
+        BufferedImage stem = img.getSubimage(BEAM_BODY[0], 0, BEAM_BODY[1] - BEAM_BODY[0], h);
+        int thick = h * 2; // 줄기가 1~2px 로 가늘어 두 배 굵게, 두 번 겹쳐 진하게
+        for (int i = 0; i < 2; i++) {
+            g.drawImage(stem, tip, -thick / 2, (int) Math.ceil(body) + 1, thick, null);
+        }
+        g.drawImage(img.getSubimage(BEAM_TAIL[0], 0, tail, h), (int) Math.round(len - tail), -h / 2, null);
+        g.setTransform(t);
+        g.setComposite(saved);
+    }
+
+    // 페르세포네 궁극기 밤: 상대 진영을 검게 덮고, 마지막 참격 전에는 밝아진다(bright 0 → 1).
+    private static void drawNight(Graphics2D g, double x1, double y1, double x2, double y2, float bright) {
+        int left = (int) Math.round(Math.min(x1, x2));
+        int top = (int) Math.round(Math.min(y1, y2));
+        int w = (int) Math.round(Math.abs(x2 - x1));
+        int h = (int) Math.round(Math.abs(y2 - y1));
+        g.setColor(new Color(8, 0, 6, (int) (215 * (1 - bright))));
+        g.fillRect(left, top, w, h);
+        if (bright > 0) {
+            g.setColor(new Color(255, 235, 240, (int) (150 * bright)));
+            g.fillRect(left, top, w, h);
+        }
+    }
+
+    // 붉은 장미 가지(임시 그림, 참격 이미지가 오면 교체): (x1, y1) → (x2, y2), 굵기 width.
+    // slash = false 면 가늘게 예고선만.
+    private static void drawRoseBranch(Graphics2D g, double x1, double y1, double x2, double y2, double width,
+                                       float alpha, Color team, boolean slash) {
+        double len = Math.hypot(x2 - x1, y2 - y1);
+        if (len < 1 || alpha <= 0) {
+            return;
+        }
+        int a = (int) (255 * Math.max(0, Math.min(1, alpha)));
+        AffineTransform saved = g.getTransform();
+        g.translate(x1, y1);
+        g.rotate(Math.atan2(y2 - y1, x2 - x1));
+        if (!slash) { // 예고: 맞는 폭 그대로 옅은 붉은 띠 + 주인 색 테두리 + 가운데 붉은 점선
+            int hw = (int) Math.round(width / 2);
+            g.setColor(new Color(200, 20, 50, a / 4));
+            g.fillRect(0, -hw, (int) len, hw * 2);
+            g.setColor(new Color(team.getRed(), team.getGreen(), team.getBlue(), a * 2 / 3));
+            g.fillRect(0, -hw - 1, (int) len, 1);
+            g.fillRect(0, hw, (int) len, 1);
+            g.setColor(new Color(240, 40, 70, a));
+            for (int x = 0; x < len; x += 8) {
+                g.fillRect(x, -1, 5, 2);
+            }
+            g.setTransform(saved);
+            return;
+        }
+        double hw = width / 2;
+        g.setColor(new Color(140, 0, 25, a / 3)); // 베인 자리 붉은 기운
+        g.fillRect(0, (int) -hw, (int) len, (int) width);
+        g.setColor(new Color(team.getRed(), team.getGreen(), team.getBlue(), a / 2)); // 주인 색 테두리
+        g.fillRect(0, (int) -hw - 1, (int) len, 1);
+        g.fillRect(0, (int) hw, (int) len, 1);
+        // 줄기: 살짝 굽이치는 가지
+        int stem = Math.max(2, (int) (width * 0.22));
+        for (int x = 0; x < len; x += 2) {
+            int wy = (int) Math.round(Math.sin(x / 11.0) * hw * 0.18);
+            g.setColor(new Color(170, 15, 40, a));
+            g.fillRect(x, wy - stem / 2, 2, stem);
+            g.setColor(new Color(255, 120, 140, a));
+            g.fillRect(x, wy - stem / 2, 2, 1);
+        }
+        // 가시: 위아래 번갈아
+        g.setColor(new Color(90, 0, 18, a));
+        int thorn = Math.max(2, (int) (hw * 0.5));
+        for (int x = 6, i = 0; x < len; x += 9, i++) {
+            int wy = (int) Math.round(Math.sin(x / 11.0) * hw * 0.18);
+            int dir = i % 2 == 0 ? -1 : 1;
+            for (int k = 0; k < thorn; k++) {
+                g.fillRect(x + k, wy + dir * (stem / 2 + k), 1, 1);
+            }
+        }
+        // 장미 송이
+        for (int x = 30; x < len - 10; x += 64) {
+            int wy = (int) Math.round(Math.sin(x / 11.0) * hw * 0.18);
+            int r = Math.max(3, (int) (hw * 0.45));
+            g.setColor(new Color(200, 20, 50, a));
+            g.fillOval(x - r, wy - r, r * 2, r * 2);
+            g.setColor(new Color(110, 0, 20, a));
+            g.fillOval(x - r / 2, wy - r / 2, r, r);
+            g.setColor(new Color(255, 150, 170, a));
+            g.fillRect(x - r + 1, wy - r + 1, 2, 1);
+        }
+        g.setTransform(saved);
+    }
+
+    // 마지막 큰 참격: 가로 띠(높이 h)에 굵은 장미 가지 여러 줄 + 하얀 섬광.
+    private static void drawFinalSlash(Graphics2D g, double x1, double y1, double x2, double y2, double h, float t,
+                                       Color team) {
+        double cy = (y1 + y2) / 2;
+        int left = (int) Math.round(Math.min(x1, x2));
+        int w = (int) Math.round(Math.abs(x2 - x1));
+        int a = (int) (255 * (1 - t));
+        g.setColor(new Color(255, 240, 245, (int) (200 * Math.max(0, 1 - t * 3)))); // 처음 번쩍
+        g.fillRect(left, (int) (cy - h / 2), w, (int) h);
+        g.setColor(new Color(120, 0, 20, a / 2));
+        g.fillRect(left, (int) (cy - h / 2), w, (int) h);
+        g.setColor(new Color(team.getRed(), team.getGreen(), team.getBlue(), a));
+        g.fillRect(left, (int) (cy - h / 2), w, 1);
+        g.fillRect(left, (int) (cy + h / 2) - 1, w, 1);
+        for (int i = -2; i <= 2; i++) {
+            double oy = cy + i * h / 5.5;
+            double tilt = (i % 2 == 0 ? 1 : -1) * h * 0.08;
+            drawRoseBranch(g, left, oy - tilt, left + w, oy + tilt, h / 5, 1 - t, team, true);
         }
     }
 
@@ -566,7 +777,7 @@ final class BattleScreen extends JPanel {
         }
         double ux = dx / len;
         double uy = dy / len;
-        BufferedImage img = cell(ryuheon, 1 + (int) (nowMs() / 60 % 6), 9);
+        BufferedImage img = ryuheon == null ? null : ryuheon.fx("dagger", (int) (nowMs() / 60 % 6));
         drawCell(g, img, x - ux * 14, y - uy * 14, Sprites.CELL, dx, dy, 0.12f, team);
         drawCell(g, img, x - ux * 7, y - uy * 7, Sprites.CELL, dx, dy, 0.25f, team);
         drawCell(g, outlined(img, team), x, y, Sprites.CELL, dx, dy, 1, team);
@@ -587,13 +798,13 @@ final class BattleScreen extends JPanel {
         BufferedImage img;
         float alpha = 1;
         if (Game.ryuheonStrikeLingers(cell)) {
-            img = fx(ryuheon, 1 + (int) (nowMs() / 60 % 4), 12, team);
+            img = fx(ryuheon, "ult_shuriken", (int) (nowMs() / 60 % 4), team);
             angle = Math.toRadians(cell * 30) + t * Math.PI * 2 * 1.5;
             alpha = t < 0.75f ? 1 : (1 - t) / 0.25f;
         } else if (cell == 0 || cell == 4 || cell == 6) {
-            img = fx(ryuheon, 1 + frame, 11, team); // 바닥에 꽂히는 그림이라 돌리지 않고 좌우만 바꾼다
+            img = fx(ryuheon, "ult_dagger", frame, team); // 바닥에 꽂히는 그림이라 돌리지 않고 좌우만 바꾼다
         } else {
-            img = fx(ryuheon, 1 + frame, 10, team);
+            img = fx(ryuheon, "ult_slash", frame, team);
             angle = Math.toRadians((cell * 3 % 4) * 90);
             flipY = cell % 3 == 0;
         }
@@ -632,9 +843,6 @@ final class BattleScreen extends JPanel {
         }
     }
 
-    private static BufferedImage cell(Sprites sprites, int col, int row) {
-        return sprites == null ? null : sprites.spec(col, row);
-    }
 
     // ===== 아군/적 표시: 모든 기술 그림에 주인 색 테두리(내 것 파랑, 상대 것 빨강) =====
 
@@ -662,8 +870,9 @@ final class BattleScreen extends JPanel {
         return ownerSlot == me ? Ui.MINE : Ui.ENEMY;
     }
 
-    private BufferedImage fx(Sprites sprites, int col, int row, Color team) {
-        return outlined(cell(sprites, col, row), team);
+    // 이펙트 그림(fx/<name>.png 의 frame번째)에 주인 색 테두리. 그림이 없으면 null.
+    private BufferedImage fx(Sprites sprites, String name, int frame, Color team) {
+        return outlined(sprites == null ? null : sprites.fx(name, frame), team);
     }
 
     // 그림 둘레에 1px 얇은 테두리(티만 나게). 그림 크기는 그대로(칸 여백 안에 그린다).
@@ -772,7 +981,7 @@ final class BattleScreen extends JPanel {
     private void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy,
                                 boolean mine) {
         GameData.Skill skill = app.data.findSkill(p.skillId());
-        BufferedImage img = skill != null ? app.image(skill.image()) : null;
+        BufferedImage img = skill != null ? app.image(skill.projectile()) : null;
         double r = p.radius();
         if (img != null) {
             drawRotated(g, outlined(img, mine ? Ui.MINE : Ui.ENEMY), x, y, r * 2.2, vx, vy);
@@ -871,7 +1080,7 @@ final class BattleScreen extends JPanel {
         boolean ult = a == Ability.ULTIMATE;
         g.setColor(ult ? new Color(70, 50, 20) : new Color(40, 44, 56));
         g.fillRoundRect(x, y, w, h, 10, 10);
-        BufferedImage icon = skill != null ? app.image(skill.image()) : null;
+        BufferedImage icon = skill != null ? app.image(skill.icon()) : null;
         if (icon != null) {
             g.drawImage(icon, x + 4, y + 4, w - 8, h - 8, null);
         }

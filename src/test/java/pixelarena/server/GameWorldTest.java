@@ -278,6 +278,113 @@ class GameWorldTest {
         assertEquals(1, returnHits, "피격선 위에 서 있으면 회수할 때 맞는다");
     }
 
+    // ===== 페르세포네 =====
+
+    private final Loadout persephone = new Loadout("persephone", CARDS);
+
+    @Test
+    void persephoneBeamHitRootsTargetImmediately() {
+        GameWorld w = new GameWorld(data, persephone, plain);
+        GameData.Skill s = data.skill("persephone_basic");
+        w.tick(TICK_MS);
+        assertTrue(effects(w, EffectKind.PERSEPHONE_BEAM).isEmpty(), "빔은 발사 프레임(castMs)에 나간다");
+        boolean beamHit = false;
+        for (int i = 0; i < Math.round(s.param("castMs") / TICK_MS) + 1 && !beamHit; i++) {
+            w.tick(TICK_MS);
+            beamHit = w.lastHits().stream().anyMatch(h -> h.skillId().equals(s.id()) && h.damage() == s.damage());
+        }
+        assertTrue(beamHit, "정면에 서 있는 상대가 빔에 맞는다");
+        assertEquals(1, effects(w, EffectKind.PERSEPHONE_BURST).size(), "맞은 즉시 꽃 이펙트");
+        assertEquals(1, effects(w, EffectKind.PERSEPHONE_ROOT).size(), "맞은 즉시 속박");
+        double x0 = w.snapshot(0).player(1).x();
+        w.input(1, Action.MOVE_LEFT.bit());
+        run(w, s.param("rootMs") - 100);
+        assertEquals(x0, w.snapshot(0).player(1).x(), 0.001, "속박 중에는 움직이지 못한다");
+        run(w, 200);
+        assertTrue(w.snapshot(0).player(1).x() != x0, "속박이 풀리면 움직인다");
+    }
+
+    @Test
+    void persephoneUltimateSlashesThroughTargetThenFinalSlash() {
+        GameWorld w = new GameWorld(data, persephone, plain, new java.util.Random(1));
+        GameData.Skill u = data.skill("persephone_ult");
+        w.input(0, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(0, Action.MOVE_LEFT.bit()); // 왕좌에 앉아 있어 움직이지 않는다
+        run(w, Game.ULT_FREEZE_MS);
+        assertTrue(effects(w, EffectKind.PERSEPHONE_SLASH_WARN).isEmpty(), "컷신(정지) 동안에는 참격이 없다");
+        run(w, u.param("firstSlashDelayMs") - 50);
+        assertTrue(effects(w, EffectKind.PERSEPHONE_SLASH_WARN).isEmpty(), "컷신이 끝나고 잠시 뒤에 시작");
+        double px = w.snapshot(0).player(0).x();
+        int slashHits = 0;
+        int finalHits = 0;
+        java.util.Set<Float> warnLines = new java.util.HashSet<>();
+        boolean slowed = false;
+        double finalAt = GameWorld.finalAt(u);
+        for (int i = 0; i < Math.round((finalAt + 50) / TICK_MS) + 2; i++) {
+            w.tick(TICK_MS);
+            for (Game.EffectView e : effects(w, EffectKind.PERSEPHONE_SLASH_WARN)) {
+                warnLines.add(e.y());
+                assertTrue(e.x() == 0 && e.x2() == Game.FIELD_WIDTH, "좌우 벽을 잇는다");
+                assertTrue(e.y() <= Game.FIELD_HEIGHT / 2.0 && e.y2() <= Game.FIELD_HEIGHT / 2.0, "상대 진영 안에만");
+                assertTrue(Math.abs(e.y2() - e.y()) > 1, "대각선");
+            }
+            for (GameWorld.Hit h : w.lastHits()) {
+                if (h.skillId().equals("persephone_ult")) {
+                    if (h.damage() == (int) u.param("slashDamage")) {
+                        slashHits++;
+                        slowed = true;
+                    } else if (h.damage() == u.damage()) {
+                        finalHits++;
+                    }
+                }
+            }
+            if (!effects(w, EffectKind.PERSEPHONE_NIGHT).isEmpty()) {
+                assertEquals(px, w.snapshot(0).player(0).x(), 0.001, "왕좌에 앉은 동안은 움직이지 않는다");
+            }
+        }
+        assertEquals((int) u.param("slashCount"), slashHits, "가만히 선 상대는 참격마다 맞는다");
+        assertTrue(slowed);
+        assertEquals(1, finalHits, "마지막 큰 참격");
+        assertTrue(effects(w, EffectKind.PERSEPHONE_NIGHT).isEmpty(), "끝나면 밤이 걷힌다");
+        assertEquals((int) u.param("slashCount"), warnLines.size(), "참격마다 예고선");
+    }
+
+    @Test
+    void persephoneSlowOnlyFromUltimateSlashes() {
+        GameWorld w = new GameWorld(data, persephone, plain, new java.util.Random(2));
+        GameData.Skill u = data.skill("persephone_ult");
+        w.input(0, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(0, 0);
+        // 첫 참격이 벤 뒤, 시작할 때 맞은 기본 공격 속박(rootMs)이 풀린 시점
+        run(w, Game.ULT_FREEZE_MS + u.param("firstSlashDelayMs") + u.param("slashWarnMs") + 400);
+        assertTrue(effects(w, EffectKind.PERSEPHONE_ROOT).isEmpty());
+        double x0 = w.snapshot(0).player(1).x();
+        w.input(1, Action.MOVE_LEFT.bit());
+        run(w, 100);
+        double moved = Math.abs(w.snapshot(0).player(1).x() - x0);
+        double normal = data.character("oscar_crucia").moveSpeed() * 5 * 0.1;
+        assertEquals(normal * (1 - u.param("slowPercent") / 100), moved, 1.5, "참격에 맞으면 둔화");
+    }
+
+    @Test
+    void persephoneSlashesHiddenTargetAtRandomPlaceAndNoLeak() {
+        GameWorld w = new GameWorld(data, persephone, ryuheon, new java.util.Random(3));
+        w.input(1, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(1, 0);
+        w.input(0, Action.ULTIMATE.bit());
+        w.tick(TICK_MS);
+        w.input(0, 0);
+        run(w, Game.ULT_FREEZE_MS + data.skill("persephone_ult").param("firstSlashDelayMs") + 50);
+        assertNull(w.snapshot(1, 0).player(1), "류헌은 숨어 있다");
+        List<Game.EffectView> warns = w.snapshot(1, 0).effects().stream()
+                .filter(e -> e.kind() == EffectKind.PERSEPHONE_SLASH_WARN).toList();
+        assertEquals(1, warns.size(), "숨어도 참격은 무작위 위치로 나간다");
+        assertTrue(warns.get(0).y() <= Game.FIELD_HEIGHT / 2.0 && warns.get(0).y2() <= Game.FIELD_HEIGHT / 2.0);
+    }
+
     // ===== 궁극기 정지 =====
 
     @Test

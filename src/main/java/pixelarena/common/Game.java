@@ -118,7 +118,24 @@ public final class Game {
         RYUHEON_RETURN,     // 돌아오는 비도: 지금 위치 (x, y), 돌아가는 곳 (x2, y2)
         RYUHEON_HIT,        // 비도 적중 (x, y)
         RYUHEON_SLASH,      // 돌아온 비도의 베기 (x, y), 비도 진행 방향 = (x2, y2) - (x, y)
-        RYUHEON_STRIKE      // 궁극기 타격 (x, y, size = 반지름)
+        RYUHEON_STRIKE,     // 궁극기 타격 (x, y, size = 반지름)
+        PERSEPHONE_BEAM,       // 기본 공격 빔 (x, y) → (x2, y2), size = 폭
+        PERSEPHONE_BURST,      // 빔 적중 꽃 이펙트 (x, y) = 맞은 위치
+        PERSEPHONE_ROOT,       // 속박된 상대 (x, y) = 상대 위치
+        PERSEPHONE_NIGHT,      // 궁극기 밤: 상대 진영 (x, y) ~ (x2, y2) 직사각형, size = 밝아지는 정도 0~1
+        PERSEPHONE_THRONE,     // 왕좌에 앉은 페르세포네 (x, y). 주인 캐릭터를 이 그림으로 바꿔 그린다
+        PERSEPHONE_SLASH_WARN, // 참격 예고선 (x, y) → (x2, y2), size = 폭
+        PERSEPHONE_SLASH,      // 참격 (x, y) → (x2, y2), size = 폭
+        PERSEPHONE_FINAL       // 마지막 큰 참격: 가로 띠 (x, y) → (x2, y2) 중심선, size = 높이
+    }
+
+    // slot 의 상대 진영(전장 절반) 위·아래 y. 슬롯 0의 상대 진영은 위쪽 절반.
+    public static double enemyHalfTop(int slot) {
+        return slot == 0 ? 0 : FIELD_HEIGHT / 2.0;
+    }
+
+    public static double enemyHalfBottom(int slot) {
+        return enemyHalfTop(slot) + FIELD_HEIGHT / 2.0;
     }
 
     // 류헌 궁극기 9칸(행 × 3 + 열) 중 이펙트가 오래 남아 도는 칸. 나머지는 짧게 번쩍인다.

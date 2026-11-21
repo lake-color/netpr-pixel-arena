@@ -3,6 +3,7 @@ package pixelarena.server;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Random;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
 import pixelarena.common.Game.Action;
@@ -32,6 +33,11 @@ final class GameWorld {
         int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
         double buffMs;    // 노바 궁극기 강화 남은 시간
         double hiddenMs;  // 류헌 궁극기 숨음 남은 시간
+        double rootMs;    // 페르세포네 꽃 폭발 속박(이동 불가) 남은 시간
+        double rootTotalMs;
+        double slowMs;    // 페르세포네 궁극기 참격 둔화 남은 시간
+        double slowRatio; // 둔화 비율(0~1)
+        boolean enthroned; // 페르세포네 궁극기 중 왕좌에 앉음(이동·기본 공격 멈춤)
 
         Player(int slot, GameData data, Loadout loadout) {
             this.slot = slot;
@@ -133,11 +139,62 @@ final class GameWorld {
         }
     }
 
-    private static final double LASER_MS = 300;        // 격발 뒤 레이저가 남는 시간, 임시값
+    // 페르세포네 기본 공격: 공격 동작 시작 → castMs 뒤 빔.
+    private static final class Cast {
+        final int owner;
+        double leftMs;
+
+        Cast(int owner, double ms) {
+            this.owner = owner;
+            this.leftMs = ms;
+        }
+    }
+
+    // 페르세포네 궁극기 진행(밤). elapsedMs 기준으로 참격·마지막 참격 시각을 정한다.
+    // 궁극기 정지(컷신)가 끝난 뒤 firstSlashDelayMs 가 지나야 첫 참격 예고가 뜬다.
+    private static final class Night {
+        final int owner;
+        double elapsedMs;
+        int issued; // 예고를 시작한 참격 수
+
+        Night(int owner, double firstDelayMs) {
+            this.owner = owner;
+            this.elapsedMs = -firstDelayMs; // 0이 되면 첫 참격 예고
+        }
+    }
+
+    // 페르세포네 궁극기 참격 하나: 좌우 벽을 잇는 선 (x1, y1) → (x2, y2). 예고 leftMs 뒤에 벤다.
+    private static final class Slash {
+        final int owner;
+        final double x1;
+        final double y1;
+        final double x2;
+        final double y2;
+        final double totalMs;
+        double leftMs;
+
+        Slash(int owner, double x1, double y1, double x2, double y2, double ms) {
+            this.owner = owner;
+            this.x1 = x1;
+            this.y1 = y1;
+            this.x2 = x2;
+            this.y2 = y2;
+            this.totalMs = ms;
+            this.leftMs = ms;
+        }
+    }
+
+    private static final double LASER_MS = 300;       // 격발 뒤 레이저가 남는 시간, 임시값
     private static final double BLAST_MS = 300;        // 임시값
     private static final double HIT_MS = 300;          // 류헌 적중·베기 이펙트, 임시값
     private static final double STRIKE_MS = 450;       // 류헌 궁극기 이펙트, 임시값
     private static final double STRIKE_LONG_MS = 1500; // 그중 오래 남아 도는 칸, 임시값
+    private static final double BEAM_MS = 250;         // 페르세포네 빔이 남는 시간, 임시값
+    private static final double BURST_MS = 400;        // 빔 적중 이펙트(꽃), 임시값
+    private static final double SLASH_MS = 350;        // 참격 이펙트, 임시값
+    private static final double FINAL_MS = 600;        // 마지막 큰 참격 이펙트, 임시값
+    private static final double SLASH_MARGIN = 10;     // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리, 임시값
+    private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도), 임시값
 
     private static final class Projectile {
         final int owner;
@@ -163,6 +220,10 @@ final class GameWorld {
     private final List<Aim> aims = new ArrayList<>();
     private final List<Dagger> daggers = new ArrayList<>();
     private final List<Flash> flashes = new ArrayList<>();
+    private final List<Cast> casts = new ArrayList<>();
+    private final List<Night> nights = new ArrayList<>();
+    private final List<Slash> slashes = new ArrayList<>();
+    private final Random random;
     private final List<int[]> cutins = new ArrayList<>(); // {slot, ageMs}
     private double freezeMs;
     private final List<Hit> hits = new ArrayList<>();
@@ -173,7 +234,13 @@ final class GameWorld {
 
     // loadouts[slot]. 서버가 미리 검증한 값만 넘긴다.
     GameWorld(GameData data, Loadout slot0, Loadout slot1) {
+        this(data, slot0, slot1, new Random());
+    }
+
+    // random: 페르세포네 참격 기울기, 숨은 상대일 때 참격 위치(테스트에서 고정).
+    GameWorld(GameData data, Loadout slot0, Loadout slot1, Random random) {
         players = new Player[]{new Player(0, data, slot0), new Player(1, data, slot1)};
+        this.random = random;
     }
 
     void input(int slot, int mask) {
@@ -216,6 +283,8 @@ final class GameWorld {
         }
         for (Player p : players) {
             p.buffMs = Math.max(0, p.buffMs - dtMs);
+            p.rootMs = Math.max(0, p.rootMs - dtMs);
+            p.slowMs = Math.max(0, p.slowMs - dtMs);
             if (p.hidden()) {
                 p.hiddenMs = Math.max(0, p.hiddenMs - dtMs);
                 if (!p.hidden()) {
@@ -229,6 +298,7 @@ final class GameWorld {
         flashes.removeIf(f -> f.leftMs <= 0);
         updateAims(dtMs, events);
         updateDaggers(dt, dtMs, events);
+        updatePersephone(dtMs, events);
         moveProjectiles(dt, events);
         checkFinish(events);
         return events;
@@ -239,11 +309,12 @@ final class GameWorld {
         // 화면 기준 방향을 월드 방향으로 바꾸는 일은 여기서 한 번만 한다.
         double vx = (Action.MOVE_RIGHT.isIn(mask) ? 1 : 0) - (Action.MOVE_LEFT.isIn(mask) ? 1 : 0);
         double vy = (Action.MOVE_DOWN.isIn(mask) ? 1 : 0) - (Action.MOVE_UP.isIn(mask) ? 1 : 0);
-        if (vx == 0 && vy == 0) {
+        if ((vx == 0 && vy == 0) || p.rootMs > 0 || p.enthroned) { // 속박·왕좌 중에는 움직이지 않는다
             return;
         }
         double len = Math.hypot(vx, vy);
-        double step = p.character.moveSpeed() * (1 + p.buff("moveSpeedPercent")) * dt * 5;
+        double slow = p.slowMs > 0 ? p.slowRatio : 0;
+        double step = p.character.moveSpeed() * (1 + p.buff("moveSpeedPercent")) * (1 - slow) * dt * 5;
         int sign = Game.viewSign(p.slot);
         p.x = clamp(p.x + vx / len * sign * step, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
         p.y = clamp(p.y + vy / len * sign * step, Game.BODY_HALF_H, Game.FIELD_HEIGHT - Game.BODY_HALF_H);
@@ -264,7 +335,8 @@ final class GameWorld {
     private void tryUse(Player p, Ability a, List<Net.Event> events) {
         int i = a.ordinal();
         // 숨은 동안(류헌 궁극기)은 기본 공격이 나가지 않는다. 던지는 순간 위치가 드러나므로.
-        if (p.hp <= 0 || p.cooldownMs[i] > 0 || (a == Ability.BASIC && p.hidden())) {
+        // 왕좌에 앉은 동안(페르세포네 궁극기)도 기본 공격이 멈춘다(임시 결정).
+        if (p.hp <= 0 || p.cooldownMs[i] > 0 || (a == Ability.BASIC && (p.hidden() || p.enthroned))) {
             return;
         }
         GameData.Skill skill = p.abilities[i];
@@ -301,6 +373,11 @@ final class GameWorld {
                 daggers.add(new Dagger(p.slot, p.x, p.y + dir * Game.BODY_HALF_H, dir));
             }
             case "ryuheon_ult" -> p.hiddenMs = skill.param("durationMs");
+            case "persephone_basic" -> casts.add(new Cast(p.slot, skill.param("castMs")));
+            case "persephone_ult" -> {
+                p.enthroned = true;
+                nights.add(new Night(p.slot, skill.param("firstSlashDelayMs")));
+            }
             default -> fire(p, skill);
         }
         return true;
@@ -409,6 +486,156 @@ final class GameWorld {
                 }
             }
         }
+    }
+
+    // ===== 페르세포네 =====
+
+    private void updatePersephone(double dtMs, List<Net.Event> events) {
+        Iterator<Cast> ci = casts.iterator();
+        while (ci.hasNext()) {
+            Cast c = ci.next();
+            c.leftMs -= dtMs;
+            if (c.leftMs <= 0) {
+                ci.remove();
+                beam(players[c.owner], events);
+            }
+        }
+        Iterator<Night> ni = nights.iterator();
+        while (ni.hasNext()) {
+            Night n = ni.next();
+            Player owner = players[n.owner];
+            GameData.Skill ult = owner.abilities[Ability.ULTIMATE.ordinal()];
+            n.elapsedMs += dtMs;
+            int count = (int) ult.param("slashCount");
+            while (n.issued < count && n.elapsedMs >= n.issued * ult.param("slashIntervalMs")) {
+                n.issued++;
+                issueSlash(owner, ult);
+            }
+            if (n.elapsedMs >= finalAt(ult)) {
+                ni.remove();
+                owner.enthroned = false;
+                finalSlash(owner, ult, events);
+            }
+        }
+        Iterator<Slash> si = slashes.iterator();
+        while (si.hasNext()) {
+            Slash sl = si.next();
+            sl.leftMs -= dtMs;
+            if (sl.leftMs > 0) {
+                continue;
+            }
+            si.remove();
+            GameData.Skill ult = players[sl.owner].abilities[Ability.ULTIMATE.ordinal()];
+            double width = ult.param("slashWidth");
+            flashes.add(new Flash(EffectKind.PERSEPHONE_SLASH, sl.owner, sl.x1, sl.y1, sl.x2, sl.y2, width, SLASH_MS));
+            Player target = players[1 - sl.owner];
+            if (lineHits(sl.x1, sl.y1, sl.x2, sl.y2, width, target)) {
+                damage(sl.owner, target, ult.id(), (int) ult.param("slashDamage"), target.x, target.y, events);
+                target.slowMs = Math.max(target.slowMs, ult.param("slowMs")); // 둔화는 이 참격에만
+                target.slowRatio = ult.param("slowPercent") / 100.0;
+            }
+        }
+    }
+
+    // 정면으로 벽까지 빔. 맞으면 그 자리에 꽃 이펙트가 뜨며 속박.
+    private void beam(Player p, List<Net.Event> events) {
+        if (p.hp <= 0) {
+            return;
+        }
+        GameData.Skill basic = p.abilities[Ability.BASIC.ordinal()];
+        int dir = Game.forwardY(p.slot);
+        double y0 = p.y + dir * Game.BODY_HALF_H;
+        double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
+        double width = basic.param("beamWidth");
+        flashes.add(new Flash(EffectKind.PERSEPHONE_BEAM, p.slot, p.x, y0, p.x, wall, width, BEAM_MS));
+        Player target = players[1 - p.slot];
+        if (target.hp > 0 && Math.abs(target.x - p.x) <= width / 2 + Game.BODY_HALF_W
+                && target.y + Game.BODY_HALF_H >= Math.min(y0, wall)
+                && target.y - Game.BODY_HALF_H <= Math.max(y0, wall)) {
+            damage(p.slot, target, basic.id(), basic.damage(), target.x, target.y, events);
+            flashes.add(new Flash(EffectKind.PERSEPHONE_BURST, p.slot, target.x, target.y, target.x, target.y, 0,
+                    BURST_MS));
+            double root = basic.param("rootMs");
+            if (root >= target.rootMs) {
+                target.rootMs = root;
+                target.rootTotalMs = root;
+            }
+        }
+    }
+
+    // 마지막 큰 참격 시각(밤이 시작된 뒤 ms): 마지막 참격이 벤 뒤 finalDelayMs + 밝아지는 finalWarnMs.
+    static double finalAt(GameData.Skill ult) {
+        double lastSlash = (ult.param("slashCount") - 1) * ult.param("slashIntervalMs") + ult.param("slashWarnMs");
+        return lastSlash + ult.param("finalDelayMs") + ult.param("finalWarnMs");
+    }
+
+    // 참격 하나 예고: 상대 위치(숨었거나 쓰러졌으면 상대 진영 안 무작위)를 지나고, 좌우 벽을 잇고,
+    // 상대 진영 밖으로 넘어가지 않는 대각선. 기울기는 가능한 범위에서 무작위.
+    private void issueSlash(Player owner, GameData.Skill ult) {
+        Player target = players[1 - owner.slot];
+        double top = Game.enemyHalfTop(owner.slot) + SLASH_MARGIN;
+        double bottom = Game.enemyHalfBottom(owner.slot) - SLASH_MARGIN;
+        double w = Game.FIELD_WIDTH;
+        double tx;
+        double ty;
+        if (target.hidden() || target.hp <= 0) {
+            tx = random.nextDouble() * w;
+            ty = top + random.nextDouble() * (bottom - top);
+        } else {
+            tx = target.x;
+            ty = target.y;
+        }
+        tx = clamp(tx, 1, w - 1);
+        ty = clamp(ty, top, bottom); // 상대가 내 진영에 들어와 있어도 선은 상대 진영 안에
+        double slope = slashSlope(tx, ty, top, bottom, w);
+        slashes.add(new Slash(owner.slot, 0, ty - slope * tx, w, ty + slope * (w - tx), ult.param("slashWarnMs")));
+    }
+
+    // (tx, ty)를 지나는 선의 좌우 끝(x = 0, x = w)이 [top, bottom] 안에 들도록 하는 기울기 중 무작위.
+    // 최소 기울기를 지킬 수 없으면(위아래 끝 가까이) 가능한 가장 큰 기울기.
+    private double slashSlope(double tx, double ty, double top, double bottom, double w) {
+        double lo = Math.max((ty - bottom) / tx, (top - ty) / (w - tx));
+        double hi = Math.min((ty - top) / tx, (bottom - ty) / (w - tx));
+        boolean up = hi >= SLASH_MIN_SLOPE;
+        boolean down = lo <= -SLASH_MIN_SLOPE;
+        if (!up && !down) {
+            return Math.abs(lo) > Math.abs(hi) ? lo : hi;
+        }
+        if (up && (!down || random.nextBoolean())) {
+            return SLASH_MIN_SLOPE + random.nextDouble() * (hi - SLASH_MIN_SLOPE);
+        }
+        return lo + random.nextDouble() * (-SLASH_MIN_SLOPE - lo);
+    }
+
+    // 상대 진영 세로 중앙 기준, 높이 finalHeightPercent% 가로 띠 전체에 1회 피해(둔화 없음).
+    private void finalSlash(Player owner, GameData.Skill ult, List<Net.Event> events) {
+        double cy = Game.enemyHalfTop(owner.slot) + Game.FIELD_HEIGHT / 4.0;
+        double h = Game.FIELD_HEIGHT / 2.0 * ult.param("finalHeightPercent") / 100;
+        flashes.add(new Flash(EffectKind.PERSEPHONE_FINAL, owner.slot, 0, cy, Game.FIELD_WIDTH, cy, h, FINAL_MS));
+        Player target = players[1 - owner.slot];
+        if (target.hp > 0 && target.y + Game.BODY_HALF_H >= cy - h / 2 && target.y - Game.BODY_HALF_H <= cy + h / 2) {
+            damage(owner.slot, target, ult.id(), ult.damage(), target.x, target.y, events);
+        }
+    }
+
+    // 폭 width 의 띠(중심선 (x1, y1) → (x2, y2))와 몸통 사각형이 겹치는가. 선이 전장 좌우 끝까지라 무한 직선으로 본다.
+    private static boolean lineHits(double x1, double y1, double x2, double y2, double width, Player target) {
+        if (target.hp <= 0) {
+            return false;
+        }
+        double len = Math.hypot(x2 - x1, y2 - y1);
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                double cx = target.x + sx * Game.BODY_HALF_W;
+                double cy = target.y + sy * Game.BODY_HALF_H;
+                double d = ((x2 - x1) * (cy - y1) - (y2 - y1) * (cx - x1)) / len; // 선까지 부호 있는 거리
+                min = Math.min(min, d);
+                max = Math.max(max, d);
+            }
+        }
+        return (min <= 0 && max >= 0) || Math.min(Math.abs(min), Math.abs(max)) <= width / 2;
     }
 
     private void damage(int attacker, Player target, String skillId, int amount, double x, double y,
@@ -536,6 +763,26 @@ final class GameWorld {
             Player nova = players[a.owner];
             double radius = nova.abilities[Ability.BASIC.ordinal()].radius() * (1 + nova.buff("basicRadiusPercent"));
             fx.add(effect(EffectKind.NOVA_AIM, a.owner, a.x, a.y, a.x, a.y, radius, 1 - a.leftMs / a.totalMs));
+        }
+        for (Night n : nights) { // 바닥(밤)부터
+            GameData.Skill ult = players[n.owner].abilities[Ability.ULTIMATE.ordinal()];
+            double warn = ult.param("finalWarnMs");
+            double bright = warn > 0 ? (n.elapsedMs - (finalAt(ult) - warn)) / warn : 0;
+            fx.add(effect(EffectKind.PERSEPHONE_NIGHT, n.owner, 0, Game.enemyHalfTop(n.owner), Game.FIELD_WIDTH,
+                    Game.enemyHalfBottom(n.owner), Math.max(0, Math.min(1, bright)), n.elapsedMs / finalAt(ult)));
+            Player p = players[n.owner];
+            fx.add(effect(EffectKind.PERSEPHONE_THRONE, n.owner, p.x, p.y, p.x, p.y, 0, 0));
+        }
+        for (Slash sl : slashes) {
+            double width = players[sl.owner].abilities[Ability.ULTIMATE.ordinal()].param("slashWidth");
+            fx.add(effect(EffectKind.PERSEPHONE_SLASH_WARN, sl.owner, sl.x1, sl.y1, sl.x2, sl.y2, width,
+                    1 - sl.leftMs / sl.totalMs));
+        }
+        for (Player p : players) { // 속박: 숨은 상대의 위치가 새지 않도록 보이는 캐릭터만
+            if (p.rootMs > 0 && !(viewer >= 0 && p.slot != viewer && p.hidden())) {
+                fx.add(effect(EffectKind.PERSEPHONE_ROOT, 1 - p.slot, p.x, p.y, p.x, p.y, 0,
+                        1 - p.rootMs / p.rootTotalMs));
+            }
         }
         for (Dagger d : daggers) {
             double progress = d.totalMs > 0 ? 1 - d.leftMs / d.totalMs : 0;
