@@ -7,3 +7,4 @@
 | `03_ryuheon_cutin_6frames` | 류헌 궁극기 컷신 6컷(1920×1080 투명). 02와 같은 방식. 스크립트 `_1` = 처음 버전, `_2` = 6컷째를 고친 최종본 | `assets/characters/ryuheon/cutin/1~6.png`, 스크립트(`_2`)는 `assets/raw/ryuheon/gen_ryuheon_cutin.py` |
 | `04_nova_cutin_6frames` | 노바 궁극기 컷신 6컷(1920×1080 투명). 컨셉 그림을 오려 렌즈·조준선·빛 조각을 코드로 더한 임시 그림 | `assets/characters/nova/cutin/1~6.png`, 스크립트는 `assets/raw/nova/gen_nova_cutin.py` |
 | `05_persephone_cutin_6frames` | 페르세포네 궁극기 컷신 6컷(1920×1080 투명). 장미 채찍을 휘두르는 임시 그림 | `assets/characters/persephone/cutin/1~6.png`, 스크립트는 `assets/raw/persephone/gen_persephone_cutin.py` |
+| `06_nova_cutin_v2_persephone_slash` | 노바 궁극기 컷신 v2 6컷(1920×1080 투명) + 페르세포네 참격 그림 `persephone_fx_slash_sheet.png`(2172×724, 3줄: 나타남/가득/사라짐) | 노바: `assets/characters/nova/cutin/1~6.png`(이전 v1은 `assets/raw/nova/cutin_v1/`). 참격: 원본 `assets/raw/persephone/persephone_fx_slash_sheet.png` → `characters/persephone/fx/slash_1~3.png` |
