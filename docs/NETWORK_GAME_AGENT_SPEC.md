@@ -218,7 +218,7 @@
 | S → C | `Result` | 승자, 이유, 피해량 |
 
 - 입력을 누가 보냈는지는 서버가 **연결로** 판단한다. 메시지에 플레이어 번호를 싣지 않는다.
-- `State`는 **받는 사람마다 따로** 만든다(`Battle.snapshot(tick, viewer)`). 숨은 상대(류헌 궁극기)는 캐릭터 목록에서 빠지고, 그 상대의 `ABILITY_USED` 이벤트도 보내지 않는다(`MatchSession.tick`).
+- `State`는 **받는 사람마다 따로** 만든다(`Battle.snapshot(tick, viewer)`). 숨은 상대(류헌 궁극기)는 캐릭터 목록에서 빠지고, 그 상대의 `ABILITY_USED` 이벤트도 보내지 않는다(`MatchRunner.tick`).
 - 노바 조준선, 류헌 비도(날아감·박힘·피격선·회수), 타격·궁극기 이펙트는 투사체가 아니라 `EffectView`(종류 `Game.EffectKind`, 위치 2개, 크기, 진행도 0~1)로 보낸다. 클라이언트는 그리기만 한다.
 
 ## 8. 에셋
@@ -264,7 +264,7 @@
 3. 이동 속도, 쿨타임·피해량·사거리·투사체 크기(전장이 600×1000에서 264×552로 줄어 다시 맞춰야 함).
 4. 자기 진영 안에서만 움직이기(하기로 함, 구현은 나중).
 5. 재대전 여부.
-6. 캐릭터 동작 세부(지금: 우선순위 쓰러짐 > 피격 > 이동 > 공격 > 대기. 피격 때 동작 + 0.18초 붉은 번쩍임. 이동은 화면 위치가 바뀌면 좌/우 걷기. 기본 공격이 자주 나가서 공격을 이동보다 뒤에 둠). 이동 속도가 데이터 값 × 5(약 1200px/초)라 전장을 0.2초 만에 가로질러 걷는 동작이 짧게만 보인다 → 이동 속도 조정 필요.
+6. 캐릭터 동작 세부(지금: 우선순위 쓰러짐 > 피격 > 이동 > 공격 > 대기. 피격 때 동작 + 0.18초 붉은 번쩍임. 이동은 화면 위치가 바뀌면 좌/우 걷기. 기본 공격이 자주 나가서 공격을 이동보다 뒤에 둠). 이동 속도는 데이터 값 × 1.5(`Game.MOVE_SPEED_SCALE`, 약 285 ~ 360px/초).
 7. 120틱 전환 여부.
 8. 후속 기능: 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속, 소리 에셋, OpenGL 등 렌더링 라이브러리.
 9. 컷신 키프레임 넘기는 속도(지금 0.12초)와 띠 안 그림 위치·크기 — 그림이 들어온 뒤 화면 보고 정한다.
@@ -289,17 +289,19 @@
 | `server/GameServer.java` | 진입점. 서버에 하나씩 있는 객체(`PlayerRegistry`, `Matchmaker`, 틱 스레드, 로비 잠금)를 만들어 연결하고 접속을 받아 `ClientSession`에 넘긴다 |
 | `server/ServerLog.java` | 서버 터미널 로그(시각, 터미널 인코딩) |
 | `server/PlayerRegistry.java` | 닉네임 검사·등록, 접속자 목록 |
-| `server/Matchmaker.java` | 빠른 매칭 대기열 + 방(`Room`, 준비 상태). 두 명이 모이면 `MatchSession` 시작. `PlayerRegistry`와 함께 로비 잠금 하나로 보호(잠금 순서: 로비 → `MatchSession`) |
-| `server/session/ClientSession.java` | 접속 하나. 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다 |
-| `server/session/MatchSession.java` | 경기 한 판의 60Hz 틱, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 결과 |
-| `server/battle/Battle.java` | 전투 공통 규칙(네트워크를 모른다). 이동, 쿨타임, 기술 사용(`use`: 기본 공격·궁극기는 캐릭터 구현, 카드 스킬은 투사체), 투사체, 피해, 승패, 궁극기 정지(`freezeMs`, 컷신 목록), 받는 사람별 상태(`snapshot(tick, viewer)`) |
-| `server/battle/Fighter.java` | 전장 위 캐릭터: 위치·체력·쿨타임·입력, 공통 상태(강화·숨음·속박·둔화·행동 불가) |
+| `server/Matchmaker.java` | 빠른 매칭 대기열 + 방(`Room`, 준비 상태). 두 명이 모이면 `MatchRunner` 시작. `PlayerRegistry`와 함께 로비 잠금 하나로 보호(잠금 순서: 로비 → `MatchRunner`) |
+| `server/net/ClientSession.java` | 접속 하나. 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다 |
+| `server/net/MatchRunner.java` | 경기 한 판 돌리기: 60Hz로 `Battle.tick`, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·접속 끊김, 결과 |
+| `server/battle/Battle.java` | 전장(네트워크를 모른다). 캐릭터 둘·투사체·잠깐 이펙트를 들고 한 틱의 순서대로 움직이게 한다(`tick`). 궁극기 정지(`freezeMs`, 컷신 목록), 승패, 받는 사람별 상태(`snapshot`). 캐릭터가 부르는 도구: `damage`, `fireProjectile`, `addTimedEffect`, `opponent`, `random` |
+| `server/battle/GameCharacter.java` | 캐릭터 공통 부모(abstract). 위치·체력·이동(`move`), 누르는 키, 버프/디버프(`apply`/`has`/`value`), 기본 공격·궁극기 쿨타임, 카드 슬롯 3칸. 매 틱 이동 → 기본 공격 → 카드 → 궁극기(`act`). 자식이 구현: `basicAttack`, `ultimateAttack`, `update`, `onStatusEnded`, `addEffects`. 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`) |
+| `server/battle/CardSkill.java` | 카드 스킬 한 장: 쿨타임, 투사체 발사 |
+| `server/battle/Projectile.java` | 투사체 하나: 스스로 이동(`tick`), 닿으면 피해, 사거리·전장 밖이면 사라짐 |
+| `server/battle/StatusEffect.java` | 버프/디버프 종류(enum): `ROOT`, `SLOW`, `HIDDEN`, `MOVE_SPEED_UP`, `BASIC_COOLDOWN_DOWN`, `BASIC_DAMAGE_UP`, `BASIC_RADIUS_UP`, `CHANNELING`. 다시 걸 때 규칙(`stack`) |
 | `server/battle/Hitbox.java` | 충돌 계산(원, 무한 직선 띠, 세로 기둥, 가로 띠) |
-| `server/battle/character/CharacterSkills.java` | 캐릭터 기본 공격·궁극기 인터페이스(`use`, `update`, `onHiddenEnd`, `addEffects`), 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`). 한 판에 캐릭터 종류마다 인스턴스 하나 |
-| `server/battle/character/NovaSkills.java` | 노바 조준선(`Aim`), 궁극기 강화 |
-| `server/battle/character/RyuheonSkills.java` | 류헌 비도(`Dagger`: FLY → STUCK → LINE → RETURN), 궁극기 숨음 → 9칸(`onHiddenEnd`) |
-| `server/battle/character/PersephoneSkills.java` | 페르세포네 빔(`Cast`), 궁극기 밤·참격·마지막 참격(`Night`, `Slash`, `finalAt`) |
-| `server/battle/character/OscarCruciaSkills.java` 외 2개 | 오스카 크루시아·나자르·라센 에르노아 임시 구현(기본 공격·궁극기 모두 투사체) |
+| `server/battle/character/Nova.java` | 노바: 조준선(`Aim`) → 레이저, 궁극기 강화(이속·기본 공격 쿨타임·범위·피해 버프) |
+| `server/battle/character/Ryuheon.java` | 류헌: 비도(`Dagger`: FLY → STUCK → LINE → RETURN), 궁극기 숨음(`HIDDEN`) → 끝나면 9칸(`onStatusEnded`) |
+| `server/battle/character/Persephone.java` | 페르세포네: 빔(속박 `ROOT`), 궁극기 왕좌(`CHANNELING`)·밤·참격(둔화 `SLOW`)·마지막 참격(`Night`, `Slash`, `finalAt`) |
+| `server/battle/character/OscarCrucia.java` 외 2개 | 오스카 크루시아·나자르·라센 에르노아 임시 구현(기본 공격·궁극기 모두 투사체) |
 | `client/BattleScreen.java` | 대전 화면 그리기: 시점 변환, 캐릭터 동작 선택(`pose`), 기술 이펙트(`drawEffects`, `drawDagger`, `drawStrike`, `drawBeam`), 노바 격발 동작 맞추기(`syncNovaShot`), 컷신(`drawCutins`, `drawCutin`, `cutinArt`), HUD. 동작 시계(`animClock`)는 정지 중 멈춘다 |
 | `client/Sprites.java` | 캐릭터 그림 한 벌(`characters/<id>/`): 동작 줄(`motion/`)과 `motion.json`의 `durations_ms`·`fire_frame`, 이펙트(`fx(이름, 프레임)`) |
 | `client/ClientMain.java` | 화면 전환, 서버 연결, 이미지·시트 캐시 |
@@ -307,13 +309,13 @@
 | `resources/data/characters.properties` | 캐릭터 6종: 이름, 그림 폴더(`art`), 체력, 이동 속도, 기본 공격·궁극기 ID |
 | `tools/export_character_art.py` | 원본 시트(`assets/raw/<id>/`) → `assets/characters/<id>/motion`·`fx` 내보내기. 이펙트 이름 ↔ 시트 칸 표(`FX`) |
 
-- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `NovaSkills`의 `LASER_MS`·`BLAST_MS`, `RyuheonSkills`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
+- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
 
 ### 11.3 새 기술을 넣는 방법
 
 1. `skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
-2. 판정: 그 캐릭터의 `server/battle/character/XxxSkills.java`에 넣는다. 사용은 `use`, 진행 중인 상태 갱신은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `EffectView`로 내보낸다. 여러 캐릭터가 쓸 상태(속박·둔화 등)는 `Fighter`에, 충돌 계산은 `Hitbox`에 둔다.
-   - 새 캐릭터: `XxxSkills`를 만들고 `CharacterSkills.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
+2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`(extends `GameCharacter`)에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `EffectView`로 내보낸다. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 버프/디버프는 `StatusEffect`에 종류를 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
+   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. `server/battle/BattleTest`에 판정 테스트 추가.
 

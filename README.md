@@ -53,14 +53,17 @@ src/main/java/pixelarena/
     ServerLog.java       서버 터미널 로그
     PlayerRegistry.java  닉네임 검사·등록, 접속자 목록
     Matchmaker.java      빠른 매칭 + 방
-    session/
+    net/                 클라이언트와 메시지를 주고받는 쪽
       ClientSession.java  접속 하나: 받은 메시지를 로비나 경기로 넘긴다
-      MatchSession.java   경기 한 판: 60Hz 틱, 입력 반영, 상태 전송
+      MatchRunner.java    경기 한 판 돌리기: 60Hz로 Battle 진행, 입력 반영, 상태 전송
     battle/              전투 규칙 (네트워크를 모른다)
-      Battle.java        이동·쿨타임·투사체·피해·승패, 상태 묶기
-      Fighter.java       전장 위 캐릭터: 위치·체력·쿨타임, 공통 상태(강화·숨음·속박·둔화·행동 불가)
-      Hitbox.java        충돌 계산
-      character/         CharacterSkills 인터페이스 + 캐릭터별 기본 공격·궁극기 (XxxSkills.java)
+      Battle.java          전장: 캐릭터·투사체·이펙트를 매 틱 순서대로 움직임, 궁극기 정지, 피해, 승패, 화면 정보
+      GameCharacter.java   캐릭터 공통 부모: 위치·체력·이동, 버프/디버프, 쿨타임, 카드 슬롯 3칸
+      CardSkill.java       카드 스킬 한 장: 쿨타임 + 투사체
+      Projectile.java      투사체: 스스로 날아가고 닿으면 피해
+      StatusEffect.java    버프/디버프 종류 (숨음·속박·둔화·이속 강화 …)
+      Hitbox.java          충돌 계산
+      character/           캐릭터별 클래스 (Nova.java 등, extends GameCharacter): 기본 공격·궁극기
   client/
     ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
     TitleScreen / MainScreen / SetupTab / BattleScreen / ResultScreen
@@ -73,7 +76,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 ### 핵심 설계
 
 - **서버 권한:** 클라이언트는 누르고 있는 행동의 비트 마스크(`Net.Input`)만 보낸다. 누가 보냈는지는 서버가 TCP 연결로 판단하므로 남의 입력을 흉내 낼 수 없다.
-- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`Battle.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
+- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`GameCharacter.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
 - **메시지:** `Net`의 record를 Java 직렬화(ObjectStream)로 주고받는다. 받을 때는 허용한 클래스만 역직렬화한다.
 - **스레드:** 연결마다 수신·송신 스레드를 따로 둔다. 서버 틱은 스레드 하나가 모든 경기를 60Hz로 돌린다. 클라이언트 화면 갱신은 EDT에서만 한다.
 - **서버 로그:** `[시:분:초.밀리초] [종류] 내용` 형식. 터미널 인코딩을 자동으로 따른다. 입력은 키 상태가 바뀔 때만 찍는다.
@@ -105,12 +108,12 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 캐릭터·카드 수와 수치 | 캐릭터 6종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르·라센 에르노아), 6종 모두 데이터·그림 있음. 카드 5장, 모든 수치 임시 | `data/*.properties` |
 | 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
-| 이동 속도 | 데이터 값 × 5 | `Battle.move` |
+| 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `Battle.fireProjectile` |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |
-| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Battle.moveProjectiles` |
+| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
 | 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
