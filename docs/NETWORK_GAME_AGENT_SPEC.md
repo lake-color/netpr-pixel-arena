@@ -294,7 +294,7 @@
 | `server/net/MatchRunner.java` | 경기 한 판 돌리기: 60Hz로 `Battle.tick`, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·접속 끊김, 결과 |
 | `server/battle/Battle.java` | 전장(네트워크를 모른다). 캐릭터 둘·투사체·잠깐 이펙트를 들고 한 틱의 순서대로 움직이게 한다(`tick`). 궁극기 정지(`freezeMs`, 컷신 목록), 승패, 받는 사람별 상태(`snapshot`). `BattleTools`를 구현한다 |
 | `server/battle/BattleTools.java` | 캐릭터·투사체·카드가 쓰는 전투 도구(인터페이스): `character`, `opponent`, `random`, `damage`, `fireProjectile`, `addTimedEffect`, `effect`(static). 진행(`tick`)·화면 정보(`snapshot`)는 없다 |
-| `server/battle/GameCharacter.java` | 캐릭터 공통 부모(abstract). 위치·체력·이동(`move`), 누르는 키, 버프/디버프(`apply`/`has`/`value`), 기본 공격·궁극기 쿨타임, 카드 슬롯 3칸. 매 틱 이동 → 기본 공격 → 카드 → 궁극기(`act`). 자식이 구현: `basicAttack`, `ultimateAttack`, `update`, `onStatusEnded`, `addEffects`. 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`) |
+| `server/battle/GameCharacter.java` | 캐릭터 공통 부모(abstract). 위치·체력·이동(`move`), 누르는 키, 버프/디버프(`apply`/`has`/`value`), 기본 공격·궁극기 쿨타임, 카드 슬롯 3칸. 매 틱 이동 → 기본 공격 → 카드 → 궁극기(`act`). 자식이 구현: `basicAttack`, `ultimateAttack`, `update`, `onStatusEnded`, `addEffects`. 디버프 표시(지금은 속박 `ROOT`)는 공통 `addStatusEffects`가 만들고, `Battle.snapshot`이 건 쪽(상대)의 이펙트 바로 뒤에 넣는다. 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`) |
 | `server/battle/CardSkill.java` | 카드 스킬 한 장: 쿨타임, 투사체 발사 |
 | `server/battle/Projectile.java` | 투사체 하나: 스스로 이동(`tick`), 닿으면 피해, 사거리·전장 밖이면 사라짐 |
 | `server/battle/StatusEffect.java` | 버프/디버프 종류(enum): `ROOT`, `SLOW`, `HIDDEN`, `MOVE_SPEED_UP`, `BASIC_COOLDOWN_DOWN`, `BASIC_DAMAGE_UP`, `BASIC_RADIUS_UP`, `CHANNELING`. 다시 걸 때 규칙(`stack`) |

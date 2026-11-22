@@ -200,7 +200,7 @@ public final class Persephone extends GameCharacter {
         }
     }
 
-    // 밤(바닥) → 왕좌 → 참격 예고 → 상대 속박 순서.
+    // 밤(바닥) → 왕좌 → 참격 예고 순서. (그 뒤에 Battle이 상대의 속박 표시를 넣는다)
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
         GameData.Skill ult = ultimateSkill();
@@ -216,11 +216,6 @@ public final class Persephone extends GameCharacter {
             out.add(BattleTools.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x1, sl.y1, sl.x2, sl.y2,
                     ult.param("slashWidth"), 1 - sl.leftMs / sl.totalMs));
         }
-        // 속박: 숨은 상대의 위치가 새지 않도록 보이는 상대만
-        GameCharacter target = battle.opponent(this);
-        if (target.has(StatusEffect.ROOT) && !(viewer >= 0 && target.slot() != viewer && target.hidden())) {
-            out.add(BattleTools.effect(EffectKind.PERSEPHONE_ROOT, slot(), target.x(), target.y(), target.x(),
-                    target.y(), 0, target.progress(StatusEffect.ROOT)));
-        }
+        // 상대에게 건 속박(ROOT) 표시는 공통(GameCharacter.addStatusEffects)이 이 바로 뒤에 넣는다.
     }
 }

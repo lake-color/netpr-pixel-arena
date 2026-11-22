@@ -264,6 +264,17 @@ public abstract class GameCharacter {
 
     // ===== 화면 정보 =====
 
+    // 이 캐릭터에게 걸린 디버프의 표시. 지금은 속박(ROOT)만 화면에 그린다.
+    // 효과 종류 이름(PERSEPHONE_ROOT)은 클라이언트 그림 이름이라 그대로 둔다. owner = 건 쪽(1:1이므로 상대).
+    // 숨은 캐릭터는 상대 화면에 위치가 새지 않도록 넣지 않는다.
+    void addStatusEffects(List<Game.EffectView> out, int viewer) {
+        boolean visible = !(viewer >= 0 && slot != viewer && hidden());
+        if (has(StatusEffect.ROOT) && visible) {
+            out.add(BattleTools.effect(Game.EffectKind.PERSEPHONE_ROOT, 1 - slot, x, y, x, y, 0,
+                    progress(StatusEffect.ROOT)));
+        }
+    }
+
     // 기술 칸 순서는 Game.Ability: 기본 공격, 스킬 1~3, 궁극기.
     Game.PlayerView view() {
         List<String> ids = new ArrayList<>();

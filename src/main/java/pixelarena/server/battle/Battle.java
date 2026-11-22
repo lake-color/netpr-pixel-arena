@@ -245,7 +245,8 @@ public final class Battle implements BattleTools {
     }
 
     // viewer 슬롯에게 보낼 상태. 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다.
-    // 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다: 캐릭터 기술(EFFECT_ORDER) → 잠깐 이펙트.
+    // 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다:
+    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 잠깐 이펙트.
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {
@@ -261,6 +262,8 @@ public final class Battle implements BattleTools {
         List<Game.EffectView> fx = new ArrayList<>();
         for (GameCharacter c : effectOrder) {
             c.addEffects(fx, viewer, this);
+            // 디버프 표시는 건 쪽(1:1이므로 상대)의 이펙트 바로 뒤에: 페르세포네 참격 예고 → 상대 속박 → 류헌 비도 순서 유지
+            opponent(c).addStatusEffects(fx, viewer);
         }
         for (TimedEffect f : timedEffects) {
             fx.add(BattleTools.effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
