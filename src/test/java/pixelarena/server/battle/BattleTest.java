@@ -15,7 +15,7 @@ import pixelarena.common.Game.EventType;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
-import pixelarena.server.battle.character.PersephoneSkills;
+import pixelarena.server.battle.character.Persephone;
 
 class BattleTest {
     private static final double TICK_MS = 1000.0 / Game.TICK_RATE;
@@ -324,7 +324,7 @@ class BattleTest {
         int finalHits = 0;
         java.util.Set<Float> warnLines = new java.util.HashSet<>();
         boolean slowed = false;
-        double finalAt = PersephoneSkills.finalAt(u);
+        double finalAt = Persephone.finalAt(u);
         for (int i = 0; i < Math.round((finalAt + 50) / TICK_MS) + 2; i++) {
             w.tick(TICK_MS);
             for (Game.EffectView e : effects(w, EffectKind.PERSEPHONE_SLASH_WARN)) {

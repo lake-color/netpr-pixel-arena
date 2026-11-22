@@ -1,0 +1,286 @@
+package pixelarena.server.battle;
+
+import java.util.ArrayList;
+import java.util.List;
+import pixelarena.common.Game;
+import pixelarena.common.Game.Action;
+import pixelarena.common.Game.Loadout;
+import pixelarena.common.GameData;
+import pixelarena.server.battle.character.LasenErnoa;
+import pixelarena.server.battle.character.Nazar;
+import pixelarena.server.battle.character.Nova;
+import pixelarena.server.battle.character.OscarCrucia;
+import pixelarena.server.battle.character.Persephone;
+import pixelarena.server.battle.character.Ryuheon;
+
+// 전장 위 캐릭터 한 명. 모든 캐릭터에 공통인 것은 여기서, 캐릭터마다 다른 것은 자식 클래스(character/)가 한다.
+//   공통: 위치·체력·이동, 누르는 키, 버프/디버프, 쿨타임(기본 공격·궁극기), 카드 슬롯 3칸
+//   자식: 기본 공격(basicAttack), 궁극기(ultimateAttack), 진행 중인 기술(update), 보낼 이펙트 정보(addEffects)
+//
+// 새 캐릭터 추가: character/ 에 extends GameCharacter 클래스를 만들고 create() 와 두 순서 목록에 ID를 넣는다.
+public abstract class GameCharacter {
+
+    // 판정 순서. 같은 틱 안의 기술 진행(update)·피해·이벤트·로그 순서가 이 순서를 따른다.
+    static final List<String> UPDATE_ORDER =
+            List.of("nova", "ryuheon", "persephone", "oscar_crucia", "nazar", "lasen_ernoa");
+    // 이펙트 순서. 클라이언트가 이 순서대로 겹쳐 그린다(예: 페르세포네 밤이 류헌 피격선보다 아래).
+    static final List<String> EFFECT_ORDER =
+            List.of("nova", "persephone", "ryuheon", "oscar_crucia", "nazar", "lasen_ernoa");
+
+    static GameCharacter create(int slot, GameData data, Loadout loadout) {
+        return switch (loadout.characterId()) {
+            case "nova" -> new Nova(slot, data, loadout);
+            case "ryuheon" -> new Ryuheon(slot, data, loadout);
+            case "persephone" -> new Persephone(slot, data, loadout);
+            case "oscar_crucia" -> new OscarCrucia(slot, data, loadout);
+            case "nazar" -> new Nazar(slot, data, loadout);
+            case "lasen_ernoa" -> new LasenErnoa(slot, data, loadout);
+            default -> throw new IllegalArgumentException("구현이 없는 캐릭터: " + loadout.characterId());
+        };
+    }
+
+    private static final Action[] CARD_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
+
+    private final int slot;
+    private final GameData.Character character;
+    private final GameData.Skill basic;
+    private final GameData.Skill ultimate;
+    private final CardSkill[] cards = new CardSkill[3];
+    private double basicCooldownMs;
+    private double ultimateCooldownMs;
+    private double x;
+    private double y;
+    private int hp;
+    private int heldMask;
+    private int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
+    private final double[][] statuses = new double[StatusEffect.values().length][3]; // StatusEffect 순서
+
+    protected GameCharacter(int slot, GameData data, Loadout loadout) {
+        this.slot = slot;
+        this.character = data.character(loadout.characterId());
+        this.basic = data.skill(character.basicAttackId());
+        this.ultimate = data.skill(character.ultimateId());
+        for (int i = 0; i < 3; i++) {
+            cards[i] = new CardSkill(data.skill(data.card(loadout.cardIds().get(i)).skillId()));
+        }
+        x = Game.FIELD_WIDTH / 2.0;
+        y = slot == 0 ? Game.FIELD_HEIGHT - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
+        hp = character.maxHp();
+    }
+
+    // ===== 캐릭터마다 다른 것 (자식이 구현) =====
+
+    // 기본 공격. 쿨타임마다 자동으로 불린다. false면 이번에는 쓰지 않는다(쿨타임도 돌지 않고 다음 틱에 다시 시도).
+    protected abstract boolean basicAttack(Battle battle);
+
+    // 궁극기. 쓰면 Battle이 컷신과 2초 정지를 건다.
+    protected abstract void ultimateAttack(Battle battle);
+
+    // 매 틱, 진행 중인 기술(조준선·비도·참격 등)을 이어 간다.
+    protected void update(double dt, double dtMs, Battle battle) {
+    }
+
+    // 버프/디버프가 시간이 다 되어 끝난 틱에 한 번. (예: 류헌 숨음 끝 → 일격)
+    protected void onStatusEnded(StatusEffect effect, Battle battle) {
+    }
+
+    // viewer 슬롯에게 보낼 이펙트 정보를 그릴 순서대로 넣는다. viewer < 0 이면 전부(테스트용).
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+    }
+
+    // ===== 읽기 =====
+
+    public int slot() {
+        return slot;
+    }
+
+    public String characterId() {
+        return character.id();
+    }
+
+    public double x() {
+        return x;
+    }
+
+    public double y() {
+        return y;
+    }
+
+    public int hp() {
+        return hp;
+    }
+
+    public GameData.Skill basicSkill() {
+        return basic;
+    }
+
+    public GameData.Skill ultimateSkill() {
+        return ultimate;
+    }
+
+    // ===== 버프/디버프 =====
+
+    public void apply(StatusEffect effect, double ms, double value) {
+        effect.stack(statuses[effect.ordinal()], ms, value);
+    }
+
+    // 시간 없이 켜는 효과(CHANNELING 등) 켜기 / 끄기.
+    public void apply(StatusEffect effect) {
+        statuses[effect.ordinal()][StatusEffect.LEFT] = 1;
+    }
+
+    public void remove(StatusEffect effect) {
+        statuses[effect.ordinal()][StatusEffect.LEFT] = 0;
+    }
+
+    public boolean has(StatusEffect effect) {
+        return statuses[effect.ordinal()][StatusEffect.LEFT] > 0;
+    }
+
+    // 걸려 있으면 값, 아니면 0.
+    public double value(StatusEffect effect) {
+        return has(effect) ? statuses[effect.ordinal()][StatusEffect.VALUE] : 0;
+    }
+
+    // 남은 비율 진행도(0 = 막 걸림, 1 = 끝남).
+    public double progress(StatusEffect effect) {
+        double[] s = statuses[effect.ordinal()];
+        return 1 - s[StatusEffect.LEFT] / s[StatusEffect.TOTAL];
+    }
+
+    public boolean hidden() {
+        return has(StatusEffect.HIDDEN);
+    }
+
+    // 기본 공격 강화 중인가(화면 표시용).
+    public boolean empowered() {
+        return has(StatusEffect.MOVE_SPEED_UP) || has(StatusEffect.BASIC_COOLDOWN_DOWN)
+                || has(StatusEffect.BASIC_DAMAGE_UP) || has(StatusEffect.BASIC_RADIUS_UP);
+    }
+
+    // ===== 매 틱 (Battle이 부른다) =====
+
+    void input(int mask) {
+        pressedLatch |= mask & ~heldMask;
+        heldMask = mask;
+    }
+
+    // 이동 → 기본 공격(자동) → 카드 1~3(키) → 궁극기(키). 각 칸은 쿨타임을 줄인 뒤 바로 쓸지 본다.
+    void act(double dt, double dtMs, Battle battle) {
+        move(dt);
+        basicCooldownMs = Math.max(0, basicCooldownMs - dtMs);
+        tryBasic(battle);
+        for (int i = 0; i < 3; i++) {
+            cards[i].coolDown(dtMs);
+            if (pressed(CARD_KEYS[i])) {
+                tryCard(i, battle);
+            }
+        }
+        ultimateCooldownMs = Math.max(0, ultimateCooldownMs - dtMs);
+        if (pressed(Action.ULTIMATE)) {
+            tryUltimate(battle);
+        }
+        pressedLatch = 0;
+    }
+
+    // 궁극기 정지 중: 아무것도 움직이지 않고 궁극기만 쓸 수 있다.
+    void actFrozen(Battle battle) {
+        if (pressed(Action.ULTIMATE)) {
+            tryUltimate(battle);
+        }
+        pressedLatch = 0;
+    }
+
+    // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded.
+    void tickStatuses(double dtMs, Battle battle) {
+        boolean[] ended = new boolean[statuses.length];
+        for (StatusEffect e : StatusEffect.values()) {
+            double[] s = statuses[e.ordinal()];
+            if (e.timed() && s[StatusEffect.LEFT] > 0) {
+                s[StatusEffect.LEFT] = Math.max(0, s[StatusEffect.LEFT] - dtMs);
+                ended[e.ordinal()] = s[StatusEffect.LEFT] <= 0;
+            }
+        }
+        for (StatusEffect e : StatusEffect.values()) {
+            if (ended[e.ordinal()]) {
+                onStatusEnded(e, battle);
+            }
+        }
+    }
+
+    void takeDamage(int amount) {
+        hp = Math.max(0, hp - amount);
+    }
+
+    private boolean pressed(Action action) {
+        return action.isIn(heldMask | pressedLatch);
+    }
+
+    // 누르는 방향(내 화면 기준)으로 이동. 화면 기준 방향을 월드 방향으로 바꾸는 일은 여기서 한 번만 한다.
+    private void move(double dt) {
+        int mask = heldMask;
+        double vx = (Action.MOVE_RIGHT.isIn(mask) ? 1 : 0) - (Action.MOVE_LEFT.isIn(mask) ? 1 : 0);
+        double vy = (Action.MOVE_DOWN.isIn(mask) ? 1 : 0) - (Action.MOVE_UP.isIn(mask) ? 1 : 0);
+        if ((vx == 0 && vy == 0) || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
+            return;
+        }
+        double len = Math.hypot(vx, vy);
+        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP))
+                * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
+        int sign = Game.viewSign(slot);
+        x = Hitbox.clamp(x + vx / len * sign * step, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
+        y = Hitbox.clamp(y + vy / len * sign * step, Game.BODY_HALF_H, Game.FIELD_HEIGHT - Game.BODY_HALF_H);
+    }
+
+    // 숨은 동안은 기본 공격이 나가지 않는다(던지는 순간 위치가 드러나므로). 행동 불가 중에도 멈춘다(임시 결정).
+    private void tryBasic(Battle battle) {
+        if (hp <= 0 || basicCooldownMs > 0 || hidden() || has(StatusEffect.CHANNELING)) {
+            return;
+        }
+        if (!basicAttack(battle)) {
+            return;
+        }
+        basicCooldownMs = basic.cooldownMs() * (1 - value(StatusEffect.BASIC_COOLDOWN_DOWN));
+        battle.abilityUsed(this, basic, false);
+    }
+
+    private void tryCard(int i, Battle battle) {
+        CardSkill card = cards[i];
+        if (hp <= 0 || !card.ready()) {
+            return;
+        }
+        card.fire(this, battle);
+        battle.abilityUsed(this, card.skill, false);
+    }
+
+    private void tryUltimate(Battle battle) {
+        if (hp <= 0 || ultimateCooldownMs > 0) {
+            return;
+        }
+        ultimateAttack(battle);
+        ultimateCooldownMs = ultimate.cooldownMs();
+        battle.abilityUsed(this, ultimate, true);
+    }
+
+    // ===== 화면 정보 =====
+
+    // 기술 칸 순서는 Game.Ability: 기본 공격, 스킬 1~3, 궁극기.
+    Game.PlayerView view() {
+        List<String> ids = new ArrayList<>();
+        List<Integer> left = new ArrayList<>();
+        List<Integer> total = new ArrayList<>();
+        ids.add(basic.id());
+        left.add((int) Math.ceil(basicCooldownMs));
+        total.add(basic.cooldownMs());
+        for (CardSkill card : cards) {
+            ids.add(card.skill.id());
+            left.add((int) Math.ceil(card.cooldownLeft()));
+            total.add(card.skill.cooldownMs());
+        }
+        ids.add(ultimate.id());
+        left.add((int) Math.ceil(ultimateCooldownMs));
+        total.add(ultimate.cooldownMs());
+        return new Game.PlayerView(slot, character.id(), (float) x, (float) y, 0, Game.forwardY(slot), hp,
+                character.maxHp(), ids, left, total, empowered(), hidden());
+    }
+}

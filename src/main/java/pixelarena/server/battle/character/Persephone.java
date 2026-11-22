@@ -5,17 +5,19 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import pixelarena.common.Game;
-import pixelarena.common.Game.Ability;
 import pixelarena.common.Game.EffectKind;
+import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.server.battle.Battle;
-import pixelarena.server.battle.Fighter;
+import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
+import pixelarena.server.battle.StatusEffect;
 
 // 페르세포네.
-// 기본 공격: 공격 동작 시작 → castMs 뒤 손끝 줄을 따라 정면 벽까지 빔. 맞으면 피해 + 속박.
-// 궁극기: 왕좌에 앉아(이동·기본 공격 멈춤) 상대 진영에 밤. 대각선 참격 slashCount번(둔화) → 마지막 큰 참격.
-public final class PersephoneSkills implements CharacterSkills {
+// 기본 공격: 공격 동작 시작 → castMs 뒤 손끝 줄을 따라 정면 벽까지 빔. 맞으면 피해 + 속박(ROOT).
+// 궁극기: 왕좌에 앉아(CHANNELING: 이동·기본 공격 멈춤) 상대 진영에 밤.
+//         대각선 참격 slashCount번(둔화 SLOW) → 마지막 큰 참격.
+public final class Persephone extends GameCharacter {
 
     private static final double BEAM_MS = 250;          // 빔이 남는 시간, 임시값
     private static final double BURST_MS = 400;         // 빔 적중 이펙트(꽃), 임시값
@@ -24,33 +26,19 @@ public final class PersephoneSkills implements CharacterSkills {
     private static final double SLASH_MARGIN = 10;      // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리, 임시값
     private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도), 임시값
 
-    // 기본 공격 동작 시작 → leftMs 뒤 빔.
-    private static final class Cast {
-        final int owner;
-        double leftMs;
-
-        Cast(int owner, double ms) {
-            this.owner = owner;
-            this.leftMs = ms;
-        }
-    }
-
     // 궁극기 진행(밤). elapsedMs 기준으로 참격·마지막 참격 시각을 정한다.
     // 궁극기 정지(컷신)가 끝난 뒤 firstSlashDelayMs 가 지나야 첫 참격 예고가 뜬다.
     private static final class Night {
-        final int owner;
         double elapsedMs;
         int issued; // 예고를 시작한 참격 수
 
-        Night(int owner, double firstDelayMs) {
-            this.owner = owner;
+        Night(double firstDelayMs) {
             this.elapsedMs = -firstDelayMs; // 0이 되면 첫 참격 예고
         }
     }
 
     // 참격 하나: 좌우 벽을 잇는 선 (x1, y1) → (x2, y2). 예고 leftMs 뒤에 벤다.
     private static final class Slash {
-        final int owner;
         final double x1;
         final double y1;
         final double x2;
@@ -58,8 +46,7 @@ public final class PersephoneSkills implements CharacterSkills {
         final double totalMs;
         double leftMs;
 
-        Slash(int owner, double x1, double y1, double x2, double y2, double ms) {
-            this.owner = owner;
+        Slash(double x1, double y1, double x2, double y2, double ms) {
             this.x1 = x1;
             this.y1 = y1;
             this.x2 = x2;
@@ -69,47 +56,51 @@ public final class PersephoneSkills implements CharacterSkills {
         }
     }
 
-    private final List<Cast> casts = new ArrayList<>();
+    private final List<double[]> casts = new ArrayList<>(); // 기본 공격 준비: {빔까지 남은 ms}
     private final List<Night> nights = new ArrayList<>();
     private final List<Slash> slashes = new ArrayList<>();
 
+    public Persephone(int slot, GameData data, Loadout loadout) {
+        super(slot, data, loadout);
+    }
+
     @Override
-    public boolean use(Fighter p, Ability ability, GameData.Skill skill, Battle battle) {
-        if (ability == Ability.ULTIMATE) {
-            p.setChanneling(true);
-            nights.add(new Night(p.slot(), skill.param("firstSlashDelayMs")));
-        } else {
-            casts.add(new Cast(p.slot(), skill.param("castMs")));
-        }
+    protected boolean basicAttack(Battle battle) {
+        casts.add(new double[]{basicSkill().param("castMs")});
         return true;
     }
 
     @Override
-    public void update(double dt, double dtMs, Battle battle) {
-        Iterator<Cast> ci = casts.iterator();
+    protected void ultimateAttack(Battle battle) {
+        apply(StatusEffect.CHANNELING);
+        nights.add(new Night(ultimateSkill().param("firstSlashDelayMs")));
+    }
+
+    @Override
+    protected void update(double dt, double dtMs, Battle battle) {
+        Iterator<double[]> ci = casts.iterator();
         while (ci.hasNext()) {
-            Cast c = ci.next();
-            c.leftMs -= dtMs;
-            if (c.leftMs <= 0) {
+            double[] c = ci.next();
+            c[0] -= dtMs;
+            if (c[0] <= 0) {
                 ci.remove();
-                beam(battle.fighter(c.owner), battle);
+                beam(battle);
             }
         }
+        GameData.Skill ult = ultimateSkill();
         Iterator<Night> ni = nights.iterator();
         while (ni.hasNext()) {
             Night n = ni.next();
-            Fighter owner = battle.fighter(n.owner);
-            GameData.Skill ult = owner.skill(Ability.ULTIMATE);
             n.elapsedMs += dtMs;
             int count = (int) ult.param("slashCount");
             while (n.issued < count && n.elapsedMs >= n.issued * ult.param("slashIntervalMs")) {
                 n.issued++;
-                issueSlash(owner, ult, battle);
+                issueSlash(battle);
             }
             if (n.elapsedMs >= finalAt(ult)) {
                 ni.remove();
-                owner.setChanneling(false);
-                finalSlash(owner, ult, battle);
+                remove(StatusEffect.CHANNELING);
+                finalSlash(battle);
             }
         }
         Iterator<Slash> si = slashes.iterator();
@@ -120,36 +111,35 @@ public final class PersephoneSkills implements CharacterSkills {
                 continue;
             }
             si.remove();
-            GameData.Skill ult = battle.fighter(sl.owner).skill(Ability.ULTIMATE);
             double width = ult.param("slashWidth");
-            battle.addTimedEffect(EffectKind.PERSEPHONE_SLASH, sl.owner, sl.x1, sl.y1, sl.x2, sl.y2, width, SLASH_MS);
-            Fighter target = battle.opponent(battle.fighter(sl.owner));
+            battle.addTimedEffect(EffectKind.PERSEPHONE_SLASH, slot(), sl.x1, sl.y1, sl.x2, sl.y2, width, SLASH_MS);
+            GameCharacter target = battle.opponent(this);
             if (Hitbox.line(sl.x1, sl.y1, sl.x2, sl.y2, width, target)) {
-                battle.damage(sl.owner, target, ult.id(), (int) ult.param("slashDamage"), target.x(), target.y());
-                target.slow(ult.param("slowMs"), ult.param("slowPercent") / 100.0); // 둔화는 이 참격에만
+                battle.damage(this, target, ult.id(), (int) ult.param("slashDamage"), target.x(), target.y());
+                target.apply(StatusEffect.SLOW, ult.param("slowMs"), ult.param("slowPercent") / 100.0); // 둔화는 이 참격에만
             }
         }
     }
 
     // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
-    private void beam(Fighter p, Battle battle) {
-        if (p.hp() <= 0) {
+    private void beam(Battle battle) {
+        if (hp() <= 0) {
             return;
         }
-        GameData.Skill basic = p.skill(Ability.BASIC);
-        int dir = Game.forwardY(p.slot());
+        GameData.Skill basic = basicSkill();
+        int dir = Game.forwardY(slot());
         // 판정선 = 손끝 줄: 내 화면 기준 오른쪽 beamOffsetX (슬롯 1은 화면이 돌아가 월드에서는 왼쪽).
-        double bx = p.x() + Game.viewSign(p.slot()) * basic.param("beamOffsetX");
-        double y0 = p.y() + dir * Game.BODY_HALF_H;
+        double bx = x() + Game.viewSign(slot()) * basic.param("beamOffsetX");
+        double y0 = y() + dir * Game.BODY_HALF_H;
         double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
         double width = basic.param("beamWidth");
-        battle.addTimedEffect(EffectKind.PERSEPHONE_BEAM, p.slot(), bx, y0, bx, wall, width, BEAM_MS);
-        Fighter target = battle.opponent(p);
+        battle.addTimedEffect(EffectKind.PERSEPHONE_BEAM, slot(), bx, y0, bx, wall, width, BEAM_MS);
+        GameCharacter target = battle.opponent(this);
         if (Hitbox.column(bx, width, Math.min(y0, wall), Math.max(y0, wall), target)) {
-            battle.damage(p.slot(), target, basic.id(), basic.damage(), target.x(), target.y());
-            battle.addTimedEffect(EffectKind.PERSEPHONE_BURST, p.slot(), target.x(), target.y(), target.x(),
+            battle.damage(this, target, basic.id(), basic.damage(), target.x(), target.y());
+            battle.addTimedEffect(EffectKind.PERSEPHONE_BURST, slot(), target.x(), target.y(), target.x(),
                     target.y(), 0, BURST_MS);
-            target.root(basic.param("rootMs"));
+            target.apply(StatusEffect.ROOT, basic.param("rootMs"), 0);
         }
     }
 
@@ -161,11 +151,11 @@ public final class PersephoneSkills implements CharacterSkills {
 
     // 참격 하나 예고: 상대 위치(숨었거나 쓰러졌으면 상대 진영 안 무작위)를 지나고, 좌우 벽을 잇고,
     // 상대 진영 밖으로 넘어가지 않는 대각선. 기울기는 가능한 범위에서 무작위.
-    private void issueSlash(Fighter owner, GameData.Skill ult, Battle battle) {
-        Fighter target = battle.opponent(owner);
+    private void issueSlash(Battle battle) {
+        GameCharacter target = battle.opponent(this);
         Random random = battle.random();
-        double top = Game.enemyHalfTop(owner.slot()) + SLASH_MARGIN;
-        double bottom = Game.enemyHalfBottom(owner.slot()) - SLASH_MARGIN;
+        double top = Game.enemyHalfTop(slot()) + SLASH_MARGIN;
+        double bottom = Game.enemyHalfBottom(slot()) - SLASH_MARGIN;
         double w = Game.FIELD_WIDTH;
         double tx;
         double ty;
@@ -179,7 +169,7 @@ public final class PersephoneSkills implements CharacterSkills {
         tx = Hitbox.clamp(tx, 1, w - 1);
         ty = Hitbox.clamp(ty, top, bottom); // 상대가 내 진영에 들어와 있어도 선은 상대 진영 안에
         double slope = slashSlope(tx, ty, top, bottom, w, random);
-        slashes.add(new Slash(owner.slot(), 0, ty - slope * tx, w, ty + slope * (w - tx), ult.param("slashWarnMs")));
+        slashes.add(new Slash(0, ty - slope * tx, w, ty + slope * (w - tx), ultimateSkill().param("slashWarnMs")));
     }
 
     // (tx, ty)를 지나는 선의 좌우 끝(x = 0, x = w)이 [top, bottom] 안에 들도록 하는 기울기 중 무작위.
@@ -199,40 +189,38 @@ public final class PersephoneSkills implements CharacterSkills {
     }
 
     // 상대 진영 세로 중앙 기준, 높이 finalHeightPercent% 가로 띠 전체에 1회 피해(둔화 없음).
-    private void finalSlash(Fighter owner, GameData.Skill ult, Battle battle) {
-        double cy = Game.enemyHalfTop(owner.slot()) + Game.FIELD_HEIGHT / 4.0;
+    private void finalSlash(Battle battle) {
+        GameData.Skill ult = ultimateSkill();
+        double cy = Game.enemyHalfTop(slot()) + Game.FIELD_HEIGHT / 4.0;
         double h = Game.FIELD_HEIGHT / 2.0 * ult.param("finalHeightPercent") / 100;
-        battle.addTimedEffect(EffectKind.PERSEPHONE_FINAL, owner.slot(), 0, cy, Game.FIELD_WIDTH, cy, h, FINAL_MS);
-        Fighter target = battle.opponent(owner);
+        battle.addTimedEffect(EffectKind.PERSEPHONE_FINAL, slot(), 0, cy, Game.FIELD_WIDTH, cy, h, FINAL_MS);
+        GameCharacter target = battle.opponent(this);
         if (Hitbox.band(cy - h / 2, cy + h / 2, target)) {
-            battle.damage(owner.slot(), target, ult.id(), ult.damage(), target.x(), target.y());
+            battle.damage(this, target, ult.id(), ult.damage(), target.x(), target.y());
         }
     }
 
-    // 밤(바닥) → 왕좌 → 참격 예고 → 속박 순서.
+    // 밤(바닥) → 왕좌 → 참격 예고 → 상대 속박 순서.
     @Override
-    public void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+        GameData.Skill ult = ultimateSkill();
         for (Night n : nights) {
-            GameData.Skill ult = battle.fighter(n.owner).skill(Ability.ULTIMATE);
             double warn = ult.param("finalWarnMs");
             double bright = warn > 0 ? (n.elapsedMs - (finalAt(ult) - warn)) / warn : 0;
-            out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, n.owner, 0, Game.enemyHalfTop(n.owner),
-                    Game.FIELD_WIDTH, Game.enemyHalfBottom(n.owner), Math.max(0, Math.min(1, bright)),
+            out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
+                    Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Math.max(0, Math.min(1, bright)),
                     n.elapsedMs / finalAt(ult)));
-            Fighter p = battle.fighter(n.owner);
-            out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, n.owner, p.x(), p.y(), p.x(), p.y(), 0, 0));
+            out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
         }
         for (Slash sl : slashes) {
-            double width = battle.fighter(sl.owner).skill(Ability.ULTIMATE).param("slashWidth");
-            out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, sl.owner, sl.x1, sl.y1, sl.x2, sl.y2, width,
-                    1 - sl.leftMs / sl.totalMs));
+            out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x1, sl.y1, sl.x2, sl.y2,
+                    ult.param("slashWidth"), 1 - sl.leftMs / sl.totalMs));
         }
-        for (int slot = 0; slot < 2; slot++) { // 속박: 숨은 상대의 위치가 새지 않도록 보이는 캐릭터만
-            Fighter p = battle.fighter(slot);
-            if (p.rootMs() > 0 && !(viewer >= 0 && p.slot() != viewer && p.hidden())) {
-                out.add(Battle.effect(EffectKind.PERSEPHONE_ROOT, 1 - p.slot(), p.x(), p.y(), p.x(), p.y(), 0,
-                        1 - p.rootMs() / p.rootTotalMs()));
-            }
+        // 속박: 숨은 상대의 위치가 새지 않도록 보이는 상대만
+        GameCharacter target = battle.opponent(this);
+        if (target.has(StatusEffect.ROOT) && !(viewer >= 0 && target.slot() != viewer && target.hidden())) {
+            out.add(Battle.effect(EffectKind.PERSEPHONE_ROOT, slot(), target.x(), target.y(), target.x(),
+                    target.y(), 0, target.progress(StatusEffect.ROOT)));
         }
     }
 }
