@@ -8,7 +8,7 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.Battle;
+import pixelarena.server.battle.BattleTools;
 import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
@@ -65,19 +65,19 @@ public final class Persephone extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(Battle battle) {
+    protected boolean basicAttack(BattleTools battle) {
         casts.add(new double[]{basicSkill().param("castMs")});
         return true;
     }
 
     @Override
-    protected void ultimateAttack(Battle battle) {
+    protected void ultimateAttack(BattleTools battle) {
         apply(StatusEffect.CHANNELING);
         nights.add(new Night(ultimateSkill().param("firstSlashDelayMs")));
     }
 
     @Override
-    protected void update(double dt, double dtMs, Battle battle) {
+    protected void update(double dt, double dtMs, BattleTools battle) {
         Iterator<double[]> ci = casts.iterator();
         while (ci.hasNext()) {
             double[] c = ci.next();
@@ -122,7 +122,7 @@ public final class Persephone extends GameCharacter {
     }
 
     // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
-    private void beam(Battle battle) {
+    private void beam(BattleTools battle) {
         if (hp() <= 0) {
             return;
         }
@@ -151,7 +151,7 @@ public final class Persephone extends GameCharacter {
 
     // 참격 하나 예고: 상대 위치(숨었거나 쓰러졌으면 상대 진영 안 무작위)를 지나고, 좌우 벽을 잇고,
     // 상대 진영 밖으로 넘어가지 않는 대각선. 기울기는 가능한 범위에서 무작위.
-    private void issueSlash(Battle battle) {
+    private void issueSlash(BattleTools battle) {
         GameCharacter target = battle.opponent(this);
         Random random = battle.random();
         double top = Game.enemyHalfTop(slot()) + SLASH_MARGIN;
@@ -189,7 +189,7 @@ public final class Persephone extends GameCharacter {
     }
 
     // 상대 진영 세로 중앙 기준, 높이 finalHeightPercent% 가로 띠 전체에 1회 피해(둔화 없음).
-    private void finalSlash(Battle battle) {
+    private void finalSlash(BattleTools battle) {
         GameData.Skill ult = ultimateSkill();
         double cy = Game.enemyHalfTop(slot()) + Game.FIELD_HEIGHT / 4.0;
         double h = Game.FIELD_HEIGHT / 2.0 * ult.param("finalHeightPercent") / 100;
@@ -202,24 +202,24 @@ public final class Persephone extends GameCharacter {
 
     // 밤(바닥) → 왕좌 → 참격 예고 → 상대 속박 순서.
     @Override
-    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
         GameData.Skill ult = ultimateSkill();
         for (Night n : nights) {
             double warn = ult.param("finalWarnMs");
             double bright = warn > 0 ? (n.elapsedMs - (finalAt(ult) - warn)) / warn : 0;
-            out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
+            out.add(BattleTools.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
                     Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Math.max(0, Math.min(1, bright)),
                     n.elapsedMs / finalAt(ult)));
-            out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
+            out.add(BattleTools.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
         }
         for (Slash sl : slashes) {
-            out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x1, sl.y1, sl.x2, sl.y2,
+            out.add(BattleTools.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x1, sl.y1, sl.x2, sl.y2,
                     ult.param("slashWidth"), 1 - sl.leftMs / sl.totalMs));
         }
         // 속박: 숨은 상대의 위치가 새지 않도록 보이는 상대만
         GameCharacter target = battle.opponent(this);
         if (target.has(StatusEffect.ROOT) && !(viewer >= 0 && target.slot() != viewer && target.hidden())) {
-            out.add(Battle.effect(EffectKind.PERSEPHONE_ROOT, slot(), target.x(), target.y(), target.x(),
+            out.add(BattleTools.effect(EffectKind.PERSEPHONE_ROOT, slot(), target.x(), target.y(), target.x(),
                     target.y(), 0, target.progress(StatusEffect.ROOT)));
         }
     }

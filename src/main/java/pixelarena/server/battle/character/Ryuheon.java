@@ -7,7 +7,7 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.Battle;
+import pixelarena.server.battle.BattleTools;
 import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
@@ -56,19 +56,19 @@ public final class Ryuheon extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(Battle battle) {
+    protected boolean basicAttack(BattleTools battle) {
         int dir = Game.forwardY(slot());
         daggers.add(new Dagger(x(), y() + dir * Game.BODY_HALF_H, dir));
         return true;
     }
 
     @Override
-    protected void ultimateAttack(Battle battle) {
+    protected void ultimateAttack(BattleTools battle) {
         apply(StatusEffect.HIDDEN, ultimateSkill().param("durationMs"), 0);
     }
 
     @Override
-    protected void update(double dt, double dtMs, Battle battle) {
+    protected void update(double dt, double dtMs, BattleTools battle) {
         GameData.Skill skill = basicSkill();
         GameCharacter target = battle.opponent(this);
         Iterator<Dagger> it = daggers.iterator();
@@ -127,7 +127,7 @@ public final class Ryuheon extends GameCharacter {
 
     // 궁극기: 숨음이 끝나는 순간 상대 쪽 전장을 3×3으로 나눈 각 칸 중심에 원형 피해. 여러 곳에 걸쳐도 한 번만 맞는다.
     @Override
-    protected void onStatusEnded(StatusEffect effect, Battle battle) {
+    protected void onStatusEnded(StatusEffect effect, BattleTools battle) {
         if (effect != StatusEffect.HIDDEN) {
             return;
         }
@@ -152,25 +152,25 @@ public final class Ryuheon extends GameCharacter {
     }
 
     @Override
-    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
         double width = basicSkill().param("lineWidth");
         for (Dagger d : daggers) {
             double progress = d.totalMs > 0 ? 1 - d.leftMs / d.totalMs : 0;
             switch (d.phase) {
-                case FLY -> out.add(Battle.effect(EffectKind.RYUHEON_DAGGER, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
+                case FLY -> out.add(BattleTools.effect(EffectKind.RYUHEON_DAGGER, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
                         0));
-                case STUCK -> out.add(Battle.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
+                case STUCK -> out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
                         progress));
                 case LINE -> {
-                    out.add(Battle.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.y, d.x, d.originY, width,
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.y, d.x, d.originY, width,
                             progress));
-                    out.add(Battle.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
                             progress));
                 }
                 case RETURN -> {
                     // 남은 피격선(지금 위치 ~ 던진 자리)과 돌아오는 비도
-                    out.add(Battle.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.returnY, d.x, d.originY, width, 1));
-                    out.add(Battle.effect(EffectKind.RYUHEON_RETURN, slot(), d.x, d.returnY, d.x, d.originY, width,
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.returnY, d.x, d.originY, width, 1));
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_RETURN, slot(), d.x, d.returnY, d.x, d.originY, width,
                             0));
                 }
             }

@@ -292,7 +292,8 @@
 | `server/Matchmaker.java` | 빠른 매칭 대기열 + 방(`Room`, 준비 상태). 두 명이 모이면 `MatchRunner` 시작. `PlayerRegistry`와 함께 로비 잠금 하나로 보호(잠금 순서: 로비 → `MatchRunner`) |
 | `server/net/ClientSession.java` | 접속 하나. 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다 |
 | `server/net/MatchRunner.java` | 경기 한 판 돌리기: 60Hz로 `Battle.tick`, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·접속 끊김, 결과 |
-| `server/battle/Battle.java` | 전장(네트워크를 모른다). 캐릭터 둘·투사체·잠깐 이펙트를 들고 한 틱의 순서대로 움직이게 한다(`tick`). 궁극기 정지(`freezeMs`, 컷신 목록), 승패, 받는 사람별 상태(`snapshot`). 캐릭터가 부르는 도구: `damage`, `fireProjectile`, `addTimedEffect`, `opponent`, `random` |
+| `server/battle/Battle.java` | 전장(네트워크를 모른다). 캐릭터 둘·투사체·잠깐 이펙트를 들고 한 틱의 순서대로 움직이게 한다(`tick`). 궁극기 정지(`freezeMs`, 컷신 목록), 승패, 받는 사람별 상태(`snapshot`). `BattleTools`를 구현한다 |
+| `server/battle/BattleTools.java` | 캐릭터·투사체·카드가 쓰는 전투 도구(인터페이스): `character`, `opponent`, `random`, `damage`, `fireProjectile`, `addTimedEffect`, `effect`(static). 진행(`tick`)·화면 정보(`snapshot`)는 없다 |
 | `server/battle/GameCharacter.java` | 캐릭터 공통 부모(abstract). 위치·체력·이동(`move`), 누르는 키, 버프/디버프(`apply`/`has`/`value`), 기본 공격·궁극기 쿨타임, 카드 슬롯 3칸. 매 틱 이동 → 기본 공격 → 카드 → 궁극기(`act`). 자식이 구현: `basicAttack`, `ultimateAttack`, `update`, `onStatusEnded`, `addEffects`. 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`) |
 | `server/battle/CardSkill.java` | 카드 스킬 한 장: 쿨타임, 투사체 발사 |
 | `server/battle/Projectile.java` | 투사체 하나: 스스로 이동(`tick`), 닿으면 피해, 사거리·전장 밖이면 사라짐 |
@@ -314,7 +315,7 @@
 ### 11.3 새 기술을 넣는 방법
 
 1. `skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
-2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`(extends `GameCharacter`)에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `EffectView`로 내보낸다. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 버프/디버프는 `StatusEffect`에 종류를 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
+2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`(extends `GameCharacter`)에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `BattleTools.effect(...)`로 `EffectView`를 내보낸다. 피해·투사체·이펙트는 `BattleTools`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다(캐릭터 메서드는 `BattleTools`를 받는다). 버프/디버프는 `StatusEffect`에 종류를 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. `server/battle/BattleTest`에 판정 테스트 추가.

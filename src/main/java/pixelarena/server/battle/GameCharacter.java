@@ -71,21 +71,21 @@ public abstract class GameCharacter {
     // ===== 캐릭터마다 다른 것 (자식이 구현) =====
 
     // 기본 공격. 쿨타임마다 자동으로 불린다. false면 이번에는 쓰지 않는다(쿨타임도 돌지 않고 다음 틱에 다시 시도).
-    protected abstract boolean basicAttack(Battle battle);
+    protected abstract boolean basicAttack(BattleTools battle);
 
     // 궁극기. 쓰면 Battle이 컷신과 2초 정지를 건다.
-    protected abstract void ultimateAttack(Battle battle);
+    protected abstract void ultimateAttack(BattleTools battle);
 
     // 매 틱, 진행 중인 기술(조준선·비도·참격 등)을 이어 간다.
-    protected void update(double dt, double dtMs, Battle battle) {
+    protected void update(double dt, double dtMs, BattleTools battle) {
     }
 
     // 버프/디버프가 시간이 다 되어 끝난 틱에 한 번. (예: 류헌 숨음 끝 → 일격)
-    protected void onStatusEnded(StatusEffect effect, Battle battle) {
+    protected void onStatusEnded(StatusEffect effect, BattleTools battle) {
     }
 
     // viewer 슬롯에게 보낼 이펙트 정보를 그릴 순서대로 넣는다. viewer < 0 이면 전부(테스트용).
-    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
     }
 
     // ===== 읽기 =====

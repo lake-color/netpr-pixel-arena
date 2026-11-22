@@ -13,7 +13,7 @@ import pixelarena.common.Net;
 // 전투 한 판(1:1). 전장 위의 것(캐릭터 둘, 투사체, 잠깐 이펙트)을 들고 매 틱 순서대로 움직이게 한다.
 // 궁극기 정지·컷신과 승패를 정하고, 받는 사람별 화면 정보를 만든다. 네트워크는 모른다.
 // 스레드 안전하지 않다. MatchRunner가 동기화해서 호출한다.
-public final class Battle {
+public final class Battle implements BattleTools {
 
     // 피격 정보(로그용).
     public record Hit(int attacker, int target, String skillId, int damage, int hpLeft) {
@@ -178,21 +178,24 @@ public final class Battle {
         return List.copyOf(hits);
     }
 
-    // ===== 캐릭터가 부르는 도구 =====
+    // ===== 캐릭터가 부르는 도구 (BattleTools) =====
 
+    @Override
     public GameCharacter character(int slot) {
         return characters[slot];
     }
 
+    @Override
     public GameCharacter opponent(GameCharacter c) {
         return characters[1 - c.slot()];
     }
 
+    @Override
     public Random random() {
         return random;
     }
 
-    // attacker 가 target 에게 피해. (x, y) = 피격 이벤트 위치. 이미 쓰러진 대상은 무시.
+    @Override
     public void damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x,
                        double y) {
         if (target.hp() <= 0) {
@@ -203,7 +206,7 @@ public final class Battle {
         events.add(new Net.Event(EventType.HIT, target.slot(), skillId, (float) x, (float) y));
     }
 
-    // 캐릭터 위치에서 정면(상대 진영 방향)으로 발사. count가 2 이상이면 부채꼴.
+    @Override
     public void fireProjectile(GameCharacter c, GameData.Skill skill) {
         double base = Math.atan2(Game.forwardY(c.slot()), 0);
         int count = Math.max(1, skill.count());
@@ -218,17 +221,10 @@ public final class Battle {
         }
     }
 
-    // 잠깐 보였다 사라지는 이펙트를 남긴다.
+    @Override
     public void addTimedEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size,
                                double ms) {
         timedEffects.add(new TimedEffect(kind, owner, x, y, x2, y2, size, ms));
-    }
-
-    // 이펙트 정보 하나. 진행도는 0~1로 자른다.
-    public static Game.EffectView effect(EffectKind kind, int owner, double x, double y, double x2, double y2,
-                                         double size, double progress) {
-        return new Game.EffectView(kind, owner, (float) x, (float) y, (float) x2, (float) y2, (float) size,
-                (float) Math.max(0, Math.min(1, progress)));
     }
 
     // 기술을 썼다: 사용 이벤트, 궁극기면 컷신과 2초 정지. (GameCharacter가 부른다)
@@ -267,7 +263,7 @@ public final class Battle {
             c.addEffects(fx, viewer, this);
         }
         for (TimedEffect f : timedEffects) {
-            fx.add(effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
+            fx.add(BattleTools.effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
         }
         List<Game.CutinView> cuts = new ArrayList<>();
         for (int[] c : cutins) {

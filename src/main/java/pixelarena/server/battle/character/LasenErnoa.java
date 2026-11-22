@@ -2,7 +2,7 @@ package pixelarena.server.battle.character;
 
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.Battle;
+import pixelarena.server.battle.BattleTools;
 import pixelarena.server.battle.GameCharacter;
 
 // 라센 에르노아. 전용 기술은 아직 없다.
@@ -14,13 +14,13 @@ public final class LasenErnoa extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(Battle battle) {
+    protected boolean basicAttack(BattleTools battle) {
         battle.fireProjectile(this, basicSkill());
         return true;
     }
 
     @Override
-    protected void ultimateAttack(Battle battle) {
+    protected void ultimateAttack(BattleTools battle) {
         battle.fireProjectile(this, ultimateSkill());
     }
 }

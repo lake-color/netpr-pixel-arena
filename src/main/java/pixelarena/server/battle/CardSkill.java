@@ -23,7 +23,7 @@ final class CardSkill {
         return cooldownMs <= 0;
     }
 
-    void fire(GameCharacter user, Battle battle) {
+    void fire(GameCharacter user, BattleTools battle) {
         battle.fireProjectile(user, skill);
         cooldownMs = skill.cooldownMs();
     }

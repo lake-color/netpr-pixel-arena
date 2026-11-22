@@ -58,6 +58,7 @@ src/main/java/pixelarena/
       MatchRunner.java    경기 한 판 돌리기: 60Hz로 Battle 진행, 입력 반영, 상태 전송
     battle/              전투 규칙 (네트워크를 모른다)
       Battle.java          전장: 캐릭터·투사체·이펙트를 매 틱 순서대로 움직임, 궁극기 정지, 피해, 승패, 화면 정보
+      BattleTools.java     캐릭터가 쓰는 전투 도구(인터페이스, Battle이 구현): 피해·투사체·이펙트·상대 찾기
       GameCharacter.java   캐릭터 공통 부모: 위치·체력·이동, 버프/디버프, 쿨타임, 카드 슬롯 3칸
       CardSkill.java       카드 스킬 한 장: 쿨타임 + 투사체
       Projectile.java      투사체: 스스로 날아가고 닿으면 피해
@@ -109,7 +110,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
-| 스킬 '앞쪽' | 상대 진영 방향 고정 | `Battle.fireProjectile` |
+| 스킬 '앞쪽' | 상대 진영 방향 고정 | `BattleTools.fireProjectile` (구현 `Battle`) |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |

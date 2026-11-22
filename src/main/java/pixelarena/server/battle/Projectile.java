@@ -23,7 +23,7 @@ final class Projectile {
     }
 
     // 한 틱 이동. 맞혔거나 사거리·전장 밖이면 false(사라짐).
-    boolean tick(double dt, Battle battle) {
+    boolean tick(double dt, BattleTools battle) {
         x += vx * dt;
         y += vy * dt;
         traveled += skill.speed() * dt;
