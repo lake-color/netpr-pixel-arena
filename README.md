@@ -49,9 +49,18 @@ src/main/java/pixelarena/
     GameData.java    캐릭터·스킬·카드 정의와 로더, 선택(Loadout) 검증
     Net.java         메시지 정의 + TCP 연결(Connection)
   server/
-    GameServer.java  진입점. 접속·닉네임·빠른 매칭·방 관리, 터미널 로그
-    Match.java       경기 하나: 60Hz 틱, 입력 반영, 상태 전송
-    GameWorld.java   게임 규칙: 이동·발사·충돌·피해·승패
+    GameServer.java      진입점. 서버에 하나씩 있는 객체를 만들어 연결하고 접속을 받는다
+    ServerLog.java       서버 터미널 로그
+    PlayerRegistry.java  닉네임 검사·등록, 접속자 목록
+    Matchmaker.java      빠른 매칭 + 방
+    session/
+      ClientSession.java  접속 하나: 받은 메시지를 로비나 경기로 넘긴다
+      MatchSession.java   경기 한 판: 60Hz 틱, 입력 반영, 상태 전송
+    battle/              전투 규칙 (네트워크를 모른다)
+      Battle.java        이동·쿨타임·투사체·피해·승패, 상태 묶기
+      Fighter.java       전장 위 캐릭터: 위치·체력·쿨타임, 공통 상태(강화·숨음·속박·둔화·행동 불가)
+      Hitbox.java        충돌 계산
+      character/         CharacterSkills 인터페이스 + 캐릭터별 기본 공격·궁극기 (XxxSkills.java)
   client/
     ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
     TitleScreen / MainScreen / SetupTab / BattleScreen / ResultScreen
@@ -64,7 +73,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 ### 핵심 설계
 
 - **서버 권한:** 클라이언트는 누르고 있는 행동의 비트 마스크(`Net.Input`)만 보낸다. 누가 보냈는지는 서버가 TCP 연결로 판단하므로 남의 입력을 흉내 낼 수 없다.
-- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`GameWorld.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
+- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`Battle.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
 - **메시지:** `Net`의 record를 Java 직렬화(ObjectStream)로 주고받는다. 받을 때는 허용한 클래스만 역직렬화한다.
 - **스레드:** 연결마다 수신·송신 스레드를 따로 둔다. 서버 틱은 스레드 하나가 모든 경기를 60Hz로 돌린다. 클라이언트 화면 갱신은 EDT에서만 한다.
 - **서버 로그:** `[시:분:초.밀리초] [종류] 내용` 형식. 터미널 인코딩을 자동으로 따른다. 입력은 키 상태가 바뀔 때만 찍는다.
@@ -96,13 +105,13 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 캐릭터·카드 수와 수치 | 캐릭터 6종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르·라센 에르노아), 6종 모두 데이터·그림 있음. 카드 5장, 모든 수치 임시 | `data/*.properties` |
 | 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
-| 이동 속도 | 데이터 값 × 5 | `GameWorld.move` |
-| 스킬 '앞쪽' | 상대 진영 방향 고정 | `GameWorld.fire` |
+| 이동 속도 | 데이터 값 × 5 | `Battle.move` |
+| 스킬 '앞쪽' | 상대 진영 방향 고정 | `Battle.fireProjectile` |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |
-| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `GameWorld.moveProjectiles` |
-| 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `GameWorld.checkFinish` |
+| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Battle.moveProjectiles` |
+| 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
 | 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
 
