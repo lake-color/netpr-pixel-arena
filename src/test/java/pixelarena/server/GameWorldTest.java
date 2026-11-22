@@ -47,14 +47,14 @@ class GameWorldTest {
     }
 
     @Test
-    void moveUpMeansTowardEnemyForBothPlayersAtFiveTimesSpeed() {
+    void moveUpMeansTowardEnemyForBothPlayersAtScaledSpeed() {
         GameWorld w = world();
         w.input(0, Action.MOVE_UP.bit());
         w.input(1, Action.MOVE_UP.bit());
         for (int i = 0; i < 6; i++) { // 0.1초
             w.tick(TICK_MS);
         }
-        double moved = data.character("oscar_crucia").moveSpeed() * 5 * 0.1;
+        double moved = data.character("oscar_crucia").moveSpeed() * Game.MOVE_SPEED_SCALE * 0.1;
         Game.Snapshot s = w.snapshot(6);
         assertEquals(Game.FIELD_HEIGHT - Game.SPAWN_MARGIN - moved, s.player(0).y(), 0.5);
         assertEquals(Game.SPAWN_MARGIN + moved, s.player(1).y(), 0.5);
@@ -189,7 +189,7 @@ class GameWorldTest {
         w.input(0, Action.MOVE_UP.bit());
         run(w, 100);
         double expected = data.character("nova").moveSpeed() * (1 + data.skill("nova_ult").param("moveSpeedPercent") / 100)
-                * 5 * 0.1;
+                * Game.MOVE_SPEED_SCALE * 0.1;
         assertEquals(y0 - expected, w.snapshot(0).player(0).y(), 1.0);
         run(w, data.skill("nova_ult").param("durationMs"));
         assertFalse(w.snapshot(0).player(0).empowered(), "시간이 지나면 강화가 끝난다");
@@ -364,7 +364,7 @@ class GameWorldTest {
         w.input(1, Action.MOVE_LEFT.bit());
         run(w, 100);
         double moved = Math.abs(w.snapshot(0).player(1).x() - x0);
-        double normal = data.character("oscar_crucia").moveSpeed() * 5 * 0.1;
+        double normal = data.character("oscar_crucia").moveSpeed() * Game.MOVE_SPEED_SCALE * 0.1;
         assertEquals(normal * (1 - u.param("slowPercent") / 100), moved, 1.5, "참격에 맞으면 둔화");
     }
 

@@ -314,7 +314,7 @@ final class GameWorld {
         }
         double len = Math.hypot(vx, vy);
         double slow = p.slowMs > 0 ? p.slowRatio : 0;
-        double step = p.character.moveSpeed() * (1 + p.buff("moveSpeedPercent")) * (1 - slow) * dt * 5;
+        double step = p.character.moveSpeed() * (1 + p.buff("moveSpeedPercent")) * (1 - slow) * dt * Game.MOVE_SPEED_SCALE;
         int sign = Game.viewSign(p.slot);
         p.x = clamp(p.x + vx / len * sign * step, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
         p.y = clamp(p.y + vy / len * sign * step, Game.BODY_HALF_H, Game.FIELD_HEIGHT - Game.BODY_HALF_H);

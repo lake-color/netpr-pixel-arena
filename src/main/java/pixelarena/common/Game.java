@@ -23,6 +23,9 @@ public final class Game {
     public static final int BODY_HALF_W = 12;
     public static final int BODY_HALF_H = 19;
 
+    // 이동 속도 배율: 실제 이동 = 캐릭터 moveSpeed × 이 값 (px/초). 5배 → 3배 → 1.5배로 낮춤.
+    public static final double MOVE_SPEED_SCALE = 1.5;
+
     // 제한 시간 3분. 그때까지 안 끝나면 체력 많은 쪽 승리, 같으면 무승부.
     public static final int MATCH_TIME_MS = 180_000;
 
