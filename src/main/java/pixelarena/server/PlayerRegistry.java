@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import pixelarena.common.Net;
-import pixelarena.server.session.ClientSession;
+import pixelarena.server.net.ClientSession;
 
 // 닉네임을 정한 접속자 목록. 닉네임 검사·등록과 방 목록을 보낼 대상을 맡는다.
 // 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다.

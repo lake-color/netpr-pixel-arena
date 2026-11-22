@@ -11,12 +11,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net.Connection;
-import pixelarena.server.session.ClientSession;
+import pixelarena.server.net.ClientSession;
 
 // 게임 서버 진입점. 터미널 하나에서 실행한다.
 // 서버에 하나씩 있는 객체(접속자 목록·매칭·틱 스레드)를 만들어 연결하고, 접속을 받아 ClientSession에 넘긴다.
 //   PlayerRegistry  닉네임·접속자      Matchmaker  빠른 매칭·방
-//   session/        접속 하나(ClientSession), 경기 한 판(MatchSession)
+//   net/            클라이언트와 메시지를 주고받는 쪽: 접속 하나(ClientSession), 경기 한 판 돌리기(MatchRunner)
 //   battle/         전투 규칙(네트워크를 모른다)
 public final class GameServer implements AutoCloseable {
 
@@ -34,7 +34,7 @@ public final class GameServer implements AutoCloseable {
         t.setDaemon(true);
         return t;
     });
-    // 로비 잠금: PlayerRegistry·Matchmaker 상태를 함께 보호한다. (잠금 순서: 로비 → MatchSession)
+    // 로비 잠금: PlayerRegistry·Matchmaker 상태를 함께 보호한다. (잠금 순서: 로비 → MatchRunner)
     private final Object lobbyLock = new Object();
     private final PlayerRegistry players = new PlayerRegistry();
     private final Matchmaker matchmaker = new Matchmaker(GameData.load(), ticker, players);

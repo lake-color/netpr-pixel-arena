@@ -1,4 +1,4 @@
-package pixelarena.server.session;
+package pixelarena.server.net;
 
 import static pixelarena.server.ServerLog.log;
 
@@ -9,8 +9,8 @@ import pixelarena.common.Net.Msg;
 import pixelarena.server.Matchmaker;
 import pixelarena.server.PlayerRegistry;
 
-// 접속한 클라이언트 하나. 받은 메시지를 로비(PlayerRegistry·Matchmaker)나 진행 중인 경기(MatchSession)로 넘긴다.
-// 로비 메시지는 모든 접속이 함께 쓰는 로비 잠금 안에서 처리한다. (잠금 순서: 로비 → MatchSession)
+// 접속한 클라이언트 하나. 받은 메시지를 로비(PlayerRegistry·Matchmaker)나 진행 중인 경기(MatchRunner)로 넘긴다.
+// 로비 메시지는 모든 접속이 함께 쓰는 로비 잠금 안에서 처리한다. (잠금 순서: 로비 → MatchRunner)
 public final class ClientSession implements Connection.Listener {
     private final Connection conn;
     private final Object lobbyLock;
@@ -18,7 +18,7 @@ public final class ClientSession implements Connection.Listener {
     private final Matchmaker matchmaker;
     private volatile String nickname;      // Hello 전에는 null
     private volatile Loadout loadout;      // 마지막으로 검증을 통과한 설정
-    volatile MatchSession match;           // 경기 중이면 not null. MatchSession이 끝날 때 직접 비운다.
+    volatile MatchRunner match;           // 경기 중이면 not null. MatchRunner가 끝날 때 직접 비운다.
     volatile int slot;
 
     public ClientSession(Connection conn, Object lobbyLock, PlayerRegistry players, Matchmaker matchmaker) {
@@ -44,7 +44,7 @@ public final class ClientSession implements Connection.Listener {
         this.loadout = loadout;
     }
 
-    public MatchSession match() {
+    public MatchRunner match() {
         return match;
     }
 
@@ -64,14 +64,14 @@ public final class ClientSession implements Connection.Listener {
     public void onMessage(Connection c, Msg msg) {
         // 경기 중 메시지는 로비 잠금 없이 해당 경기로 바로 보낸다.
         if (msg instanceof Net.Input in) {
-            MatchSession m = match;
+            MatchRunner m = match;
             if (m != null) {
                 m.input(slot, in.mask());
             }
             return;
         }
         if (msg instanceof Net.Surrender) {
-            MatchSession m = match;
+            MatchRunner m = match;
             if (m != null) {
                 m.surrender(slot);
             }
@@ -108,7 +108,7 @@ public final class ClientSession implements Connection.Listener {
             matchmaker.leave(this);
             log("[퇴장] %s · 접속 %d명", name(), players.count());
         }
-        MatchSession m = match;
+        MatchRunner m = match;
         if (m != null) {
             m.leave(slot);
         }

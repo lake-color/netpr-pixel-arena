@@ -1,4 +1,4 @@
-package pixelarena.server.session;
+package pixelarena.server.net;
 
 import static pixelarena.server.ServerLog.log;
 
@@ -11,8 +11,9 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 import pixelarena.server.battle.Battle;
 
-// 진행 중인 1:1 경기 한 판. 입력을 받아 Battle로 판정하고, 매 틱 상태를 두 클라이언트에 보낸다.
-public final class MatchSession {
+// 경기 한 판을 돌린다: 1/60초마다 Battle을 한 틱 진행시키고, 그 결과(상태·이벤트·결과)를 두 클라이언트에 보낸다.
+// 입력·기권·접속 끊김을 받아 Battle에 넘기거나 경기를 끝낸다.
+public final class MatchRunner {
     private final int id;
     private final GameData data;
     private final ScheduledExecutorService ticker;
@@ -24,7 +25,7 @@ public final class MatchSession {
     private long tick;
     private boolean over;
 
-    private MatchSession(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0,
+    private MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0,
                          ClientSession slot1) {
         this.id = id;
         this.data = data;
@@ -34,9 +35,9 @@ public final class MatchSession {
     }
 
     // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
-    public static MatchSession begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
+    public static MatchRunner begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
                                      ClientSession b) {
-        MatchSession match = new MatchSession(id, data, ticker, a, b);
+        MatchRunner match = new MatchRunner(id, data, ticker, a, b);
         a.slot = 0;
         b.slot = 1;
         a.match = match;

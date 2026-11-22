@@ -11,11 +11,11 @@ import java.util.concurrent.ScheduledExecutorService;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
-import pixelarena.server.session.ClientSession;
-import pixelarena.server.session.MatchSession;
+import pixelarena.server.net.ClientSession;
+import pixelarena.server.net.MatchRunner;
 
-// 경기 상대 잡기: 빠른 매칭 대기열과 방. 두 명이 모이면 MatchSession을 시작한다.
-// 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다. (잠금 순서: 로비 → MatchSession)
+// 경기 상대 잡기: 빠른 매칭 대기열과 방. 두 명이 모이면 MatchRunner을 시작한다.
+// 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다. (잠금 순서: 로비 → MatchRunner)
 public final class Matchmaker {
 
     private static final class Room {
@@ -218,7 +218,7 @@ public final class Matchmaker {
             c.send(new Net.QueueState(false));
             c.send(new Net.RoomState(-1, "", List.of()));
         }
-        MatchSession.begin(nextMatchId++, data, ticker, a, b);
+        MatchRunner.begin(nextMatchId++, data, ticker, a, b);
     }
 
     // ===== 방 목록 / 방 상태 전송 =====
