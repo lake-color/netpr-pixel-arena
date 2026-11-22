@@ -60,6 +60,7 @@ public final class Nova extends GameCharacter {
         apply(StatusEffect.BASIC_COOLDOWN_DOWN, ms, ult.param("basicCooldownPercent") / 100.0);
         apply(StatusEffect.BASIC_RADIUS_UP, ms, ult.param("basicRadiusPercent") / 100.0);
         apply(StatusEffect.BASIC_DAMAGE_UP, ms, ult.param("basicDamagePercent") / 100.0);
+        apply(StatusEffect.EMPOWERED, ms, 0); // 화면 오라·강화 폭발 그림
     }
 
     private double radius() {

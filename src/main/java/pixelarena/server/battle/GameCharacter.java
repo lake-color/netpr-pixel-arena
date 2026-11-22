@@ -152,10 +152,9 @@ public abstract class GameCharacter {
         return has(StatusEffect.HIDDEN);
     }
 
-    // 기본 공격 강화 중인가(화면 표시용).
+    // 궁극기 강화 오라를 띄울 상태인가(화면 표시용, PlayerView.empowered). 수치 버프와는 따로 EMPOWERED로 정한다.
     public boolean empowered() {
-        return has(StatusEffect.MOVE_SPEED_UP) || has(StatusEffect.BASIC_COOLDOWN_DOWN)
-                || has(StatusEffect.BASIC_DAMAGE_UP) || has(StatusEffect.BASIC_RADIUS_UP);
+        return has(StatusEffect.EMPOWERED);
     }
 
     // ===== 매 틱 (Battle이 부른다) =====

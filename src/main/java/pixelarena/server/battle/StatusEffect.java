@@ -39,6 +39,9 @@ public enum StatusEffect {
     BASIC_DAMAGE_UP(Kind.BUFF),
     // 기본 공격 범위 증가, 값 = 늘어나는 비율. (예: 노바 궁극기)
     BASIC_RADIUS_UP(Kind.BUFF),
+    // 궁극기 강화 상태 표시(화면 오라, PlayerView.empowered). 수치 효과는 없다.
+    // 이속·쿨타임 같은 수치 버프만 받은 캐릭터에는 오라가 뜨지 않도록 따로 둔다. (예: 노바 궁극기)
+    EMPOWERED(Kind.BUFF),
 
     // ===== 기술 중 상태 (시간 없이 기술이 켜고 끈다) =====
 

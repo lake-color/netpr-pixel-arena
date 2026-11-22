@@ -297,9 +297,9 @@
 | `server/battle/GameCharacter.java` | 캐릭터 공통 부모(abstract). 위치·체력·이동(`move`), 누르는 키, 버프/디버프(`apply`/`has`/`value`), 기본 공격·궁극기 쿨타임, 카드 슬롯 3칸. 매 틱 이동 → 기본 공격 → 카드 → 궁극기(`act`). 자식이 구현: `basicAttack`, `ultimateAttack`, `update`, `onStatusEnded`, `addEffects`. 디버프 표시(지금은 속박 `ROOT`)는 공통 `addStatusEffects`가 만들고, `Battle.snapshot`이 건 쪽(상대)의 이펙트 바로 뒤에 넣는다. 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`) |
 | `server/battle/CardSkill.java` | 카드 스킬 한 장: 쿨타임, 투사체 발사 |
 | `server/battle/Projectile.java` | 투사체 하나: 스스로 이동(`tick`), 닿으면 피해, 사거리·전장 밖이면 사라짐 |
-| `server/battle/StatusEffect.java` | 버프/디버프 종류(enum): `ROOT`, `SLOW`, `HIDDEN`, `MOVE_SPEED_UP`, `BASIC_COOLDOWN_DOWN`, `BASIC_DAMAGE_UP`, `BASIC_RADIUS_UP`, `CHANNELING`. 다시 걸 때 규칙(`stack`) |
+| `server/battle/StatusEffect.java` | 버프/디버프 종류(enum): `ROOT`, `SLOW`, `HIDDEN`, `MOVE_SPEED_UP`, `BASIC_COOLDOWN_DOWN`, `BASIC_DAMAGE_UP`, `BASIC_RADIUS_UP`, `EMPOWERED`(궁극기 강화 오라 표시 전용, 수치 효과 없음), `CHANNELING`. 다시 걸 때 규칙(`stack`) |
 | `server/battle/Hitbox.java` | 충돌 계산(원, 무한 직선 띠, 세로 기둥, 가로 띠) |
-| `server/battle/character/Nova.java` | 노바: 조준선(`Aim`) → 레이저, 궁극기 강화(이속·기본 공격 쿨타임·범위·피해 버프) |
+| `server/battle/character/Nova.java` | 노바: 조준선(`Aim`) → 레이저, 궁극기 강화(이속·기본 공격 쿨타임·범위·피해 버프 + 오라 표시 `EMPOWERED`) |
 | `server/battle/character/Ryuheon.java` | 류헌: 비도(`Dagger`: FLY → STUCK → LINE → RETURN), 궁극기 숨음(`HIDDEN`) → 끝나면 9칸(`onStatusEnded`) |
 | `server/battle/character/Persephone.java` | 페르세포네: 빔(속박 `ROOT`), 궁극기 왕좌(`CHANNELING`)·밤·참격(둔화 `SLOW`)·마지막 참격(`Night`, `Slash`, `finalAt`) |
 | `server/battle/character/OscarCrucia.java` 외 2개 | 오스카 크루시아·나자르·라센 에르노아 임시 구현(기본 공격·궁극기 모두 투사체) |
