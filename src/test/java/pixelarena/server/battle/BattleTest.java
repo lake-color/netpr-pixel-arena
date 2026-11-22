@@ -1,4 +1,4 @@
-package pixelarena.server;
+package pixelarena.server.battle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,8 +15,9 @@ import pixelarena.common.Game.EventType;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
+import pixelarena.server.battle.character.PersephoneSkills;
 
-class GameWorldTest {
+class BattleTest {
     private static final double TICK_MS = 1000.0 / Game.TICK_RATE;
     private static final List<String> CARDS = List.of("fireball", "lance", "spark");
     private final GameData data = GameData.load();
@@ -25,17 +26,17 @@ class GameWorldTest {
     private final Loadout nova = new Loadout("nova", CARDS);
     private final Loadout ryuheon = new Loadout("ryuheon", CARDS);
 
-    private GameWorld world() {
-        return new GameWorld(data, plain, plain);
+    private Battle world() {
+        return new Battle(data, plain, plain);
     }
 
-    private static void run(GameWorld w, double ms) {
+    private static void run(Battle w, double ms) {
         for (int i = 0; i < Math.round(ms / TICK_MS); i++) {
             w.tick(TICK_MS);
         }
     }
 
-    private static List<Game.EffectView> effects(GameWorld w, EffectKind kind) {
+    private static List<Game.EffectView> effects(Battle w, EffectKind kind) {
         return w.snapshot(0).effects().stream().filter(e -> e.kind() == kind).toList();
     }
 
@@ -48,7 +49,7 @@ class GameWorldTest {
 
     @Test
     void moveUpMeansTowardEnemyForBothPlayersAtScaledSpeed() {
-        GameWorld w = world();
+        Battle w = world();
         w.input(0, Action.MOVE_UP.bit());
         w.input(1, Action.MOVE_UP.bit());
         for (int i = 0; i < 6; i++) { // 0.1초
@@ -62,7 +63,7 @@ class GameWorldTest {
 
     @Test
     void moveRightIsMirroredForTopPlayer() {
-        GameWorld w = world();
+        Battle w = world();
         w.input(0, Action.MOVE_RIGHT.bit());
         w.input(1, Action.MOVE_RIGHT.bit());
         w.tick(TICK_MS);
@@ -73,7 +74,7 @@ class GameWorldTest {
 
     @Test
     void playerStaysInsideField() {
-        GameWorld w = world();
+        Battle w = world();
         w.input(0, Action.MOVE_DOWN.bit() | Action.MOVE_LEFT.bit());
         for (int i = 0; i < 120; i++) {
             w.tick(TICK_MS);
@@ -85,7 +86,7 @@ class GameWorldTest {
 
     @Test
     void basicAttackFiresAutomaticallyWithoutInput() {
-        GameWorld w = world();
+        Battle w = world();
         List<Net.Event> events = w.tick(TICK_MS);
         long basics = events.stream()
                 .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("oscar_crucia_basic")).count();
@@ -96,7 +97,7 @@ class GameWorldTest {
 
     @Test
     void skillFiresOnlyWhenKeyPressedAndRespectsCooldown() {
-        GameWorld w = world();
+        Battle w = world();
         w.tick(TICK_MS);
         w.input(0, Action.SKILL_1.bit());
         List<Net.Event> events = w.tick(TICK_MS);
@@ -109,7 +110,7 @@ class GameWorldTest {
 
     @Test
     void shortTapBetweenTicksIsNotLost() {
-        GameWorld w = world();
+        Battle w = world();
         w.tick(TICK_MS);
         w.input(0, Action.SKILL_2.bit());
         w.input(0, 0);
@@ -118,7 +119,7 @@ class GameWorldTest {
 
     @Test
     void projectilesHitAndFightEndsWithWinner() {
-        GameWorld w = world();
+        Battle w = world();
         int all = Action.SKILL_1.bit() | Action.SKILL_2.bit() | Action.SKILL_3.bit() | Action.ULTIMATE.bit();
         w.input(0, all); // 제자리에서 사격 (랜스·파이어볼은 시작 거리에서 닿는다)
         boolean hit = false;
@@ -134,7 +135,7 @@ class GameWorldTest {
 
     @Test
     void timeLimitWithEqualHpIsDraw() {
-        GameWorld w = world();
+        Battle w = world();
         // 둘 다 자기 화면 왼쪽으로 비켜서면 서로 다른 줄에 서서 아무도 안 맞는다.
         w.input(0, Action.MOVE_LEFT.bit());
         w.input(1, Action.MOVE_LEFT.bit());
@@ -153,7 +154,7 @@ class GameWorldTest {
 
     @Test
     void novaAimIsFixedWhereTargetWasAndCanBeDodged() {
-        GameWorld w = new GameWorld(data, nova, plain);
+        Battle w = new Battle(data, nova, plain);
         w.tick(TICK_MS);
         List<Game.EffectView> aims = effects(w, EffectKind.NOVA_AIM);
         assertEquals(1, aims.size(), "조준선은 상대 위치에 생긴다");
@@ -168,7 +169,7 @@ class GameWorldTest {
 
     @Test
     void novaAimHitsStandingTargetAfterDelay() {
-        GameWorld w = new GameWorld(data, nova, plain);
+        Battle w = new Battle(data, nova, plain);
         boolean hit = false;
         for (int i = 0; i < 60 && !hit; i++) {
             w.tick(TICK_MS);
@@ -179,7 +180,7 @@ class GameWorldTest {
 
     @Test
     void novaUltimateEmpowersMoveSpeed() {
-        GameWorld w = new GameWorld(data, nova, plain);
+        Battle w = new Battle(data, nova, plain);
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(0, 0);
@@ -199,7 +200,7 @@ class GameWorldTest {
 
     @Test
     void ryuheonHiddenIsNotSentToOpponentAndNovaDoesNotAim() {
-        GameWorld w = new GameWorld(data, nova, ryuheon);
+        Battle w = new Battle(data, nova, ryuheon);
         w.input(1, Action.ULTIMATE.bit());
         w.tick(TICK_MS); // 노바는 첫 틱에 이미 조준(류헌이 숨기 전)
         w.input(1, 0);
@@ -227,7 +228,7 @@ class GameWorldTest {
 
     @Test
     void ryuheonUltimateStrikesNineCellCentersOfEnemyHalf() {
-        GameWorld w = new GameWorld(data, ryuheon, plain);
+        Battle w = new Battle(data, ryuheon, plain);
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(0, 0);
@@ -252,7 +253,7 @@ class GameWorldTest {
 
     @Test
     void ryuheonDaggerFliesToWallSticksThenReturnsAlongLine() {
-        GameWorld w = new GameWorld(data, ryuheon, plain);
+        Battle w = new Battle(data, ryuheon, plain);
         GameData.Skill s = data.skill("ryuheon_basic");
         int flyHits = 0;
         int returnHits = 0;
@@ -260,7 +261,7 @@ class GameWorldTest {
         double until = s.cooldownMs() + 400; // 첫 비도: 날아감 → 박힘 → 피격선 → 회수
         for (int i = 0; i < Math.round(until / TICK_MS); i++) {
             w.tick(TICK_MS);
-            for (GameWorld.Hit h : w.lastHits()) {
+            for (Battle.Hit h : w.lastHits()) {
                 if (h.skillId().equals("ryuheon_basic")) {
                     if (h.damage() == s.damage()) {
                         flyHits++;
@@ -284,7 +285,7 @@ class GameWorldTest {
 
     @Test
     void persephoneBeamHitRootsTargetImmediately() {
-        GameWorld w = new GameWorld(data, persephone, plain);
+        Battle w = new Battle(data, persephone, plain);
         GameData.Skill s = data.skill("persephone_basic");
         w.tick(TICK_MS);
         assertTrue(effects(w, EffectKind.PERSEPHONE_BEAM).isEmpty(), "빔은 발사 프레임(castMs)에 나간다");
@@ -309,7 +310,7 @@ class GameWorldTest {
 
     @Test
     void persephoneUltimateSlashesThroughTargetThenFinalSlash() {
-        GameWorld w = new GameWorld(data, persephone, plain, new java.util.Random(1));
+        Battle w = new Battle(data, persephone, plain, new java.util.Random(1));
         GameData.Skill u = data.skill("persephone_ult");
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
@@ -323,7 +324,7 @@ class GameWorldTest {
         int finalHits = 0;
         java.util.Set<Float> warnLines = new java.util.HashSet<>();
         boolean slowed = false;
-        double finalAt = GameWorld.finalAt(u);
+        double finalAt = PersephoneSkills.finalAt(u);
         for (int i = 0; i < Math.round((finalAt + 50) / TICK_MS) + 2; i++) {
             w.tick(TICK_MS);
             for (Game.EffectView e : effects(w, EffectKind.PERSEPHONE_SLASH_WARN)) {
@@ -332,7 +333,7 @@ class GameWorldTest {
                 assertTrue(e.y() <= Game.FIELD_HEIGHT / 2.0 && e.y2() <= Game.FIELD_HEIGHT / 2.0, "상대 진영 안에만");
                 assertTrue(Math.abs(e.y2() - e.y()) > 1, "대각선");
             }
-            for (GameWorld.Hit h : w.lastHits()) {
+            for (Battle.Hit h : w.lastHits()) {
                 if (h.skillId().equals("persephone_ult")) {
                     if (h.damage() == (int) u.param("slashDamage")) {
                         slashHits++;
@@ -355,7 +356,7 @@ class GameWorldTest {
 
     @Test
     void persephoneSlowOnlyFromUltimateSlashes() {
-        GameWorld w = new GameWorld(data, persephone, plain, new java.util.Random(2));
+        Battle w = new Battle(data, persephone, plain, new java.util.Random(2));
         GameData.Skill u = data.skill("persephone_ult");
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
@@ -373,7 +374,7 @@ class GameWorldTest {
 
     @Test
     void persephoneSlashesHiddenTargetAtRandomPlaceAndNoLeak() {
-        GameWorld w = new GameWorld(data, persephone, ryuheon, new java.util.Random(3));
+        Battle w = new Battle(data, persephone, ryuheon, new java.util.Random(3));
         w.input(1, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(1, 0);
@@ -392,7 +393,7 @@ class GameWorldTest {
 
     @Test
     void ultimateFreezesWorldAndOpponentUltimateRefillsFreeze() {
-        GameWorld w = world();
+        Battle w = world();
         w.tick(TICK_MS);
         Game.Snapshot before = w.snapshot(1);
         w.input(0, Action.ULTIMATE.bit() | Action.MOVE_LEFT.bit());

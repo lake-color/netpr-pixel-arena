@@ -9,15 +9,15 @@ import java.util.concurrent.TimeUnit;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
-import pixelarena.server.GameWorld;
+import pixelarena.server.battle.Battle;
 
-// 진행 중인 1:1 경기 한 판. 입력을 받아 GameWorld로 판정하고, 매 틱 상태를 두 클라이언트에 보낸다.
+// 진행 중인 1:1 경기 한 판. 입력을 받아 Battle로 판정하고, 매 틱 상태를 두 클라이언트에 보낸다.
 public final class MatchSession {
     private final int id;
     private final GameData data;
     private final ScheduledExecutorService ticker;
     private final ClientSession[] players;
-    private final GameWorld world;
+    private final Battle world;
     private final int[] lastMask = new int[2];
     private final int[] damageDealt = new int[2];
     private ScheduledFuture<?> task;
@@ -30,7 +30,7 @@ public final class MatchSession {
         this.data = data;
         this.ticker = ticker;
         this.players = new ClientSession[]{slot0, slot1};
-        this.world = new GameWorld(data, slot0.loadout(), slot1.loadout());
+        this.world = new Battle(data, slot0.loadout(), slot1.loadout());
     }
 
     // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
@@ -101,7 +101,7 @@ public final class MatchSession {
         }
         tick++;
         List<Net.Event> events = world.tick(1000.0 / Game.TICK_RATE);
-        for (GameWorld.Hit h : world.lastHits()) {
+        for (Battle.Hit h : world.lastHits()) {
             damageDealt[h.attacker()] += h.damage();
             log("[피격] 매치#%d %s → %s %s %d 피해 (남은 체력 %d)", id, players[h.attacker()].nickname(),
                     players[h.target()].nickname(), data.skill(h.skillId()).name(), h.damage(), h.hpLeft());
