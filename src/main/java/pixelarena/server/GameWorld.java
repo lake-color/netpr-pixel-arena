@@ -15,10 +15,10 @@ import pixelarena.common.Net;
 
 // 서버 권위 게임 규칙. 이동·발사·충돌·피해·승패를 여기서만 판정한다.
 // 스레드 안전하지 않다. Match가 동기화해서 호출한다.
-final class GameWorld {
+public final class GameWorld {
 
     // 피격 정보(로그용).
-    record Hit(int attacker, int target, String skillId, int damage, int hpLeft) {
+    public record Hit(int attacker, int target, String skillId, int damage, int hpLeft) {
     }
 
     private static final class Player {
@@ -233,7 +233,7 @@ final class GameWorld {
     private double elapsedMs;
 
     // loadouts[slot]. 서버가 미리 검증한 값만 넘긴다.
-    GameWorld(GameData data, Loadout slot0, Loadout slot1) {
+    public GameWorld(GameData data, Loadout slot0, Loadout slot1) {
         this(data, slot0, slot1, new Random());
     }
 
@@ -243,14 +243,14 @@ final class GameWorld {
         this.random = random;
     }
 
-    void input(int slot, int mask) {
+    public void input(int slot, int mask) {
         Player p = players[slot];
         p.pressedLatch |= mask & ~p.heldMask;
         p.heldMask = mask;
     }
 
     // 한 틱 진행. 이번 틱에 일어난 사건을 돌려준다.
-    List<Net.Event> tick(double dtMs) {
+    public List<Net.Event> tick(double dtMs) {
         List<Net.Event> events = new ArrayList<>();
         hits.clear();
         if (finished) {
@@ -715,19 +715,19 @@ final class GameWorld {
         }
     }
 
-    boolean finished() {
+    public boolean finished() {
         return finished;
     }
 
-    String finishReason() {
+    public String finishReason() {
         return finishReason;
     }
 
-    int winner() {
+    public int winner() {
         return winner;
     }
 
-    List<Hit> lastHits() {
+    public List<Hit> lastHits() {
         return List.copyOf(hits);
     }
 
@@ -737,7 +737,7 @@ final class GameWorld {
     }
 
     // viewer 슬롯에게 보낼 상태. 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다.
-    Game.Snapshot snapshot(long tick, int viewer) {
+    public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (Player p : players) {
             if (viewer >= 0 && p.slot != viewer && p.hidden()) {
