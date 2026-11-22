@@ -218,7 +218,7 @@
 | S → C | `Result` | 승자, 이유, 피해량 |
 
 - 입력을 누가 보냈는지는 서버가 **연결로** 판단한다. 메시지에 플레이어 번호를 싣지 않는다.
-- `State`는 **받는 사람마다 따로** 만든다(`GameWorld.snapshot(tick, viewer)`). 숨은 상대(류헌 궁극기)는 캐릭터 목록에서 빠지고, 그 상대의 `ABILITY_USED` 이벤트도 보내지 않는다(`Match.tick`).
+- `State`는 **받는 사람마다 따로** 만든다(`Battle.snapshot(tick, viewer)`). 숨은 상대(류헌 궁극기)는 캐릭터 목록에서 빠지고, 그 상대의 `ABILITY_USED` 이벤트도 보내지 않는다(`MatchSession.tick`).
 - 노바 조준선, 류헌 비도(날아감·박힘·피격선·회수), 타격·궁극기 이펙트는 투사체가 아니라 `EffectView`(종류 `Game.EffectKind`, 위치 2개, 크기, 진행도 0~1)로 보낸다. 클라이언트는 그리기만 한다.
 
 ## 8. 에셋
@@ -277,7 +277,7 @@
 - 서버 1개 + Swing 클라이언트 여러 개, 닉네임·빠른 매칭·방·대전·결과 화면(2 ~ 4장).
 - 캐릭터 6종 데이터·시트 그림·동작(대기·좌우 걷기·공격·피격·쓰러짐). 노바·류헌은 기술 동작까지 명세대로(5.1). 나머지 4종은 기술 이름만, 동작은 임시(직선 단발 / 큰 구체).
 - 궁극기 2초 시간 정지 + 컷신(5.2). 컷신 그림은 아직 없음 → 캐릭터 색 띠 + 이름이 임시로 나온다.
-- 테스트(JUnit): `gradlew test`. 서버 판정(`GameWorldTest`), 서버·네트워크(`GameServerTest`), 클라이언트 화면(`ClientTest`).
+- 테스트(JUnit): `gradlew test`. 서버 판정(`BattleTest`), 서버·네트워크(`GameServerTest`), 클라이언트 화면(`ClientTest`).
 
 ### 11.2 파일별 역할
 
@@ -286,9 +286,20 @@
 | `common/Game.java` | 공용 상수(전장 크기, 틱, 제한 시간, `ULT_FREEZE_MS` 2초), 입력 비트, 상태 자료형(`PlayerView`, `ProjectileView`, `EffectView`/`EffectKind`, `CutinView`, `Snapshot`), 류헌 궁극기 오래 남는 칸 규칙(`ryuheonStrikeLingers`) |
 | `common/GameData.java` | `data/*.properties` 읽기. 기술의 표준 칸(speed, damage, cooldownMs, radius, range, count, spreadDegrees) 밖의 키는 모두 `params`로 들어가 `skill.param("키")`로 읽는다 |
 | `common/Net.java` | 메시지 레코드와 TCP 연결(Java 직렬화, 허용 클래스 필터) |
-| `server/GameWorld.java` | 판정 전부. 이동, 기술 사용(`use`: 노바·류헌은 기술 ID로 분기, 나머지는 투사체), 노바 조준선(`Aim`), 류헌 비도(`Dagger`: FLY → STUCK → LINE → RETURN), 궁극기 정지(`freezeMs`, 컷신 목록), 류헌 궁극기 9칸(`strike`), 받는 사람별 상태(`snapshot(tick, viewer)`) |
-| `server/Match.java` | 경기 하나의 60Hz 틱, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 결과 |
-| `server/GameServer.java` | 접속·닉네임·매칭·방·로그 |
+| `server/GameServer.java` | 진입점. 서버에 하나씩 있는 객체(`PlayerRegistry`, `Matchmaker`, 틱 스레드, 로비 잠금)를 만들어 연결하고 접속을 받아 `ClientSession`에 넘긴다 |
+| `server/ServerLog.java` | 서버 터미널 로그(시각, 터미널 인코딩) |
+| `server/PlayerRegistry.java` | 닉네임 검사·등록, 접속자 목록 |
+| `server/Matchmaker.java` | 빠른 매칭 대기열 + 방(`Room`, 준비 상태). 두 명이 모이면 `MatchSession` 시작. `PlayerRegistry`와 함께 로비 잠금 하나로 보호(잠금 순서: 로비 → `MatchSession`) |
+| `server/session/ClientSession.java` | 접속 하나. 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다 |
+| `server/session/MatchSession.java` | 경기 한 판의 60Hz 틱, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 결과 |
+| `server/battle/Battle.java` | 전투 공통 규칙(네트워크를 모른다). 이동, 쿨타임, 기술 사용(`use`: 기본 공격·궁극기는 캐릭터 구현, 카드 스킬은 투사체), 투사체, 피해, 승패, 궁극기 정지(`freezeMs`, 컷신 목록), 받는 사람별 상태(`snapshot(tick, viewer)`) |
+| `server/battle/Fighter.java` | 전장 위 캐릭터: 위치·체력·쿨타임·입력, 공통 상태(강화·숨음·속박·둔화·행동 불가) |
+| `server/battle/Hitbox.java` | 충돌 계산(원, 무한 직선 띠, 세로 기둥, 가로 띠) |
+| `server/battle/character/CharacterSkills.java` | 캐릭터 기본 공격·궁극기 인터페이스(`use`, `update`, `onHiddenEnd`, `addEffects`), 구현 고르기(`create`), 판정 순서(`UPDATE_ORDER`)·이펙트 순서(`EFFECT_ORDER`). 한 판에 캐릭터 종류마다 인스턴스 하나 |
+| `server/battle/character/NovaSkills.java` | 노바 조준선(`Aim`), 궁극기 강화 |
+| `server/battle/character/RyuheonSkills.java` | 류헌 비도(`Dagger`: FLY → STUCK → LINE → RETURN), 궁극기 숨음 → 9칸(`onHiddenEnd`) |
+| `server/battle/character/PersephoneSkills.java` | 페르세포네 빔(`Cast`), 궁극기 밤·참격·마지막 참격(`Night`, `Slash`, `finalAt`) |
+| `server/battle/character/OscarCruciaSkills.java` 외 2개 | 오스카 크루시아·나자르·라센 에르노아 임시 구현(기본 공격·궁극기 모두 투사체) |
 | `client/BattleScreen.java` | 대전 화면 그리기: 시점 변환, 캐릭터 동작 선택(`pose`), 기술 이펙트(`drawEffects`, `drawDagger`, `drawStrike`, `drawBeam`), 노바 격발 동작 맞추기(`syncNovaShot`), 컷신(`drawCutins`, `drawCutin`, `cutinArt`), HUD. 동작 시계(`animClock`)는 정지 중 멈춘다 |
 | `client/Sprites.java` | 캐릭터 그림 한 벌(`characters/<id>/`): 동작 줄(`motion/`)과 `motion.json`의 `durations_ms`·`fire_frame`, 이펙트(`fx(이름, 프레임)`) |
 | `client/ClientMain.java` | 화면 전환, 서버 연결, 이미지·시트 캐시 |
@@ -296,14 +307,15 @@
 | `resources/data/characters.properties` | 캐릭터 6종: 이름, 그림 폴더(`art`), 체력, 이동 속도, 기본 공격·궁극기 ID |
 | `tools/export_character_art.py` | 원본 시트(`assets/raw/<id>/`) → `assets/characters/<id>/motion`·`fx` 내보내기. 이펙트 이름 ↔ 시트 칸 표(`FX`) |
 
-- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `GameWorld`의 `LASER_MS`·`BLAST_MS`·`HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
+- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `NovaSkills`의 `LASER_MS`·`BLAST_MS`, `RyuheonSkills`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
 
 ### 11.3 새 기술을 넣는 방법
 
 1. `skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
-2. 판정: `GameWorld.use`에 기술 ID 분기 추가. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `GameWorld.snapshot`에서 `EffectView`로 내보낸다.
+2. 판정: 그 캐릭터의 `server/battle/character/XxxSkills.java`에 넣는다. 사용은 `use`, 진행 중인 상태 갱신은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `EffectView`로 내보낸다. 여러 캐릭터가 쓸 상태(속박·둔화 등)는 `Fighter`에, 충돌 계산은 `Hitbox`에 둔다.
+   - 새 캐릭터: `XxxSkills`를 만들고 `CharacterSkills.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
-4. `GameWorldTest`에 판정 테스트 추가.
+4. `server/battle/BattleTest`에 판정 테스트 추가.
 
 ### 11.4 화면 확인 방법
 
