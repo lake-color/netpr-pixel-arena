@@ -9,6 +9,7 @@
     characters/<id>/motion/<facing>_<motion>.png   동작 (back = 내 캐릭터, front = 상대)
     characters/<id>/motion/motion.json             동작별 프레임 시간(durations_ms), 발사 프레임(fire_frame)
     characters/<id>/fx/<name>.png                  기술 이펙트 (아래 FX 표)
+    characters/<id>/fx/<name>_1.png …              시트 칸에 안 들어가는 긴 이펙트 (아래 BIG_FX 표, 큰 그림을 줄여 씀)
 cutin/, icon/ 은 손으로 넣는 파일이라 건드리지 않는다.
 """
 import json
@@ -57,6 +58,39 @@ FX = {
 }
 
 
+# 큰 그림 한 장(여러 줄 = 여러 프레임) → fx/<name>_1.png, _2.png …  (시트 칸에 안 들어가는 긴 이펙트)
+#   이름 → (raw 파일, 줄 경계 y 목록, 줄임 비율, 결과 높이). 줄마다 가장 밝은 가로줄(베는 선)을 가운데에 맞춘다.
+BIG_FX = {
+    "persephone": {
+        # 참격: 2172×724, 3줄(나타남 / 가득 / 사라짐). 1/4로 줄여 543×64 (덩굴 띠 ≈ 참격 판정 폭)
+        "slash": ("persephone_fx_slash_sheet.png", [0, 253, 497, 724], 0.25, 64),
+    },
+}
+
+
+def export_big_fx(cid, out):
+    for name, (file, cuts, scale, height) in BIG_FX.get(cid, {}).items():
+        src = os.path.join(ROOT, "raw", cid, file)
+        if not os.path.isfile(src):
+            print(f"[건너뜀] {cid}/{name}: {file} 없음")
+            continue
+        im = Image.open(src).convert("RGBA")
+        w = im.width
+        full = round(height / scale)  # 줄이기 전 높이
+        for i in range(len(cuts) - 1):
+            band = im.crop((0, cuts[i], w, cuts[i + 1]))
+            px = band.load()
+            # 베는 선 = 흰빛(밝고 불투명) 픽셀이 가장 많은 가로줄
+            def bright(y):
+                return sum(1 for x in range(0, w, 2) if px[x, y][3] > 200 and min(px[x, y][:3]) > 200)
+            line = max(range(band.height), key=bright)
+            frame = Image.new("RGBA", (w, full), (0, 0, 0, 0))
+            frame.paste(band, (0, full // 2 - line))
+            small = frame.resize((round(w * scale), height), Image.LANCZOS)
+            small.save(os.path.join(out, "fx", f"{name}_{i + 1}.png"))
+        print(f"[내보냄] {cid}: 큰 이펙트 {name} {len(cuts) - 1}장")
+
+
 def strip(sheet, col, row, count):
     out = Image.new("RGBA", (CELL * count, CELL), (0, 0, 0, 0))
     for i in range(count):
@@ -99,6 +133,7 @@ def export(cid):
         os.makedirs(os.path.join(out, "fx"), exist_ok=True)
     for name, (col, row, count) in fx.items():
         strip(sheet, col - 1, row - 1, count).save(os.path.join(out, "fx", name + ".png"))
+    export_big_fx(cid, out)
     print(f"[내보냄] {cid}: 동작 {len(timing)}개, 이펙트 {len(fx)}개")
 
 

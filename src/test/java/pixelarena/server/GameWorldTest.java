@@ -294,6 +294,9 @@ class GameWorldTest {
             beamHit = w.lastHits().stream().anyMatch(h -> h.skillId().equals(s.id()) && h.damage() == s.damage());
         }
         assertTrue(beamHit, "정면에 서 있는 상대가 빔에 맞는다");
+        List<Game.EffectView> beam = effects(w, EffectKind.PERSEPHONE_BEAM);
+        assertEquals(1, beam.size());
+        assertEquals(beam.get(0).x(), beam.get(0).x2(), 1e-4, "곧게(손끝 줄)");
         assertEquals(1, effects(w, EffectKind.PERSEPHONE_BURST).size(), "맞은 즉시 꽃 이펙트");
         assertEquals(1, effects(w, EffectKind.PERSEPHONE_ROOT).size(), "맞은 즉시 속박");
         double x0 = w.snapshot(0).player(1).x();

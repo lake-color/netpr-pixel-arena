@@ -604,15 +604,13 @@ final class BattleScreen extends JPanel {
                 case RYUHEON_STRIKE -> drawStrike(g, ryuheon, e, x, y, t, team);
                 // 페르세포네: 빔 = 손끝에서, 적중 꽃·속박은 캐릭터 앞에 진하게(두 번 겹쳐 그림).
                 // 참격은 임시로 코드가 그린 붉은 장미 가지
-                case PERSEPHONE_BEAM -> {
+                case PERSEPHONE_BEAM -> { // 곧게: x 는 판정선(서버) 그대로, 시작 높이만 손끝
                     double[] finger = spritePoint(snap, e.ownerSlot(), me, PERSEPHONE_FINGER_BACK,
                             PERSEPHONE_FINGER_FRONT);
                     if (finger != null) {
-                        x = finger[0];
                         y = finger[1];
                     }
-                    // 늘린 그림에 테두리를 붙이면 굵은 줄무늬가 되어 테두리 없이(빔은 주인 손끝에서 나가 구분된다)
-                    drawTippedBeam(g, persephone == null ? null : persephone.fx("beam"), x, y, x2, y2, 1 - t * t);
+                    drawLaser(g, persephone == null ? null : persephone.fx("beam"), x, y, x, y2, 1 - t * t);
                 }
                 case PERSEPHONE_BURST -> {
                     float a = t < 0.6f ? 1 : (1 - t) / 0.4f;
@@ -629,42 +627,65 @@ final class BattleScreen extends JPanel {
                 case PERSEPHONE_NIGHT -> drawNight(g, x, y, x2, y2, e.size());
                 case PERSEPHONE_THRONE -> { } // drawPlayer 에서 캐릭터 그림을 바꾼다
                 case PERSEPHONE_SLASH_WARN -> drawRoseBranch(g, x, y, x2, y2, e.size(), 0.3f + 0.6f * t, team, false);
-                case PERSEPHONE_SLASH -> drawRoseBranch(g, x, y, x2, y2, e.size() * (1.3 - t * 0.3), 1 - t * t, team,
-                        true);
+                case PERSEPHONE_SLASH -> {
+                    if (!drawSlashArt(g, x, y, x2, y2, e.size(), t, team)) {
+                        drawRoseBranch(g, x, y, x2, y2, e.size() * (1.3 - t * 0.3), 1 - t * t, team, true);
+                    }
+                }
                 case PERSEPHONE_FINAL -> drawFinalSlash(g, x, y, x2, y2, e.size(), t, team);
             }
         }
     }
 
-    // 페르세포네 빔 그림(fx/beam.png, 가로): x 6~24 = 촉(빔 끝), 26~34 = 깨끗한 빔 줄기, 34~56 = 손끝 쪽 꼬리(퍼짐).
-    // 촉과 꼬리는 원래 크기로 두고 줄기만 길이만큼 늘린다. 손끝 (x1, y1) → 빔 끝 (x2, y2).
-    private static final int[] BEAM_TIP = {6, 24};
-    private static final int[] BEAM_BODY = {26, 34};
-    private static final int[] BEAM_TAIL = {34, 56};
+    // 페르세포네 레이저: 그림(fx/beam.png, 가로)을 늘리지 않고 원래 크기로 이어 붙인다.
+    //   빔 끝에서부터 촉(x 6 ~ 24) 1장 → 가늘어지는 부분(24 ~ 42) 1장 → 굵은 부분(42 ~ 56)을 손끝까지 반복.
+    //   반복하는 부분은 칸 위아래 끝의 흩어진 점이 반복되지 않도록 y 14 ~ 46 만 쓴다.
+    private static final int[] LASER_TIP = {6, 24};
+    private static final int[] LASER_TAPER = {24, 42};
+    private static final int[] LASER_REPEAT = {42, 56};
+    private static final int[] LASER_REPEAT_ROWS = {14, 46};
+    private final Map<BufferedImage, BufferedImage> laserRepeat = new IdentityHashMap<>();
 
-    private static void drawTippedBeam(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2,
-                                       float alpha) {
+    private BufferedImage laserRepeat(BufferedImage img) {
+        return laserRepeat.computeIfAbsent(img, src -> {
+            int w = LASER_REPEAT[1] - LASER_REPEAT[0];
+            BufferedImage out = new BufferedImage(w, Sprites.CELL, BufferedImage.TYPE_INT_ARGB);
+            int h = LASER_REPEAT_ROWS[1] - LASER_REPEAT_ROWS[0];
+            Graphics2D g = out.createGraphics();
+            g.drawImage(src.getSubimage(LASER_REPEAT[0], LASER_REPEAT_ROWS[0], w, h), 0, LASER_REPEAT_ROWS[0], null);
+            g.dispose();
+            return out;
+        });
+    }
+
+    // 손끝 (x1, y1) → 벽 (x2, y2). 빔 끝(벽)에 촉이 오도록 벽 쪽부터 놓고, 손끝을 넘는 부분은 잘라 낸다.
+    private void drawLaser(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2, float alpha) {
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) {
-            drawBeam(g, img, x1, y1, x2, y2, alpha);
+        if (len < 1) {
             return;
         }
-        int tip = BEAM_TIP[1] - BEAM_TIP[0];
-        int tail = BEAM_TAIL[1] - BEAM_TAIL[0];
+        if (img == null) {
+            drawBeam(g, null, x1, y1, x2, y2, alpha);
+            return;
+        }
         int h = Sprites.CELL;
         Composite saved = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
         AffineTransform t = g.getTransform();
-        g.translate(x2, y2); // 원점 = 빔 끝, +x = 페르세포네 쪽
+        g.translate(x2, y2); // 원점 = 빔 끝, +x = 손끝 쪽
         g.rotate(Math.atan2(y1 - y2, x1 - x2));
-        double body = Math.max(0, len - tip - tail);
-        g.drawImage(img.getSubimage(BEAM_TIP[0], 0, tip, h), 0, -h / 2, null);
-        BufferedImage stem = img.getSubimage(BEAM_BODY[0], 0, BEAM_BODY[1] - BEAM_BODY[0], h);
-        int thick = h * 2; // 줄기가 1~2px 로 가늘어 두 배 굵게, 두 번 겹쳐 진하게
-        for (int i = 0; i < 2; i++) {
-            g.drawImage(stem, tip, -thick / 2, (int) Math.ceil(body) + 1, thick, null);
+        Graphics2D c = (Graphics2D) g.create();
+        c.clipRect(0, -h / 2, (int) Math.ceil(len), h);
+        int x = 0;
+        for (int[] part : new int[][]{LASER_TIP, LASER_TAPER}) {
+            c.drawImage(img.getSubimage(part[0], 0, part[1] - part[0], h), x, -h / 2, null);
+            x += part[1] - part[0];
         }
-        g.drawImage(img.getSubimage(BEAM_TAIL[0], 0, tail, h), (int) Math.round(len - tail), -h / 2, null);
+        BufferedImage repeat = laserRepeat(img);
+        for (; x < len; x += repeat.getWidth()) {
+            c.drawImage(repeat, x, -h / 2, null);
+        }
+        c.dispose();
         g.setTransform(t);
         g.setComposite(saved);
     }
@@ -748,9 +769,47 @@ final class BattleScreen extends JPanel {
         g.setTransform(saved);
     }
 
+    // 참격 그림(characters/persephone/fx/slash_1~3.png: 나타남 / 가득 / 사라짐, 543×64, 가운데 가로줄 = 베는 선).
+    // 그림의 덩굴 띠(약 24px)가 판정 폭 width 와 맞도록 width / 24 배로 그리고, 선 길이만큼 가운데를 잘라 쓴다(모자라면 이어 붙임).
+    // 그림이 없으면 false → 코드로 그린 장미 가지.
+    private static final double SLASH_ART_BAND = 24;
+
+    private boolean drawSlashArt(Graphics2D g, double x1, double y1, double x2, double y2, double width, float t,
+                                 Color team) {
+        BufferedImage img = app.image("characters/persephone/fx/slash_" + (t < 0.2f ? 1 : t < 0.65f ? 2 : 3) + ".png");
+        double len = Math.hypot(x2 - x1, y2 - y1);
+        if (img == null || len < 1) {
+            return img != null;
+        }
+        double k = width / SLASH_ART_BAND;
+        int w = (int) Math.round(img.getWidth() * k);
+        int h = (int) Math.round(img.getHeight() * k);
+        float alpha = t < 0.8f ? 1 : (1 - t) / 0.2f;
+        AffineTransform saved = g.getTransform();
+        Composite comp = g.getComposite();
+        g.translate((x1 + x2) / 2, (y1 + y2) / 2);
+        g.rotate(Math.atan2(y2 - y1, x2 - x1));
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
+        Graphics2D c = (Graphics2D) g.create();
+        c.clipRect((int) Math.floor(-len / 2), -h, (int) Math.ceil(len) + 1, h * 2);
+        double start = w >= len ? -w / 2.0 : -len / 2;
+        for (double x = start; x < len / 2; x += w) {
+            c.drawImage(img, (int) Math.round(x), -h / 2, w, h, null);
+        }
+        c.dispose();
+        int a = (int) (150 * Math.max(0, Math.min(1, alpha))); // 주인 색 얇은 테두리(미러전 구분)
+        g.setColor(new Color(team.getRed(), team.getGreen(), team.getBlue(), a));
+        int hw = (int) Math.round(width / 2);
+        g.fillRect((int) Math.floor(-len / 2), -hw - 1, (int) Math.ceil(len), 1);
+        g.fillRect((int) Math.floor(-len / 2), hw, (int) Math.ceil(len), 1);
+        g.setComposite(comp);
+        g.setTransform(saved);
+        return true;
+    }
+
     // 마지막 큰 참격: 가로 띠(높이 h)에 굵은 장미 가지 여러 줄 + 하얀 섬광.
-    private static void drawFinalSlash(Graphics2D g, double x1, double y1, double x2, double y2, double h, float t,
-                                       Color team) {
+    private void drawFinalSlash(Graphics2D g, double x1, double y1, double x2, double y2, double h, float t,
+                                Color team) {
         double cy = (y1 + y2) / 2;
         int left = (int) Math.round(Math.min(x1, x2));
         int w = (int) Math.round(Math.abs(x2 - x1));
@@ -765,7 +824,9 @@ final class BattleScreen extends JPanel {
         for (int i = -2; i <= 2; i++) {
             double oy = cy + i * h / 5.5;
             double tilt = (i % 2 == 0 ? 1 : -1) * h * 0.08;
-            drawRoseBranch(g, left, oy - tilt, left + w, oy + tilt, h / 5, 1 - t, team, true);
+            if (!drawSlashArt(g, left, oy - tilt, left + w, oy + tilt, h / 5, t, team)) {
+                drawRoseBranch(g, left, oy - tilt, left + w, oy + tilt, h / 5, 1 - t, team, true);
+            }
         }
     }
 

@@ -537,19 +537,21 @@ final class GameWorld {
         }
     }
 
-    // 정면으로 벽까지 빔. 맞으면 그 자리에 꽃 이펙트가 뜨며 속박.
+    // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
     private void beam(Player p, List<Net.Event> events) {
         if (p.hp <= 0) {
             return;
         }
         GameData.Skill basic = p.abilities[Ability.BASIC.ordinal()];
         int dir = Game.forwardY(p.slot);
+        // 판정선 = 손끝 줄: 내 화면 기준 오른쪽 beamOffsetX (슬롯 1은 화면이 돌아가 월드에서는 왼쪽).
+        double bx = p.x + Game.viewSign(p.slot) * basic.param("beamOffsetX");
         double y0 = p.y + dir * Game.BODY_HALF_H;
         double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
         double width = basic.param("beamWidth");
-        flashes.add(new Flash(EffectKind.PERSEPHONE_BEAM, p.slot, p.x, y0, p.x, wall, width, BEAM_MS));
+        flashes.add(new Flash(EffectKind.PERSEPHONE_BEAM, p.slot, bx, y0, bx, wall, width, BEAM_MS));
         Player target = players[1 - p.slot];
-        if (target.hp > 0 && Math.abs(target.x - p.x) <= width / 2 + Game.BODY_HALF_W
+        if (target.hp > 0 && Math.abs(target.x - bx) <= width / 2 + Game.BODY_HALF_W
                 && target.y + Game.BODY_HALF_H >= Math.min(y0, wall)
                 && target.y - Game.BODY_HALF_H <= Math.max(y0, wall)) {
             damage(p.slot, target, basic.id(), basic.damage(), target.x, target.y, events);

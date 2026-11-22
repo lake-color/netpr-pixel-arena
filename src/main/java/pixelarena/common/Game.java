@@ -122,7 +122,7 @@ public final class Game {
         RYUHEON_HIT,        // 비도 적중 (x, y)
         RYUHEON_SLASH,      // 돌아온 비도의 베기 (x, y), 비도 진행 방향 = (x2, y2) - (x, y)
         RYUHEON_STRIKE,     // 궁극기 타격 (x, y, size = 반지름)
-        PERSEPHONE_BEAM,       // 기본 공격 빔 (x, y) → (x2, y2), size = 폭
+        PERSEPHONE_BEAM,       // 기본 공격 레이저 (x, y) 쏜 자리 → (x2, y2) 벽, size = 폭
         PERSEPHONE_BURST,      // 빔 적중 꽃 이펙트 (x, y) = 맞은 위치
         PERSEPHONE_ROOT,       // 속박된 상대 (x, y) = 상대 위치
         PERSEPHONE_NIGHT,      // 궁극기 밤: 상대 진영 (x, y) ~ (x2, y2) 직사각형, size = 밝아지는 정도 0~1
