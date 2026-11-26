@@ -153,6 +153,16 @@ public final class ClientMain implements Connection.Listener {
         }).orElse(null);
     }
 
+    // 캐시 없이 파일만 읽는다(백그라운드 스레드용: image()의 캐시는 화면 스레드 전용). 없거나 못 읽으면 null.
+    BufferedImage readImage(String path) {
+        File f = new File(assetDir, path);
+        try {
+            return f.isFile() ? ImageIO.read(f) : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null → 호출자가 임시 도형으로 그린다.
     Sprites sprites(String characterId) {
         GameData.Character ch = data.character(characterId);
