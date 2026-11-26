@@ -39,7 +39,9 @@ public final class ClientMain implements Connection.Listener {
             } catch (Exception ignored) {
                 // 기본 LAF
             }
-            new ClientMain(GameData.load(), new File("assets")).showWindow();
+            ClientMain app = new ClientMain(GameData.load(), new File("assets"));
+            app.keys.useWindowsKeyState(); // 한 PC에 두 창: 포커스 없어도 대전 키를 받는다(1P/2P 키 자동)
+            app.showWindow();
         });
     }
 
@@ -85,7 +87,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     private void showWindow() {
-        frame = new JFrame("Pixel Arena");
+        frame = new JFrame("Pixel Arena [" + keys.player() + "P]");
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override
@@ -117,7 +119,8 @@ public final class ClientMain implements Connection.Listener {
     void show(String screen) {
         cards.show(root, screen);
         if (frame != null) {
-            frame.setTitle(nickname == null ? "Pixel Arena" : "Pixel Arena - " + nickname);
+            String title = "Pixel Arena [" + keys.player() + "P]";
+            frame.setTitle(nickname == null ? title : title + " - " + nickname);
         }
     }
 

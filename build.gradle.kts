@@ -15,6 +15,8 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 dependencies {
+    // 창 포커스와 관계없이 키 상태 읽기(Windows GetAsyncKeyState). 한 PC에 클라이언트 둘을 띄워 시연할 때 필요
+    implementation("net.java.dev.jna:jna:5.17.0")
     testImplementation(platform("org.junit:junit-bom:5.14.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -42,7 +44,10 @@ tasks.register<JavaExec>("runClient") {
     workingDir = projectDir
 }
 
-// server.bat / client.bat 이 쓰는 실행용 jar
+// server.bat / client.bat 이 쓰는 실행용 jar. 라이브러리(JNA)까지 한 파일에 넣는다.
 tasks.jar {
     archiveFileName.set("pixel-arena.jar")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(configurations.runtimeClasspath.map { files -> files.map { if (it.isDirectory) it else zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "module-info.class")
 }

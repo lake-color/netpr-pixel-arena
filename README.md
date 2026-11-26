@@ -26,6 +26,7 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 ```
 
 - 서버를 먼저 켠다. 클라이언트는 `시작`을 누를 때 `127.0.0.1:7777`로 접속한다.
+- 한 PC에서 두 창을 같이 조작할 수 있다. 대전 중 키는 창 포커스와 관계없이 읽고(Windows), 먼저 뜬 창이 **1P**(WASD 이동, J·K·L 스킬, H 궁극기), 다음 창이 **2P**(방향키 이동, 넘버패드 1·2·3 스킬, 넘버패드 0 궁극기)다. 창 제목에 1P/2P가 표시된다. 넘버패드는 Num Lock을 켠다.
 - 두 스크립트는 실행 전에 자동으로 빌드한다(`gradlew jar`).
 - macOS/Linux 또는 스크립트 없이: `./gradlew -q runServer`, `./gradlew -q runClient`
 - 테스트: `.\gradlew.bat test`
@@ -68,7 +69,7 @@ src/main/java/pixelarena/
   client/
     ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
     TitleScreen / MainScreen / SetupTab / BattleScreen / ResultScreen
-    Keys.java        키 설정, 동시 입력 추적
+    Keys.java        키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Ui.java          공통 색·위젯
 src/main/resources/data/*.properties   캐릭터·스킬·카드 수치
 assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·JSON·미리보기

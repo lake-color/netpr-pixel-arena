@@ -1,7 +1,15 @@
 package pixelarena.client;
 
+import com.sun.jna.Library;
+import com.sun.jna.Native;
 import java.awt.KeyEventDispatcher;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -10,6 +18,8 @@ import java.util.Set;
 import pixelarena.common.Game.Action;
 
 // 키 설정과 키보드 상태. 설정은 실행 중에만 유지한다(저장은 후속 기능).
+// 한 PC에 클라이언트 둘을 띄워 같이 조작할 수 있게, 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다
+// (useWindowsKeyState). 그러면 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다.
 final class Keys implements KeyEventDispatcher {
 
     // 물리 키 하나. 키 위치까지 저장해서 넘버패드 Enter와 일반 Enter를 구별한다.
@@ -70,8 +80,24 @@ final class Keys implements KeyEventDispatcher {
         }
     }
 
+    // 1P: WASD + J K L H / 2P: 방향키 + 넘버패드 1 2 3 0
     static Map<Action, Key> defaults() {
+        return defaults(1);
+    }
+
+    static Map<Action, Key> defaults(int player) {
         Map<Action, Key> map = new EnumMap<>(Action.class);
+        if (player == 2) {
+            map.put(Action.MOVE_UP, Key.of(KeyEvent.VK_UP));
+            map.put(Action.MOVE_LEFT, Key.of(KeyEvent.VK_LEFT));
+            map.put(Action.MOVE_DOWN, Key.of(KeyEvent.VK_DOWN));
+            map.put(Action.MOVE_RIGHT, Key.of(KeyEvent.VK_RIGHT));
+            map.put(Action.SKILL_1, Key.numpad(KeyEvent.VK_NUMPAD1));
+            map.put(Action.SKILL_2, Key.numpad(KeyEvent.VK_NUMPAD2));
+            map.put(Action.SKILL_3, Key.numpad(KeyEvent.VK_NUMPAD3));
+            map.put(Action.ULTIMATE, Key.numpad(KeyEvent.VK_NUMPAD0));
+            return map;
+        }
         map.put(Action.MOVE_UP, Key.of(KeyEvent.VK_W));
         map.put(Action.MOVE_LEFT, Key.of(KeyEvent.VK_A));
         map.put(Action.MOVE_DOWN, Key.of(KeyEvent.VK_S));
@@ -83,6 +109,7 @@ final class Keys implements KeyEventDispatcher {
         return map;
     }
 
+    private int player = 1;
     private final Map<Action, Key> bindings = new EnumMap<>(defaults());
     private final Set<Key> held = new HashSet<>();
     private final Set<Key> pressedSincePoll = new HashSet<>(); // 프레임 사이의 짧은 탭도 놓치지 않도록
@@ -102,7 +129,11 @@ final class Keys implements KeyEventDispatcher {
 
     void reset() {
         bindings.clear();
-        bindings.putAll(defaults());
+        bindings.putAll(defaults(player));
+    }
+
+    int player() {
+        return player;
     }
 
     // 다른 행동과 같은 키를 쓰는 행동들.
@@ -136,7 +167,7 @@ final class Keys implements KeyEventDispatcher {
     int poll() {
         int mask = 0;
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
-            if (held.contains(e.getValue()) || pressedSincePoll.contains(e.getValue())) {
+            if (held.contains(e.getValue()) || pressedSincePoll.contains(e.getValue()) || windowsDown(e.getValue())) {
                 mask |= e.getKey().bit();
             }
         }
@@ -148,5 +179,86 @@ final class Keys implements KeyEventDispatcher {
     void clearHeld() {
         held.clear();
         pressedSincePoll.clear();
+    }
+
+    // ===== 창 포커스와 관계없이 키 상태 읽기 (Windows GetAsyncKeyState) =====
+    // poll() 은 대전 화면에서만 부르므로, 다른 창에 포커스가 있어도 키를 읽는 것은 대전 중뿐이다.
+
+    private interface User32 extends Library {
+        short GetAsyncKeyState(int vKey);
+    }
+
+    private User32 user32;              // null = 포커스 받은 창만 입력을 받는 원래 방식
+    private static FileLock playerLock; // 1P/2P 자리. 프로세스가 끝날 때까지 쥐고 있는다
+
+    // 실행할 때 한 번. Windows가 아니거나 못 읽으면 원래 방식 그대로(1P 키).
+    void useWindowsKeyState() {
+        if (!System.getProperty("os.name", "").startsWith("Windows")) {
+            return;
+        }
+        try {
+            user32 = Native.load("user32", User32.class);
+        } catch (Throwable e) {
+            System.err.println("키 상태를 직접 읽을 수 없어 포커스 받은 창만 입력을 받습니다: " + e);
+            return;
+        }
+        player = claimPlayer();
+        reset();
+    }
+
+    // 임시 폴더의 잠금 파일로 1P/2P를 정한다. 먼저 잡은 창이 1P. 셋째 창부터는 1P 키를 같이 쓴다.
+    private static int claimPlayer() {
+        for (int p = 1; p <= 2; p++) {
+            Path file = Path.of(System.getProperty("java.io.tmpdir"), "pixel-arena-player-" + p + ".lock");
+            try {
+                FileChannel ch = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                FileLock lock = ch.tryLock();
+                if (lock != null) {
+                    playerLock = lock;
+                    return p;
+                }
+                ch.close();
+            } catch (IOException | OverlappingFileLockException ignored) {
+                // 다음 번호로
+            }
+        }
+        return 1;
+    }
+
+    private boolean windowsDown(Key k) {
+        int vk = user32 == null ? 0 : windowsKey(k);
+        return vk != 0 && (user32.GetAsyncKeyState(vk) & 0x8000) != 0;
+    }
+
+    // Java 키 코드 → Windows 가상 키 코드. 글자·숫자·방향키·넘버패드·F키 등은 값이 같다.
+    // 넘버패드 키는 Num Lock이 켜져 있어야 읽힌다. 넘버패드 Enter는 일반 Enter와 구별하지 못한다.
+    static int windowsKey(Key k) {
+        int code = k.code();
+        boolean right = k.location() == KeyEvent.KEY_LOCATION_RIGHT;
+        boolean left = k.location() == KeyEvent.KEY_LOCATION_LEFT;
+        return switch (code) {
+            case KeyEvent.VK_SHIFT -> right ? 0xA1 : left ? 0xA0 : 0x10;
+            case KeyEvent.VK_CONTROL -> right ? 0xA3 : left ? 0xA2 : 0x11;
+            case KeyEvent.VK_ALT -> right ? 0xA5 : left ? 0xA4 : 0x12;
+            case KeyEvent.VK_ENTER -> 0x0D;
+            case KeyEvent.VK_COMMA -> 0xBC;
+            case KeyEvent.VK_MINUS -> 0xBD;
+            case KeyEvent.VK_PERIOD -> 0xBE;
+            case KeyEvent.VK_SLASH -> 0xBF;
+            case KeyEvent.VK_SEMICOLON -> 0xBA;
+            case KeyEvent.VK_EQUALS -> 0xBB;
+            case KeyEvent.VK_OPEN_BRACKET -> 0xDB;
+            case KeyEvent.VK_BACK_SLASH -> 0xDC;
+            case KeyEvent.VK_CLOSE_BRACKET -> 0xDD;
+            case KeyEvent.VK_QUOTE -> 0xDE;
+            case KeyEvent.VK_BACK_QUOTE -> 0xC0;
+            case KeyEvent.VK_INSERT -> 0x2D;
+            case KeyEvent.VK_DELETE -> 0x2E;
+            case KeyEvent.VK_PRINTSCREEN -> 0x2C;
+            case KeyEvent.VK_SEPARATOR -> 0x6C;
+            case KeyEvent.VK_WINDOWS -> 0x5B;
+            case KeyEvent.VK_CONTEXT_MENU -> 0x5D;
+            default -> code >= 0x08 && code <= 0x87 ? code : 0; // 두 체계가 같은 값을 쓰는 구간만
+        };
     }
 }
