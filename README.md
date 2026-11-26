@@ -107,13 +107,13 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 항목 | 현재 처리 | 위치 |
 |---|---|---|
 | 캐릭터·카드 수와 수치 | 캐릭터 6종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르·라센 에르노아), 6종 모두 데이터·그림 있음. 카드 5장, 모든 수치 임시 | `data/*.properties` |
-| 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `skills.properties` |
+| 기술 수치 | 노바·류헌 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간 등) | `character_skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `BattleTools.fireProjectile` (구현 `Battle`) |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
-| 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `skills.properties` |
+| 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |

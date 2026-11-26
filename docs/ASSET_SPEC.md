@@ -179,7 +179,7 @@ JSON에 동작마다 적는 것:
   - `motion/motion.json`: 동작별 `durations_ms`, `fire_frame`. 없으면 기본 시간.
   - `fx/<이름>.png`: 기술 이펙트 한 줄. 이름은 내보내기 스크립트 `FX` 표(예: 노바 `aim`·`laser`·`blast`, 류헌 `dagger`·`hit`·`ult_shuriken`, 페르세포네 `beam`·`burst`·`root`·`throne`). 시트 칸에 안 들어가는 긴 이펙트는 큰 원본을 줄여 `fx/<이름>_1.png` …로 내보낸다(스크립트 `BIG_FX` 표, 예: 페르세포네 참격 `slash_1~3`).
   - `cutin/1.png` …: 궁극기 컷신(명세 5.2).
-  - `icon/basic.png`, `ult.png`: HUD 기술 칸 그림(`skills.properties`의 `icon`).
+  - `icon/basic.png`, `ult.png`: HUD 기술 칸 그림(`character_skills.properties`의 `icon`).
 - 이 파일들은 `tools/export_character_art.py`가 원본 시트에서 잘라 만든다. 원본을 고치면 다시 돌린다.
 
 ---

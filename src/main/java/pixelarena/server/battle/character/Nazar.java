@@ -6,7 +6,7 @@ import pixelarena.server.battle.BattleTools;
 import pixelarena.server.battle.GameCharacter;
 
 // 나자르. 전용 기술은 아직 없다.
-// 임시: 기본 공격·궁극기 모두 정면으로 투사체를 쏜다(skills.properties 의 "(임시 동작)" 수치).
+// 임시: 기본 공격·궁극기 모두 정면으로 투사체를 쏜다(character_skills.properties 의 "(임시 동작)" 수치).
 public final class Nazar extends GameCharacter {
 
     public Nazar(int slot, GameData data, Loadout loadout) {

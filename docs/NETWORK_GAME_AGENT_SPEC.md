@@ -125,7 +125,7 @@
 - 캐릭터·스킬·카드 수치는 데이터 파일로 관리해 추가·교체가 쉽게 한다.
 - **아군/적 표시(미러전 구분):** 모든 기술 그림(투사체·이펙트·조준선·레이저·비도·궁극기)에 주인 색 테두리를 붙인다. 내 것 = 파랑(`Ui.MINE`), 상대 것 = 빨강(`Ui.ENEMY`). 류헌 피격선도 테두리가 주인 색. (`BattleScreen.outlined`, 1px 얇은 테두리로 티만 나게)
 
-### 5.1 캐릭터 기술 (노바·류헌 동작 확정·구현, 수치 `X`는 임시값 → `skills.properties`)
+### 5.1 캐릭터 기술 (노바·류헌 동작 확정·구현, 수치 `X`는 임시값 → `character_skills.properties`)
 
 이펙트 위치는 원본 시트(`assets/raw/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표).
 
@@ -225,7 +225,7 @@
 
 - `assets/characters/<id>/`, `assets/skills/`, `assets/arenas/`, `assets/ui/` 에서 이미지를 읽는다. **`assets/raw/`는 읽지 않는다**(원본 보관).
   - 캐릭터(`characters.properties`의 `art`): `motion/<facing>_<동작>.png`(동작 한 줄) + `motion/motion.json`(프레임 시간·발사 프레임), `fx/<이름>.png`(기술 이펙트), `cutin/`(5.2), `icon/basic.png`·`ult.png`(HUD 기술 칸). `motion`·`fx`는 `tools/export_character_art.py`가 원본 시트에서 잘라 만든다(원본을 고치면 다시 실행).
-  - 카드 스킬(`skills.properties`의 `icon`·`projectile`): `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체).
+  - 카드 스킬(`cards.properties`의 `icon`·`projectile`): `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체).
   - 류헌 시트 9~12행(`fx/dagger`, `ult_slash`, `ult_dagger`, `ult_shuriken`)은 **코드로 그린 임시 그림**(생성 스크립트 `assets/raw/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/ryuheon/ryuheon_fx_*.png`.
 - 에셋이 없으면 임시 도형으로 그린다. 에셋 경로는 유지한다.
 - 모든 이미지는 **처음부터 그 크기의 도트 그림**(PNG)이어야 한다. 큰 그림을 부드럽게 줄이면 흐려지고, 그걸 확대하면 더 흐려진다. 예외: 캐릭터는 줄인 그림도 쓴다(미리보기로 확인함).
@@ -306,7 +306,7 @@
 | `client/BattleScreen.java` | 대전 화면 그리기: 시점 변환, 캐릭터 동작 선택(`pose`), 기술 이펙트(`drawEffects`, `drawDagger`, `drawStrike`, `drawBeam`), 노바 격발 동작 맞추기(`syncNovaShot`), 컷신(`drawCutins`, `drawCutin`, `cutinArt`), HUD. 동작 시계(`animClock`)는 정지 중 멈춘다 |
 | `client/Sprites.java` | 캐릭터 그림 한 벌(`characters/<id>/`): 동작 줄(`motion/`)과 `motion.json`의 `durations_ms`·`fire_frame`, 이펙트(`fx(이름, 프레임)`) |
 | `client/ClientMain.java` | 화면 전환, 서버 연결, 이미지·시트 캐시 |
-| `resources/data/skills.properties` | 기술 수치(임시값). 노바·류헌 전용 키: `aimDelayMs`, `durationMs`, `moveSpeedPercent`, `basicCooldownPercent`, `basicRadiusPercent`, `basicDamagePercent`, `stuckMs`, `lineMs`, `lineWidth`, `returnDamage` |
+| `resources/data/character_skills.properties` | 캐릭터 기술(기본 공격·궁극기) 수치(임시값). 노바·류헌 전용 키: `aimDelayMs`, `durationMs`, `moveSpeedPercent`, `basicCooldownPercent`, `basicRadiusPercent`, `basicDamagePercent`, `stuckMs`, `lineMs`, `lineWidth`, `returnDamage` |
 | `resources/data/characters.properties` | 캐릭터 6종: 이름, 그림 폴더(`art`), 체력, 이동 속도, 기본 공격·궁극기 ID |
 | `tools/export_character_art.py` | 원본 시트(`assets/raw/<id>/`) → `assets/characters/<id>/motion`·`fx` 내보내기. 이펙트 이름 ↔ 시트 칸 표(`FX`) |
 
@@ -314,7 +314,7 @@
 
 ### 11.3 새 기술을 넣는 방법
 
-1. `skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
+1. `character_skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`(extends `GameCharacter`)에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `BattleTools.effect(...)`로 `EffectView`를 내보낸다. 피해·투사체·이펙트는 `BattleTools`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다(캐릭터 메서드는 `BattleTools`를 받는다). 버프/디버프는 `StatusEffect`에 종류를 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.

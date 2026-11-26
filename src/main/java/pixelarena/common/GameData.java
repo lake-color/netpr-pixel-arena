@@ -25,20 +25,22 @@ public final class GameData {
         public double param(String key) {
             Double v = params.get(key);
             if (v == null) {
-                throw new IllegalStateException("필수 항목 누락: skill." + id + "." + key);
+                throw new IllegalStateException("필수 항목 누락: " + id + "." + key);
             }
             return v;
         }
     }
 
+    // 이 밖의 키는 기술별 추가 수치(params). image 는 카드 그림(cards.properties).
     private static final Set<String> SKILL_KEYS = Set.of("name", "description", "icon", "projectile", "speed", "damage",
-            "cooldownMs", "radius", "range", "count", "spreadDegrees");
+            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image");
 
     // art = 캐릭터 그림 폴더(assets 기준, 예: characters/nova). 동작·이펙트·컷신·아이콘이 그 안에 있다.
     public record Character(String id, String name, String description, String art,
                             int maxHp, double moveSpeed, String basicAttackId, String ultimateId) {
     }
 
+    // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
     public record Card(String id, String name, String image, String skillId) {
     }
 
@@ -51,20 +53,9 @@ public final class GameData {
 
     public static GameData load() {
         GameData data = new GameData();
-        Properties sp = read("data/skills.properties");
+        Properties sp = read("data/character_skills.properties");
         for (String id : ids(sp, "skills")) {
-            String k = "skill." + id + ".";
-            Map<String, Double> params = new HashMap<>();
-            for (String key : sp.stringPropertyNames()) {
-                String rest = key.startsWith(k) ? key.substring(k.length()) : "";
-                if (!rest.isEmpty() && !SKILL_KEYS.contains(rest)) {
-                    params.put(rest, num(sp, key));
-                }
-            }
-            data.skills.put(id, new Skill(id, req(sp, k + "name"), sp.getProperty(k + "description", ""),
-                    sp.getProperty(k + "icon", ""), sp.getProperty(k + "projectile", ""), opt(sp, k + "speed", 0), (int) num(sp, k + "damage"),
-                    (int) num(sp, k + "cooldownMs"), opt(sp, k + "radius", 0), opt(sp, k + "range", 0),
-                    (int) opt(sp, k + "count", 1), opt(sp, k + "spreadDegrees", 0), Map.copyOf(params)));
+            data.skills.put(id, skill(sp, "skill." + id + ".", id));
         }
         Properties cp = read("data/characters.properties");
         for (String id : ids(cp, "characters")) {
@@ -77,10 +68,29 @@ public final class GameData {
         Properties dp = read("data/cards.properties");
         for (String id : ids(dp, "cards")) {
             String k = "card." + id + ".";
-            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""),
-                    data.skill(req(dp, k + "skill")).id()));
+            if (data.skills.containsKey(id)) {
+                throw new IllegalStateException("카드 ID가 캐릭터 기술 ID와 겹칩니다: " + id);
+            }
+            data.skills.put(id, skill(dp, k, id));
+            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id));
         }
         return data;
+    }
+
+    // k = "skill.<id>." 또는 "card.<id>." 로 시작하는 키들로 기술 하나를 만든다.
+    private static Skill skill(Properties p, String k, String id) {
+        Map<String, Double> params = new HashMap<>();
+        for (String key : p.stringPropertyNames()) {
+            String rest = key.startsWith(k) ? key.substring(k.length()) : "";
+            if (!rest.isEmpty() && !SKILL_KEYS.contains(rest)) {
+                params.put(rest, num(p, key));
+            }
+        }
+        return new Skill(id, req(p, k + "name"), p.getProperty(k + "description", ""),
+                p.getProperty(k + "icon", ""), p.getProperty(k + "projectile", ""), opt(p, k + "speed", 0),
+                (int) num(p, k + "damage"), (int) num(p, k + "cooldownMs"), opt(p, k + "radius", 0),
+                opt(p, k + "range", 0), (int) opt(p, k + "count", 1), opt(p, k + "spreadDegrees", 0),
+                Map.copyOf(params));
     }
 
     public Skill skill(String id) {
