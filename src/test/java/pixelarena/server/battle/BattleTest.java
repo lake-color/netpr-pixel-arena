@@ -30,6 +30,13 @@ class BattleTest {
         return new Battle(data, plain, plain);
     }
 
+    // 궁극기 동작만 볼 때: 대전 시작 쿨타임(최소 5초)을 건너뛴다.
+    private static Battle ultReady(Battle w) {
+        w.character(0).skipUltimateStartCooldown();
+        w.character(1).skipUltimateStartCooldown();
+        return w;
+    }
+
     private static void run(Battle w, double ms) {
         for (int i = 0; i < Math.round(ms / TICK_MS); i++) {
             w.tick(TICK_MS);
@@ -180,7 +187,7 @@ class BattleTest {
 
     @Test
     void novaUltimateEmpowersMoveSpeed() {
-        Battle w = new Battle(data, nova, plain);
+        Battle w = ultReady(new Battle(data, nova, plain));
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(0, 0);
@@ -200,7 +207,7 @@ class BattleTest {
 
     @Test
     void ryuheonHiddenIsNotSentToOpponentAndNovaDoesNotAim() {
-        Battle w = new Battle(data, nova, ryuheon);
+        Battle w = ultReady(new Battle(data, nova, ryuheon));
         w.input(1, Action.ULTIMATE.bit());
         w.tick(TICK_MS); // 노바는 첫 틱에 이미 조준(류헌이 숨기 전)
         w.input(1, 0);
@@ -228,7 +235,7 @@ class BattleTest {
 
     @Test
     void ryuheonUltimateStrikesNineCellCentersOfEnemyHalf() {
-        Battle w = new Battle(data, ryuheon, plain);
+        Battle w = ultReady(new Battle(data, ryuheon, plain));
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(0, 0);
@@ -310,7 +317,7 @@ class BattleTest {
 
     @Test
     void persephoneUltimateSlashesThroughTargetThenFinalSlash() {
-        Battle w = new Battle(data, persephone, plain, new java.util.Random(1));
+        Battle w = ultReady(new Battle(data, persephone, plain, new java.util.Random(1)));
         GameData.Skill u = data.skill("persephone_ult");
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
@@ -356,7 +363,7 @@ class BattleTest {
 
     @Test
     void persephoneSlowOnlyFromUltimateSlashes() {
-        Battle w = new Battle(data, persephone, plain, new java.util.Random(2));
+        Battle w = ultReady(new Battle(data, persephone, plain, new java.util.Random(2)));
         GameData.Skill u = data.skill("persephone_ult");
         w.input(0, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
@@ -374,7 +381,7 @@ class BattleTest {
 
     @Test
     void persephoneSlashesHiddenTargetAtRandomPlaceAndNoLeak() {
-        Battle w = new Battle(data, persephone, ryuheon, new java.util.Random(3));
+        Battle w = ultReady(new Battle(data, persephone, ryuheon, new java.util.Random(3)));
         w.input(1, Action.ULTIMATE.bit());
         w.tick(TICK_MS);
         w.input(1, 0);
@@ -392,8 +399,28 @@ class BattleTest {
     // ===== 궁극기 정지 =====
 
     @Test
-    void ultimateFreezesWorldAndOpponentUltimateRefillsFreeze() {
+    void ultimateStartsOnCooldownOfAtLeastFiveSeconds() {
         Battle w = world();
+        int start = (int) Math.max(GameCharacter.MIN_ULTIMATE_START_COOLDOWN_MS,
+                data.skill("oscar_crucia_ult").param("startCooldownMs"));
+        assertTrue(start >= 5000);
+        Game.PlayerView p = w.snapshot(0).player(0);
+        int ult = p.cooldownLeftMs().size() - 1; // 궁극기 칸은 마지막
+        assertEquals(start, p.cooldownLeftMs().get(ult), "시작부터 쿨타임");
+        assertEquals(start, p.cooldownTotalMs().get(ult), "HUD 전체 길이도 시작 쿨타임");
+        w.input(0, Action.ULTIMATE.bit());
+        run(w, start - 100);
+        assertTrue(w.snapshot(0).cutins().isEmpty(), "시작 쿨타임 동안은 궁극기를 못 쓴다");
+        run(w, 200);
+        assertEquals(1, w.snapshot(0).cutins().size(), "쿨타임이 끝나면 쓸 수 있다");
+        Game.PlayerView after = w.snapshot(0).player(0);
+        assertEquals(data.skill("oscar_crucia_ult").cooldownMs(), after.cooldownTotalMs().get(ult),
+                "쓴 뒤로는 원래 쿨타임");
+    }
+
+    @Test
+    void ultimateFreezesWorldAndOpponentUltimateRefillsFreeze() {
+        Battle w = ultReady(world());
         w.tick(TICK_MS);
         Game.Snapshot before = w.snapshot(1);
         w.input(0, Action.ULTIMATE.bit() | Action.MOVE_LEFT.bit());

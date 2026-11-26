@@ -39,6 +39,9 @@ public abstract class GameCharacter {
         };
     }
 
+    // 대전 시작 직후 궁극기 쿨타임의 최솟값. 캐릭터별 값(궁극기의 startCooldownMs)이 이보다 작으면 이 값을 쓴다.
+    static final int MIN_ULTIMATE_START_COOLDOWN_MS = 5000;
+
     private static final Action[] CARD_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
 
     private final int slot;
@@ -48,6 +51,7 @@ public abstract class GameCharacter {
     private final CardSkill[] cards = new CardSkill[3];
     private double basicCooldownMs;
     private double ultimateCooldownMs;
+    private int ultimateCooldownTotalMs; // HUD 쿨타임 표시의 전체 길이(시작 쿨타임 동안은 그 길이)
     private double x;
     private double y;
     private int hp;
@@ -66,6 +70,9 @@ public abstract class GameCharacter {
         x = Game.FIELD_WIDTH / 2.0;
         y = slot == 0 ? Game.FIELD_HEIGHT - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
         hp = character.maxHp();
+        ultimateCooldownTotalMs = (int) Math.max(MIN_ULTIMATE_START_COOLDOWN_MS,
+                ultimate.params().getOrDefault("startCooldownMs", 0.0));
+        ultimateCooldownMs = ultimateCooldownTotalMs;
     }
 
     // ===== 캐릭터마다 다른 것 (자식이 구현) =====
@@ -252,12 +259,18 @@ public abstract class GameCharacter {
         battle.abilityUsed(this, card.skill, false);
     }
 
+    // 시작 쿨타임 없이 바로 궁극기를 쓸 수 있게 한다(테스트에서 궁극기 동작만 볼 때).
+    void skipUltimateStartCooldown() {
+        ultimateCooldownMs = 0;
+    }
+
     private void tryUltimate(Battle battle) {
         if (hp <= 0 || ultimateCooldownMs > 0) {
             return;
         }
         ultimateAttack(battle);
         ultimateCooldownMs = ultimate.cooldownMs();
+        ultimateCooldownTotalMs = ultimate.cooldownMs();
         battle.abilityUsed(this, ultimate, true);
     }
 
@@ -289,7 +302,7 @@ public abstract class GameCharacter {
         }
         ids.add(ultimate.id());
         left.add((int) Math.ceil(ultimateCooldownMs));
-        total.add(ultimate.cooldownMs());
+        total.add(ultimateCooldownTotalMs);
         return new Game.PlayerView(slot, character.id(), (float) x, (float) y, 0, Game.forwardY(slot), hp,
                 character.maxHp(), ids, left, total, empowered(), hidden());
     }
