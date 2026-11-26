@@ -92,8 +92,8 @@ class ClientTest {
             app.main.showTab(tab);
         }
         app.title.showError("오류");
-        app.result.showResult(new Net.Result(0, "상대 체력 0", List.of(100, 30)), 0, List.of("alice", "bob"));
-        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100)), 1, List.of("alice", "bob"));
+        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(100, 30), List.of(70, 0)), 0, List.of("alice", "bob"));
+        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"));
     }
 
     // 두 플레이어 모두 자기 캐릭터는 화면 아래쪽, 상대는 위쪽에 보여야 한다.

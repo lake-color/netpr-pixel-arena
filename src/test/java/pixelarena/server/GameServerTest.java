@@ -253,6 +253,8 @@ class GameServerTest {
         Net.Result r = a.await(Net.Result.class);
         assertEquals(slot, r.winnerSlot());
         assertTrue(r.damageDealt().get(slot) >= 100);
+        assertEquals(0, r.hpLeft().get(1 - slot), "진 쪽 남은 체력 0");
+        assertTrue(r.hpLeft().get(slot) > 0, "이긴 쪽은 체력이 남아 있다");
     }
 
     // 회귀: 수신 필터의 누적 한도(maxbytes 1MB) 때문에 60Hz 상태를 약 20초(1,200개) 받으면 연결이 끊겼다.

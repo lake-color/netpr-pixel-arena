@@ -132,13 +132,15 @@ public final class MatchRunner {
         if (task != null) {
             task.cancel(false);
         }
-        Net.Result result = new Net.Result(winner, reason, List.of(damageDealt[0], damageDealt[1]));
+        List<Integer> hpLeft = List.of(Math.max(0, world.character(0).hp()), Math.max(0, world.character(1).hp()));
+        Net.Result result = new Net.Result(winner, reason, List.of(damageDealt[0], damageDealt[1]), hpLeft);
         for (ClientSession c : players) {
             c.send(result);
             c.match = null;
         }
-        log("[매치#%d 종료] %s · %s (피해량 %s %d / %s %d)", id,
+        log("[매치#%d 종료] %s · %s (남은 체력 %s %d / %s %d, 피해량 %s %d / %s %d)", id,
                 winner < 0 ? "무승부" : players[winner].nickname() + " 승리", reason,
+                players[0].nickname(), hpLeft.get(0), players[1].nickname(), hpLeft.get(1),
                 players[0].nickname(), damageDealt[0], players[1].nickname(), damageDealt[1]);
     }
 }

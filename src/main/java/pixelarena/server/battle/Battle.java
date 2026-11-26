@@ -152,13 +152,13 @@ public final class Battle implements BattleTools {
                 }
             }
             winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
-            finishReason = winner < 0 ? "동시에 쓰러짐" : "상대 체력 0";
+            finishReason = winner < 0 ? "동시에 쓰러짐" : "체력 0으로 쓰러짐";
         } else if (elapsedMs + 1e-6 >= Game.MATCH_TIME_MS) { // 1e-6: 틱 시간(16.67ms) 누적 오차
             finished = true;
             int hp0 = characters[0].hp();
             int hp1 = characters[1].hp();
             winner = hp0 == hp1 ? -1 : (hp0 > hp1 ? 0 : 1);
-            finishReason = "시간 종료 (체력 " + hp0 + " : " + hp1 + ")";
+            finishReason = "시간 종료"; // 남은 체력은 결과(hpLeft)로 따로 보낸다
         }
     }
 

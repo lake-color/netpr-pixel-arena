@@ -9,7 +9,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import pixelarena.common.Net;
 
-// 결과 화면: 승패, 이유, 양쪽이 준 피해량. '메인으로'를 누르면 매칭 탭으로 돌아간다.
+// 결과 화면: 승패, 이유, 양쪽의 남은 체력과 준 피해량. '메인으로'를 누르면 매칭 탭으로 돌아간다.
 final class ResultScreen extends JPanel {
     private final JLabel outcome = Ui.title(" ", 54);
     private final JLabel reason = Ui.title(" ", 16);
@@ -50,7 +50,11 @@ final class ResultScreen extends JPanel {
         }
         reason.setText(r.reason());
         int other = 1 - mySlot;
-        mine.setText("나 · " + names.get(mySlot) + "   준 피해 " + r.damageDealt().get(mySlot));
-        theirs.setText("상대 · " + names.get(other) + "   준 피해 " + r.damageDealt().get(other));
+        mine.setText(line("나", names.get(mySlot), r, mySlot));
+        theirs.setText(line("상대", names.get(other), r, other));
+    }
+
+    private static String line(String who, String name, Net.Result r, int slot) {
+        return who + " · " + name + "   남은 체력 " + r.hpLeft().get(slot) + "   준 피해 " + r.damageDealt().get(slot);
     }
 }

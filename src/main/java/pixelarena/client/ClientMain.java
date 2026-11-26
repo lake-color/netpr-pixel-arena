@@ -251,10 +251,13 @@ public final class ClientMain implements Connection.Listener {
                 playSound("match_start");
             }
             case Net.Result r -> {
-                battle.stop();
-                result.showResult(r, mySlot, names);
-                show(RESULT);
-                playSound(r.winnerSlot() == mySlot ? "win" : "lose");
+                // 바로 넘어가지 않고 마지막 화면(쓰러지는 동작)을 보여 준 뒤 페이드아웃 → 결과 화면.
+                boolean knockedOut = r.hpLeft().stream().anyMatch(hp -> hp <= 0);
+                battle.finish(knockedOut, () -> {
+                    result.showResult(r, mySlot, names);
+                    show(RESULT);
+                    playSound(r.winnerSlot() == mySlot ? "win" : "lose");
+                });
             }
             default -> {
                 // 그 밖의 메시지는 없음

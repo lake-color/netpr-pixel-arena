@@ -76,6 +76,15 @@ final class BattleScreen extends JPanel {
     private long lastSentAt;
     private final java.util.Set<Integer> thronedSlots = new java.util.HashSet<>();
 
+    // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
+    // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
+    static final long KO_HOLD_MS = 3500;
+    static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
+    static final long END_FADE_MS = 800;
+    private Runnable onEnded;   // null 이 아니면 종료 연출 중
+    private long endingAt;      // System.nanoTime()
+    private long endHoldMs;
+
     BattleScreen(ClientMain app) {
         this.app = app;
         setBackground(Color.BLACK);
@@ -84,7 +93,7 @@ final class BattleScreen extends JPanel {
         getActionMap().put("surrender", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!timer.isRunning()) {
+                if (!timer.isRunning() || onEnded != null) {
                     return;
                 }
                 app.keys.clearHeld();
@@ -103,15 +112,42 @@ final class BattleScreen extends JPanel {
         motions[0] = new Motion();
         motions[1] = new Motion();
         lastMask = -1;
+        onEnded = null;
         java.util.Arrays.fill(seenCharacters, null); // 이번 대전 캐릭터를 다시 확인해 컷신 그림을 준비한다
         timer.start();
     }
 
     void stop() {
+        onEnded = null;
         timer.stop();
     }
 
+    // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
+    void finish(boolean knockedOut, Runnable then) {
+        app.keys.clearHeld();
+        endingAt = System.nanoTime();
+        endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
+        onEnded = then;
+        if (!timer.isRunning()) {
+            timer.start();
+        }
+    }
+
+    private long endingMs() {
+        return (System.nanoTime() - endingAt) / 1_000_000;
+    }
+
     private void frame() {
+        if (onEnded != null) {
+            if (endingMs() >= endHoldMs + END_FADE_MS) {
+                Runnable then = onEnded;
+                stop();
+                then.run();
+                return;
+            }
+            repaint();
+            return;
+        }
         int mask = app.keys.poll();
         long now = System.nanoTime();
         if (mask != lastMask || now - lastSentAt > 100_000_000L) {
@@ -216,6 +252,13 @@ final class BattleScreen extends JPanel {
             c.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             drawCutins(c, snap, me);
             c.dispose();
+        }
+        if (onEnded != null) { // 종료 연출: 잠시 뒤 화면 전체가 어두워진다
+            double fade = Math.max(0, Math.min(1, (endingMs() - endHoldMs) / (double) END_FADE_MS));
+            if (fade > 0) {
+                g.setColor(new Color(0, 0, 0, (int) Math.round(255 * fade)));
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
         }
         g.dispose();
     }
