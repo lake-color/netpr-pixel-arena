@@ -13,7 +13,7 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 노바.
-// 기본 공격: 상대 위치에 고정된 조준선 → aimDelayMs 뒤 레이저 격발, 원형 피해.
+// 기본 공격: 상대 위치(숨었으면 상대 진영 안 무작위)에 고정된 조준선 → aimDelayMs 뒤 레이저 격발, 원형 피해.
 // 궁극기: durationMs 동안 강화 (이동 속도, 기본 공격 쿨타임·범위·피해).
 public final class Nova extends GameCharacter {
 
@@ -44,11 +44,12 @@ public final class Nova extends GameCharacter {
     @Override
     protected boolean basicAttack(BattleTools battle) {
         GameCharacter target = battle.opponent(this);
-        // 상대 위치를 받지 못하면(숨음) 조준선을 만들 수 없다.
-        if (target.hidden() || target.hp() <= 0) {
+        if (target.hp() <= 0) {
             return false;
         }
-        aims.add(new Aim(target.x(), target.y(), basicSkill().param("aimDelayMs")));
+        // 상대가 숨었으면(위치를 모름) 상대 진영 안 무작위 위치를 노린다.
+        double[] at = target.hidden() ? battle.randomEnemyPoint(this) : new double[]{target.x(), target.y()};
+        aims.add(new Aim(at[0], at[1], basicSkill().param("aimDelayMs")));
         return true;
     }
 

@@ -17,10 +17,20 @@ public interface BattleTools {
     Random random();
 
     // attacker 가 target 에게 피해. (x, y) = 피격 이벤트 위치. 이미 쓰러진 대상은 무시.
+    // 계산 순서: amount → 받는 피해 증가(VULNERABLE) → 대상의 incomingDamage(나자르 실) → 보호막 → 체력.
     void damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x, double y);
 
     // 캐릭터 위치에서 정면(상대 진영 방향)으로 발사. count가 2 이상이면 부채꼴.
     void fireProjectile(GameCharacter c, GameData.Skill skill);
+
+    // c 의 상대 진영 안 무작위 위치 {x, y} (몸통이 전장 안에 들어가는 범위). 숨은 상대를 노릴 때 쓴다.
+    default double[] randomEnemyPoint(GameCharacter c) {
+        Random r = random();
+        double top = Game.enemyHalfTop(c.slot()) + Game.BODY_HALF_H;
+        double bottom = Game.enemyHalfBottom(c.slot()) - Game.BODY_HALF_H;
+        return new double[]{Game.BODY_HALF_W + r.nextDouble() * (Game.FIELD_WIDTH - Game.BODY_HALF_W * 2),
+                top + r.nextDouble() * (bottom - top)};
+    }
 
     // 잠깐 보였다 사라지는 이펙트를 남긴다.
     void addTimedEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size, double ms);

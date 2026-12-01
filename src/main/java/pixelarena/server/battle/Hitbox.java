@@ -37,6 +37,52 @@ public final class Hitbox {
         return (min <= 0 && max >= 0) || Math.min(Math.abs(min), Math.abs(max)) <= width / 2;
     }
 
+    // 폭 width 의 띠(선분 (x1, y1) → (x2, y2), 양 끝은 잘림)와 몸통 사각형이 겹치는가. 분리축으로 판정.
+    public static boolean segment(double x1, double y1, double x2, double y2, double width, GameCharacter target) {
+        if (target.hp() <= 0) {
+            return false;
+        }
+        double len = Math.hypot(x2 - x1, y2 - y1);
+        if (len < 1e-9) {
+            return circle(x1, y1, width / 2, target);
+        }
+        double ux = (x2 - x1) / len;
+        double uy = (y2 - y1) / len;
+        double h = width / 2;
+        double[][] band = {{x1 - uy * h, y1 + ux * h}, {x1 + uy * h, y1 - ux * h},
+                {x2 - uy * h, y2 + ux * h}, {x2 + uy * h, y2 - ux * h}};
+        double l = target.x() - Game.BODY_HALF_W;
+        double r = target.x() + Game.BODY_HALF_W;
+        double t = target.y() - Game.BODY_HALF_H;
+        double b = target.y() + Game.BODY_HALF_H;
+        double[][] box = {{l, t}, {r, t}, {l, b}, {r, b}};
+        double[][] axes = {{1, 0}, {0, 1}, {ux, uy}, {-uy, ux}};
+        for (double[] a : axes) {
+            if (!overlaps(band, box, a)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean overlaps(double[][] p, double[][] q, double[] axis) {
+        double pMin = Double.MAX_VALUE;
+        double pMax = -Double.MAX_VALUE;
+        double qMin = Double.MAX_VALUE;
+        double qMax = -Double.MAX_VALUE;
+        for (double[] v : p) {
+            double d = v[0] * axis[0] + v[1] * axis[1];
+            pMin = Math.min(pMin, d);
+            pMax = Math.max(pMax, d);
+        }
+        for (double[] v : q) {
+            double d = v[0] * axis[0] + v[1] * axis[1];
+            qMin = Math.min(qMin, d);
+            qMax = Math.max(qMax, d);
+        }
+        return pMax >= qMin && qMax >= pMin;
+    }
+
     // 세로 기둥(가운데 x, 폭 width, 세로 top ~ bottom)과 몸통 사각형이 겹치는가.
     public static boolean column(double x, double width, double top, double bottom, GameCharacter target) {
         return target.hp() > 0 && Math.abs(target.x() - x) <= width / 2 + Game.BODY_HALF_W

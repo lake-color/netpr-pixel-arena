@@ -13,7 +13,7 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 류헌.
-// 기본 공격: 비도가 정면 벽까지 날아감 → 벽에 박힘 → 피격선 → 회수(돌아오며 한 번 더 피해).
+// 기본 공격: 비도 count 개를 정면 기준 부채꼴(양 끝 사이 각 spreadDegrees)로 던짐 → 각자 처음 닿는 벽에 박힘 → 피격선 → 회수(돌아오며 한 번 더 피해).
 // 궁극기: durationMs 동안 숨음(HIDDEN). 숨음이 끝나는 순간 상대 진영 3×3 칸에 원형 피해.
 public final class Ryuheon extends GameCharacter {
 
@@ -23,23 +23,43 @@ public final class Ryuheon extends GameCharacter {
 
     private enum Phase { FLY, STUCK, LINE, RETURN }
 
+    // 비도 하나: 던진 자리 (ox, oy)에서 방향 (ux, uy)로 날아가 wallDist 만큼 떨어진 벽에 박힌다.
+    // 위치 = 던진 자리 + 방향 × dist (날아갈 때 0 → wallDist, 돌아올 때 wallDist → 0).
     private static final class Dagger {
-        final double x;
-        final double originY; // 던진 자리(회수 끝점)
-        final int dir;        // 월드 y 진행 방향
-        double y;             // 날아가는 위치 → 박힌 벽 위치
-        double returnY;       // 돌아오는 비도의 지금 위치
+        final double ox;
+        final double oy;
+        final double ux;
+        final double uy;
+        final double wallDist;
+        double dist;
         Phase phase = Phase.FLY;
         double leftMs;
         double totalMs;
         boolean flyHit;
         boolean returnHit;
 
-        Dagger(double x, double y, int dir) {
-            this.x = x;
-            this.y = y;
-            this.originY = y;
-            this.dir = dir;
+        Dagger(double ox, double oy, double ux, double uy) {
+            this.ox = ox;
+            this.oy = oy;
+            this.ux = ux;
+            this.uy = uy;
+            this.wallDist = Math.min(toWall(ox, ux, Game.FIELD_WIDTH), toWall(oy, uy, Game.FIELD_HEIGHT));
+        }
+
+        // 한 축에서 벽까지 거리(방향 성분 u 로 나눔). 그 축으로 안 움직이면 무한.
+        private static double toWall(double p, double u, double size) {
+            if (Math.abs(u) < 1e-9) {
+                return Double.MAX_VALUE;
+            }
+            return (u > 0 ? size - p : -p) / u;
+        }
+
+        double x() {
+            return ox + ux * dist;
+        }
+
+        double y() {
+            return oy + uy * dist;
         }
 
         void enter(Phase next, double ms) {
@@ -57,8 +77,17 @@ public final class Ryuheon extends GameCharacter {
 
     @Override
     protected boolean basicAttack(BattleTools battle) {
+        GameData.Skill skill = basicSkill();
         int dir = Game.forwardY(slot());
-        daggers.add(new Dagger(x(), y() + dir * Game.BODY_HALF_H, dir));
+        // 던지는 손: 내 화면 기준 오른쪽 muzzleX (슬롯 1은 화면이 돌아가 월드에서는 반대)
+        double hx = Hitbox.clamp(x() + Game.viewSign(slot()) * skill.param("muzzleX"), 0, Game.FIELD_WIDTH);
+        double hy = y() + dir * Game.BODY_HALF_H;
+        int count = Math.max(1, skill.count());
+        double spread = Math.toRadians(skill.spreadDegrees());
+        for (int k = 0; k < count; k++) {
+            double a = count == 1 ? 0 : -spread / 2 + spread * k / (count - 1); // 정면 기준 각도
+            daggers.add(new Dagger(hx, hy, Math.sin(a), dir * Math.cos(a)));
+        }
         return true;
     }
 
@@ -75,34 +104,29 @@ public final class Ryuheon extends GameCharacter {
         while (it.hasNext()) {
             Dagger d = it.next();
             if (d.phase == Phase.FLY) {
-                d.y += d.dir * skill.speed() * dt;
-                double wall = d.dir < 0 ? 0 : Game.FIELD_HEIGHT;
-                if ((wall - d.y) * d.dir <= 0) {
-                    d.y = wall;
+                d.dist += skill.speed() * dt;
+                if (d.dist >= d.wallDist) {
+                    d.dist = d.wallDist;
                     d.enter(Phase.STUCK, skill.param("stuckMs"));
-                } else if (!d.flyHit && Hitbox.circle(d.x, d.y, skill.radius(), target)) {
+                } else if (!d.flyHit && Hitbox.circle(d.x(), d.y(), skill.radius(), target)) {
                     d.flyHit = true; // 맞혀도 벽까지 계속 날아간다
-                    battle.damage(this, target, skill.id(), skill.damage(), d.x, d.y);
-                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), d.x, d.y, d.x, d.y, 0, HIT_MS);
+                    battle.damage(this, target, skill.id(), skill.damage(), d.x(), d.y());
+                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), d.x(), d.y(), d.x(), d.y(), 0, HIT_MS);
                 }
                 continue;
             }
             if (d.phase == Phase.RETURN) {
-                // 피격선을 따라 날아갈 때와 같은 속도로 돌아온다. 지나간 구간(폭 lineWidth 직사각형)에 상대가 있으면 피해.
-                double before = d.returnY;
-                d.returnY -= d.dir * skill.speed() * dt;
-                boolean arrived = (d.originY - d.returnY) * -d.dir <= 0;
-                if (arrived) {
-                    d.returnY = d.originY;
-                }
-                double top = Math.min(before, d.returnY);
-                double bottom = Math.max(before, d.returnY);
-                if (!d.returnHit && Hitbox.column(d.x, skill.param("lineWidth"), top, bottom, target)) {
+                // 피격선을 따라 날아갈 때와 같은 속도로 돌아온다. 지나간 구간(폭 lineWidth 띠)에 상대가 있으면 피해.
+                double bx = d.x();
+                double by = d.y();
+                d.dist = Math.max(0, d.dist - skill.speed() * dt);
+                boolean arrived = d.dist <= 0;
+                if (!d.returnHit && Hitbox.segment(bx, by, d.x(), d.y(), skill.param("lineWidth"), target)) {
                     d.returnHit = true;
                     battle.damage(this, target, skill.id(), (int) skill.param("returnDamage"), target.x(),
                             target.y());
-                    battle.addTimedEffect(EffectKind.RYUHEON_SLASH, slot(), target.x(), target.y(), d.x,
-                            target.y() - d.dir, 0, HIT_MS);
+                    battle.addTimedEffect(EffectKind.RYUHEON_SLASH, slot(), target.x(), target.y(),
+                            target.x() - d.ux, target.y() - d.uy, 0, HIT_MS);
                     battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), target.x(), target.y(), target.x(),
                             target.y(), 0, HIT_MS);
                 }
@@ -117,10 +141,7 @@ public final class Ryuheon extends GameCharacter {
             }
             switch (d.phase) {
                 case STUCK -> d.enter(Phase.LINE, skill.param("lineMs"));
-                default -> { // LINE 끝 → 회수 시작
-                    d.returnY = d.y;
-                    d.enter(Phase.RETURN, 0);
-                }
+                default -> d.enter(Phase.RETURN, 0); // LINE 끝 → 회수 시작
             }
         }
     }
@@ -157,21 +178,20 @@ public final class Ryuheon extends GameCharacter {
         for (Dagger d : daggers) {
             double progress = d.totalMs > 0 ? 1 - d.leftMs / d.totalMs : 0;
             switch (d.phase) {
-                case FLY -> out.add(BattleTools.effect(EffectKind.RYUHEON_DAGGER, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
-                        0));
-                case STUCK -> out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
-                        progress));
+                case FLY -> out.add(BattleTools.effect(EffectKind.RYUHEON_DAGGER, slot(), d.x(), d.y(), d.x() + d.ux,
+                        d.y() + d.uy, 0, 0));
+                case STUCK -> out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x(), d.y(), d.x() + d.ux,
+                        d.y() + d.uy, 0, progress));
                 case LINE -> {
-                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.y, d.x, d.originY, width,
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x(), d.y(), d.ox, d.oy, width,
                             progress));
-                    out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x, d.y, d.x, d.y + d.dir, 0,
-                            progress));
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_STUCK, slot(), d.x(), d.y(), d.x() + d.ux,
+                            d.y() + d.uy, 0, progress));
                 }
                 case RETURN -> {
                     // 남은 피격선(지금 위치 ~ 던진 자리)과 돌아오는 비도
-                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x, d.returnY, d.x, d.originY, width, 1));
-                    out.add(BattleTools.effect(EffectKind.RYUHEON_RETURN, slot(), d.x, d.returnY, d.x, d.originY, width,
-                            0));
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_LINE, slot(), d.x(), d.y(), d.ox, d.oy, width, 1));
+                    out.add(BattleTools.effect(EffectKind.RYUHEON_RETURN, slot(), d.x(), d.y(), d.ox, d.oy, width, 0));
                 }
             }
         }

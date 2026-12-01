@@ -58,6 +58,7 @@ public final class Battle implements BattleTools {
     private int winner = -1;
     private String finishReason = "";
     private double elapsedMs;
+    private boolean resolvingIncoming; // incomingDamage 안에서 준 피해(반사)는 다시 바꾸지 않는다
 
     // loadouts[slot]. 서버가 미리 검증한 값만 넘긴다.
     public Battle(GameData data, Loadout slot0, Loadout slot1) {
@@ -201,8 +202,20 @@ public final class Battle implements BattleTools {
         if (target.hp() <= 0) {
             return;
         }
-        target.takeDamage(amount);
-        hits.add(new Hit(attacker.slot(), target.slot(), skillId, amount, target.hp()));
+        int dealt = (int) Math.round(amount * (1 + target.value(StatusEffect.VULNERABLE)));
+        if (!resolvingIncoming) {
+            resolvingIncoming = true;
+            try {
+                dealt = target.incomingDamage(attacker, dealt, this);
+            } finally {
+                resolvingIncoming = false;
+            }
+        }
+        if (dealt <= 0) {
+            return; // 피해 무시(나자르 실): 피격 표시도 없다
+        }
+        target.takeDamage(dealt);
+        hits.add(new Hit(attacker.slot(), target.slot(), skillId, dealt, target.hp()));
         events.add(new Net.Event(EventType.HIT, target.slot(), skillId, (float) x, (float) y));
     }
 

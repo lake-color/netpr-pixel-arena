@@ -26,6 +26,8 @@ public enum StatusEffect {
             s[VALUE] = value;
         }
     },
+    // 받는 피해 증가, 값 = 늘어나는 비율. 중첩 없음: 다시 걸면 시간과 값을 새로 덮어쓴다. (예: 나자르 촉수)
+    VULNERABLE(Kind.DEBUFF),
 
     // ===== 버프 =====
 

@@ -14,8 +14,8 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 페르세포네.
-// 기본 공격: 공격 동작 시작 → castMs 뒤 손끝 줄을 따라 정면 벽까지 빔. 맞으면 피해 + 속박(ROOT).
-// 궁극기: 왕좌에 앉아(CHANNELING: 이동·기본 공격 멈춤) 상대 진영에 밤.
+// 기본 공격: 공격 동작 시작 → castMs 뒤(GameCharacter 가 기다림) 손끝 줄을 따라 정면 벽까지 빔. 맞으면 피해 + 속박(ROOT).
+// 궁극기: 큰 보호막(shield, 궁극기가 끝나면 사라짐). 왕좌에 앉아(CHANNELING: 이동·기본 공격 멈춤) 상대 진영에 밤.
 //         대각선 참격 slashCount번(둔화 SLOW) → 마지막 큰 참격.
 public final class Persephone extends GameCharacter {
 
@@ -56,7 +56,6 @@ public final class Persephone extends GameCharacter {
         }
     }
 
-    private final List<double[]> casts = new ArrayList<>(); // 기본 공격 준비: {빔까지 남은 ms}
     private final List<Night> nights = new ArrayList<>();
     private final List<Slash> slashes = new ArrayList<>();
 
@@ -66,27 +65,19 @@ public final class Persephone extends GameCharacter {
 
     @Override
     protected boolean basicAttack(BattleTools battle) {
-        casts.add(new double[]{basicSkill().param("castMs")});
+        beam(battle);
         return true;
     }
 
     @Override
     protected void ultimateAttack(BattleTools battle) {
         apply(StatusEffect.CHANNELING);
+        setShield((int) ultimateSkill().param("shield"));
         nights.add(new Night(ultimateSkill().param("firstSlashDelayMs")));
     }
 
     @Override
     protected void update(double dt, double dtMs, BattleTools battle) {
-        Iterator<double[]> ci = casts.iterator();
-        while (ci.hasNext()) {
-            double[] c = ci.next();
-            c[0] -= dtMs;
-            if (c[0] <= 0) {
-                ci.remove();
-                beam(battle);
-            }
-        }
         GameData.Skill ult = ultimateSkill();
         Iterator<Night> ni = nights.iterator();
         while (ni.hasNext()) {
@@ -100,6 +91,7 @@ public final class Persephone extends GameCharacter {
             if (n.elapsedMs >= finalAt(ult)) {
                 ni.remove();
                 remove(StatusEffect.CHANNELING);
+                setShield(0); // 남은 보호막은 궁극기와 함께 사라진다
                 finalSlash(battle);
             }
         }

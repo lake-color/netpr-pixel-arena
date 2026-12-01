@@ -33,6 +33,15 @@ public final class Game {
     // 멈춘 동안 상대도 궁극기를 쓸 수 있고, 그러면 다시 2초로 채운다.
     public static final int ULT_FREEZE_MS = 2000;
 
+    // slot 이 움직일 수 있는 세로 범위(캐릭터 중심 y): 자기 진영(전장 절반) 안. 몸통이 가운데 선을 넘지 않는다.
+    public static double ownMinY(int slot) {
+        return (slot == 0 ? FIELD_HEIGHT / 2.0 : 0) + BODY_HALF_H;
+    }
+
+    public static double ownMaxY(int slot) {
+        return (slot == 0 ? FIELD_HEIGHT : FIELD_HEIGHT / 2.0) - BODY_HALF_H;
+    }
+
     // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).
     public static int forwardY(int slot) {
         return slot == 0 ? -1 : 1;
@@ -103,8 +112,9 @@ public final class Game {
 
     // abilityIds / cooldown 목록은 Ability 순서.
     // empowered = 노바 궁극기 강화 중. hidden = 류헌 궁극기로 숨은 중(본인 화면에만 오고, 상대 화면에는 아예 안 온다).
+    // shield = 남은 보호막(체력보다 먼저 깎임, 페르세포네 궁극기).
     public record PlayerView(int slot, String characterId, float x, float y, float facingX, float facingY,
-                             int hp, int maxHp, List<String> abilityIds,
+                             int hp, int maxHp, int shield, List<String> abilityIds,
                              List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs,
                              boolean empowered, boolean hidden) implements Serializable {
     }
@@ -129,7 +139,15 @@ public final class Game {
         PERSEPHONE_THRONE,     // 왕좌에 앉은 페르세포네 (x, y). 주인 캐릭터를 이 그림으로 바꿔 그린다
         PERSEPHONE_SLASH_WARN, // 참격 예고선 (x, y) → (x2, y2), size = 폭
         PERSEPHONE_SLASH,      // 참격 (x, y) → (x2, y2), size = 폭
-        PERSEPHONE_FINAL       // 마지막 큰 참격: 가로 띠 (x, y) → (x2, y2) 중심선, size = 높이
+        PERSEPHONE_FINAL,      // 마지막 큰 참격: 가로 띠 (x, y) → (x2, y2) 중심선, size = 높이
+        OSCAR_LASER,           // 레이저 줄기 하나 (x, y) → (x2, y2), size = 폭
+        OSCAR_HIT,             // 레이저 적중 (x, y) = 맞은 위치
+        OSCAR_FIELD,           // 궁극기 역장: 상대 진영 (x, y) ~ (x2, y2) 직사각형
+        OSCAR_FIELD_HIT,       // 역장 지속 피해 (x, y) = 맞은 위치
+        NAZAR_TENTACLE_WARN,   // 촉수 예고: 상대 진영 벽 (x, y) → 고정한 위치 (x2, y2), size = 폭
+        NAZAR_TENTACLE,        // 촉수 타격: 예고와 같은 모양
+        NAZAR_MARK,            // 받는 피해 증가 디버프가 걸린 상대 (x, y) = 상대 위치
+        NAZAR_LINK             // 궁극기 실: 나자르 (x, y) → 상대 (x2, y2). 상대가 숨었으면 나자르 화면에는 보내지 않는다
     }
 
     // slot 의 상대 진영(전장 절반) 위·아래 y. 슬롯 0의 상대 진영은 위쪽 절반.
