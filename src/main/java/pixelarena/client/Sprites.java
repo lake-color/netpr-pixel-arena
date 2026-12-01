@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
@@ -36,6 +37,10 @@ final class Sprites {
         }
     }
 
+    // 정면 그림을 좌우 반전해서 쓰는 캐릭터(폴더 이름). 시트의 정면이 뒷모습과 무기 든 손이 반대라
+    // 그대로 쓰면 상대 화면에서는 공격이 반대쪽 손에서 나가 보인다. 반전하면 걷기 왼쪽/오른쪽도 서로 바뀐다.
+    private static final Set<String> MIRROR_FRONT = Set.of("nova", "persephone", "ryuheon");
+
     private final File dir;
     private final Map<String, Anim> anims = new HashMap<>();
     private final Map<String, Optional<BufferedImage[]>> fx = new HashMap<>();
@@ -55,22 +60,49 @@ final class Sprites {
             // 시간 정보가 없으면 기본 시간
         }
         Sprites s = new Sprites(dir);
+        boolean mirror = MIRROR_FRONT.contains(dir.getName());
         for (String facing : new String[]{"back", "front"}) {
             for (Map.Entry<String, Integer> e : DEFAULT_MS.entrySet()) {
                 String name = facing + "_" + e.getKey();
-                BufferedImage[] frames = frames(new File(dir, "motion/" + name + ".png"));
+                boolean flip = mirror && facing.equals("front");
+                String file = !flip ? name : name.replace("walk_left", "walk_@").replace("walk_right", "walk_left")
+                        .replace("walk_@", "walk_right"); // 반전하면 왼쪽으로 걷는 그림 = 원래 오른쪽 그림
+                BufferedImage[] frames = frames(new File(dir, "motion/" + file + ".png"));
                 if (frames == null) {
                     return null;
                 }
-                int[] durations = durations(text, name, frames.length);
+                if (flip) {
+                    for (int i = 0; i < frames.length; i++) {
+                        frames[i] = flipped(frames[i]);
+                    }
+                }
+                int[] durations = durations(text, file, frames.length);
                 if (durations == null) {
                     durations = new int[frames.length];
                     java.util.Arrays.fill(durations, e.getValue());
                 }
-                s.anims.put(name, new Anim(frames, durations, fireFrame(text, name)));
+                s.anims.put(name, new Anim(frames, durations, fireFrame(text, file)));
             }
         }
+        s.mirrorFront = mirror;
         return s;
+    }
+
+    private boolean mirrorFront;
+
+    // 정면 그림을 좌우 반전해서 쓰는가(정면 그림에 겹쳐 그리는 그림도 같이 반전해야 한다).
+    boolean mirrorFront() {
+        return mirrorFront;
+    }
+
+    static BufferedImage flipped(BufferedImage src) {
+        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < src.getHeight(); y++) {
+            for (int x = 0; x < src.getWidth(); x++) {
+                out.setRGB(src.getWidth() - 1 - x, y, src.getRGB(x, y));
+            }
+        }
+        return out;
     }
 
     // 가로로 이어 붙인 64칸 한 줄 → 프레임 배열. 없으면 null.
