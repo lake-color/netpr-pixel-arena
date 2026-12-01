@@ -43,7 +43,7 @@ assets/
 
 원본 시트를 고치면 `python tools/export_character_art.py [<id>]`로 `characters/<id>/motion`, `fx`를 다시 내보낸다. 이펙트 이름 ↔ 시트 칸 대응은 그 스크립트의 `FX` 표에 있다.
 
-`<id>`는 데이터 파일의 캐릭터 ID다. 확정 6종: `nova`(노바), `ryuheon`(류헌), `oscar_crucia`(오스카 크루시아), `persephone`(페르세포네), `nazar`(나자르), `lasen_ernoa`(라센 에르노아). 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
+`<id>`는 데이터 파일의 캐릭터 ID다. 확정 5종: `nova`(노바), `ryuheon`(류헌), `oscar_crucia`(오스카 크루시아), `persephone`(페르세포네), `nazar`(나자르). 파일 이름은 **영문 소문자 + 밑줄**만 쓴다.
 
 ---
 

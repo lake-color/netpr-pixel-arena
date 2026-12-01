@@ -6,7 +6,6 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.character.LasenErnoa;
 import pixelarena.server.battle.character.Nazar;
 import pixelarena.server.battle.character.Nova;
 import pixelarena.server.battle.character.OscarCrucia;
@@ -22,10 +21,10 @@ public abstract class GameCharacter {
 
     // 판정 순서. 같은 틱 안의 기술 진행(update)·피해·이벤트·로그 순서가 이 순서를 따른다.
     static final List<String> UPDATE_ORDER =
-            List.of("nova", "ryuheon", "persephone", "oscar_crucia", "nazar", "lasen_ernoa");
+            List.of("nova", "ryuheon", "persephone", "oscar_crucia", "nazar");
     // 이펙트 순서. 클라이언트가 이 순서대로 겹쳐 그린다(예: 페르세포네 밤이 류헌 피격선보다 아래).
     static final List<String> EFFECT_ORDER =
-            List.of("nova", "persephone", "ryuheon", "oscar_crucia", "nazar", "lasen_ernoa");
+            List.of("nova", "persephone", "ryuheon", "oscar_crucia", "nazar");
 
     static GameCharacter create(int slot, GameData data, Loadout loadout) {
         return switch (loadout.characterId()) {
@@ -34,7 +33,6 @@ public abstract class GameCharacter {
             case "persephone" -> new Persephone(slot, data, loadout);
             case "oscar_crucia" -> new OscarCrucia(slot, data, loadout);
             case "nazar" -> new Nazar(slot, data, loadout);
-            case "lasen_ernoa" -> new LasenErnoa(slot, data, loadout);
             default -> throw new IllegalArgumentException("구현이 없는 캐릭터: " + loadout.characterId());
         };
     }
