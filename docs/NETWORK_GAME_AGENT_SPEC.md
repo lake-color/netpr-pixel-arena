@@ -134,7 +134,7 @@
 - **승리 조건(단판):** 상대 체력이 0이 되면 승리(동시에 0이면 무승부). **3분**이 지나도 안 끝나면 체력이 많은 쪽이 승리, 같으면 무승부. 남은 시간은 HUD 체력바 오른쪽에 보인다.
 - 서버는 **초당 60틱**으로 계산하고 매 틱 상태를 보낸다. 120틱은 테스트 후 결정.
 - 캐릭터·스킬·카드 수치는 데이터 파일로 관리해 추가·교체가 쉽게 한다.
-- **아군/적 표시(미러전 구분):** 모든 기술 그림(투사체·이펙트·조준선·레이저·비도·궁극기)에 주인 색 테두리를 붙인다. 내 것 = 파랑(`Ui.MINE`), 상대 것 = 빨강(`Ui.ENEMY`). 류헌 피격선도 테두리가 주인 색. (`BattleScreen.outlined`, 1px 얇은 테두리로 티만 나게)
+- **아군/적 표시(미러전 구분):** 모든 기술 그림(투사체·이펙트·조준선·레이저·비도·궁극기)에 주인 색 테두리를 붙인다. 내 것 = 파랑(`Ui.MINE`), 상대 것 = 빨강(`Ui.ENEMY`). 류헌 피격선도 테두리가 주인 색. (`EffectRenderer.outlined`, 1px 얇은 테두리로 티만 나게)
 
 ### 5.1 캐릭터 기술 (5종 모두 동작 확정·구현, 수치 `X`는 임시값 → `character_skills.properties`)
 
@@ -335,21 +335,25 @@
 | `server/battle/character/Persephone.java` | 페르세포네: 빔(속박 `ROOT`), 궁극기 보호막·왕좌(`CHANNELING`)·밤·참격(둔화 `SLOW`)·마지막 참격(`Night`, `Slash`, `finalAt`) |
 | `server/battle/character/OscarCrucia.java` | 오스카 크루시아: 레이저와 굴절(줄기마다 `Hitbox.segment`), 궁극기 역장(지속 피해·둔화) |
 | `server/battle/character/Nazar.java` | 나자르: 촉수(`Tentacle`: 고정 위치 → 벽부터 세로 기둥, 받는 피해 증가 `VULNERABLE`), 궁극기 실(`incomingDamage`: 경감·무시·반사) |
-| `client/BattleScreen.java` | 대전 화면 그리기: 시점 변환, 캐릭터 동작 선택(`pose`), 기술 이펙트(`drawEffects`, `drawDagger`, `drawStrike`, `drawBeam`), 노바 격발 동작 맞추기(`syncNovaShot`), 컷신(`drawCutins`, `drawCutin`, `cutinArt`), HUD. 동작 시계(`animClock`)는 정지 중 멈춘다 |
+| `client/battle/BattleScreen.java` | 대전 화면: 화면 갱신, 시점 변환(`viewX/viewY`), 캐릭터 동작 선택(`pose`), 피격 번쩍임. 동작 시계(`animClock`)는 정지 중 멈춘다 |
+| `client/battle/CutinRenderer.java` | 궁극기 컷인: 기운 띠, 키프레임 그림 읽기(`loadCutinArt`), 백그라운드에서 미리 기울여 그리기(`bake`) |
+| `client/battle/Hud.java` | 아래 HUD: 체력·보호막, 남은 시간, 기술 칸 |
+| `client/battle/effect/EffectRenderer.java` | 기술 이펙트: 종류별로 캐릭터 클래스(`NovaFx` 등)에 넘김, 주인 색 테두리(`outlined`), 투사체 |
+| `client/battle/effect/*Fx.java` | 캐릭터별 이펙트(서버 `battle/character/`와 짝). 노바 격발 동작 맞추기는 `NovaFx.syncShot` |
 | `client/Sprites.java` | 캐릭터 그림 한 벌(`characters/<id>/`): 동작 줄(`motion/`)과 `motion.json`의 `durations_ms`·`fire_frame`, 이펙트(`fx(이름, 프레임)`). 노바·페르세포네·류헌은 정면 그림을 좌우 반전(`MIRROR_FRONT`) |
 | `client/ClientMain.java` | 화면 전환, 서버 연결, 이미지·시트 캐시 |
 | `resources/data/character_skills.properties` | 캐릭터 기술(기본 공격·궁극기) 수치(임시값). 기술별 키는 파일 안 주석에 설명이 있다(예: 노바 `aimDelayMs`, 류헌 `stuckMs`, 오스카 `tickMs`·`slowPercent`, 나자르 `vulnerablePercent`·`reflectPercent`, 페르세포네 `shield`) |
 | `resources/data/characters.properties` | 캐릭터 5종: 이름, 그림 폴더(`art`), 체력, 이동 속도, 기본 공격·궁극기 ID |
 | `tools/export_character_art.py` | 원본 시트(`assets/raw/<id>/`) → `assets/characters/<id>/motion`·`fx` 내보내기. 이펙트 이름 ↔ 시트 칸 표(`FX`) |
 
-- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `BattleScreen`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NOVA_MUZZLE_*`).
+- 화면 연출용 임시 상수는 코드에 `임시값` 주석과 함께 있다: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수(`CUT_IN_MS`, `CUT_OUT_MS`, `BAND_THICK`, `BAND_PAIR_THICK`, `CUTIN_FRAME_MS`), 노바 총구 좌표(`NovaFx.MUZZLE_*`).
 
 ### 11.3 새 기술을 넣는 방법
 
 1. `character_skills.properties`에 기술과 필요한 키를 추가(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`(extends `GameCharacter`)에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`, 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `BattleTools.effect(...)`로 `EffectView`를 내보낸다. 피해·투사체·이펙트는 `BattleTools`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다(캐릭터 메서드는 `BattleTools`를 받는다). 버프/디버프는 `StatusEffect`에 종류를 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
-3. 그리기: `BattleScreen.drawEffects`에 종류별 그리기 추가. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
+3. 그리기: `client/battle/effect/<캐릭터>Fx.java`의 `kinds()`와 `draw`에 종류별 그리기 추가(새 캐릭터면 `CharacterFx`를 상속해 만들고 `EffectRenderer`에 등록). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. `server/battle/BattleTest`에 판정 테스트 추가.
 
 ### 11.4 화면 확인 방법

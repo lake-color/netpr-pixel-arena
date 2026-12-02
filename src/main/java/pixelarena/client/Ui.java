@@ -12,15 +12,15 @@ import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 
 // 화면 공통 색과 위젯.
-final class Ui {
+public final class Ui {
     static final Color BG = new Color(28, 30, 38);
     static final Color PANEL = new Color(40, 43, 54);
     static final Color TEXT = new Color(230, 232, 238);
     static final Color MUTED = new Color(150, 155, 170);
     static final Color ACCENT = new Color(90, 160, 255);
     static final Color WARN = new Color(255, 120, 100);
-    static final Color MINE = new Color(70, 150, 255);
-    static final Color ENEMY = new Color(240, 90, 80);
+    public static final Color MINE = new Color(70, 150, 255);
+    public static final Color ENEMY = new Color(240, 90, 80);
 
     private Ui() {
     }

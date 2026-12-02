@@ -12,6 +12,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import pixelarena.client.battle.BattleScreen;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.GameData;

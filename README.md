@@ -68,9 +68,20 @@ src/main/java/pixelarena/
       character/           캐릭터별 클래스 (Nova.java 등, extends GameCharacter): 기본 공격·궁극기
   client/
     ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
-    TitleScreen / MainScreen / SetupTab / BattleScreen / ResultScreen
+    TitleScreen / MainScreen / SetupTab / ResultScreen
     Keys.java        키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Ui.java          공통 색·위젯
+    Sprites.java     캐릭터 그림 한 벌(동작·이펙트) 읽기
+    battle/          대전 화면
+      BattleScreen.java    화면 갱신, 시점 변환, 캐릭터 그리기(동작 선택), 피격 번쩍임
+      CutinRenderer.java   궁극기 컷인(그림 미리 준비 포함)
+      Hud.java             아래 HUD: 체력, 시간, 기술 칸
+      ArenaArt.java        임시 전장 배경
+      effect/              기술 이펙트
+        EffectRenderer.java  이펙트 종류별로 캐릭터 클래스에 넘김, 주인 색 테두리, 투사체
+        FxDraw.java          그림 놓기 공통(칸, 빔, 발밑, 회전)
+        CharacterFx.java     캐릭터 이펙트 공통(서버 character/ 와 짝)
+        NovaFx / RyuheonFx / OscarCruciaFx / PersephoneFx / NazarFx
 src/main/resources/data/*.properties   캐릭터·스킬·카드 수치
 assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·JSON·미리보기
 ```
@@ -109,7 +120,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 |---|---|---|
 | 캐릭터·카드 수와 수치 | 캐릭터 5종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르), 5종 모두 데이터·그림 있음. 카드 5장, 모든 수치 임시 | `data/*.properties` |
 | 기술 수치 | 5종 모두 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간, 역장·실·보호막 수치 등) | `character_skills.properties` |
-| 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `BattleScreen` |
+| 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `CutinRenderer` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `BattleTools.fireProjectile` (구현 `Battle`) |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |

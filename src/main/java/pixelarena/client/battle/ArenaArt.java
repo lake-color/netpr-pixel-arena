@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
