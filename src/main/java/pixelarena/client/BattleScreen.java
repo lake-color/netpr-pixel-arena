@@ -388,6 +388,8 @@ final class BattleScreen extends JPanel {
             case "nova" -> new Color(120, 70, 230);
             case "ryuheon" -> new Color(190, 25, 45);
             case "persephone" -> new Color(110, 10, 35);
+            case "oscar_crucia" -> new Color(90, 50, 190);
+            case "nazar" -> new Color(30, 110, 60);
             default -> mine ? Ui.MINE : Ui.ENEMY;
         };
     }
