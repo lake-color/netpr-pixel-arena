@@ -12,7 +12,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import pixelarena.client.battle.BattleScreen;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.GameData;
@@ -86,8 +85,11 @@ class ClientTest {
         app.main.onRoomList(List.of(new Net.RoomInfo(1, "방", "bob", 1)));
         app.main.onQueue(true);
         app.main.onQueue(false);
-        app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("alice", "nova", false))));
-        app.main.onRoomState(new Net.RoomState(-1, "", List.of()));
+        app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("alice", "nova", false)),
+                Game.RANDOM_ARENA));
+        app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("bob", "nova", false),
+                new Net.RoomMember("alice", "nova", true)), "frost_citadel"));
+        app.main.onRoomState(Net.RoomState.NONE);
         app.main.showError("오류");
         for (String tab : List.of(MainScreen.CARDS, MainScreen.MATCH, MainScreen.ROOMS)) {
             app.main.showTab(tab);
@@ -127,6 +129,40 @@ class ClientTest {
         }
         assertEquals(Game.FIELD_WIDTH - 100, BattleScreen.viewX(1, 100), 0.001);
         assertEquals(100, BattleScreen.viewX(0, 100), 0.001);
+    }
+
+    // 모든 이펙트 종류를 진행도 처음·중간·끝에서 그려도 오류가 없다(그림이 있을 때와 없을 때 모두).
+    @Test
+    void everyEffectKindDraws() {
+        for (String assets : List.of("assets", "no-assets")) {
+            ClientMain app = new ClientMain(GameData.load(), new File(assets));
+            float cx = Game.FIELD_WIDTH / 2f;
+            List<Game.EffectView> effects = new java.util.ArrayList<>();
+            for (Game.EffectKind kind : Game.EffectKind.values()) {
+                float size = kind == Game.EffectKind.PERSEPHONE_NIGHT ? 0.5f : 20; // 밤은 size = 밝기 0~1
+                for (int owner = 0; owner < 2; owner++) {
+                    for (float t : new float[]{0f, 0.5f, 0.99f}) {
+                        effects.add(new Game.EffectView(kind, owner, cx, 100, cx + 40, Game.FIELD_HEIGHT - 100, size, t));
+                    }
+                }
+            }
+            List<Integer> five = List.of(0, 0, 0, 0, 0);
+            app.snapshot = new Game.Snapshot(1, List.of(
+                    new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, 0,
+                            List.of("nova_basic", "fireball", "lance", "spark", "nova_ult"), five, five, false, false),
+                    new Game.PlayerView(1, "persephone", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, 0,
+                            List.of("persephone_basic", "fireball", "lance", "spark", "persephone_ult"), five, five,
+                            false, false)),
+                    List.of(), effects, Game.MATCH_TIME_MS, 0, List.of());
+            app.battle.setSize(BattleScreen.VIEW_W, BattleScreen.VIEW_H);
+            for (int slot = 0; slot < 2; slot++) {
+                app.mySlot = slot;
+                BufferedImage img = new BufferedImage(BattleScreen.VIEW_W, BattleScreen.VIEW_H, BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = img.createGraphics();
+                app.battle.paint(g);
+                g.dispose();
+            }
+        }
     }
 
     // 정수배로 화면을 충분히 채우면 정수배, 아니면 꽉 차는 소수배.

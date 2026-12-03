@@ -18,9 +18,9 @@ import javax.imageio.ImageIO;
 //   motion/motion.json            동작별 durations_ms, fire_frame
 //   fx/<name>.png                 기술 이펙트 한 줄(64칸)
 // 파일이 없거나 못 읽으면 기본 시간·null(호출자가 임시 도형으로 그린다).
-public final class Sprites {
-    public static final int CELL = 64;
-    public static final int FOOT_Y = 60; // 칸 안 발바닥 y
+final class Sprites {
+    static final int CELL = 64;
+    static final int FOOT_Y = 60; // 칸 안 발바닥 y
 
     // 동작 이름 → 기본 프레임 시간(JSON이 없을 때).
     private static final Map<String, Integer> DEFAULT_MS = Map.of(
@@ -91,11 +91,11 @@ public final class Sprites {
     private boolean mirrorFront;
 
     // 정면 그림을 좌우 반전해서 쓰는가(정면 그림에 겹쳐 그리는 그림도 같이 반전해야 한다).
-    public boolean mirrorFront() {
+    boolean mirrorFront() {
         return mirrorFront;
     }
 
-    public static BufferedImage flipped(BufferedImage src) {
+    static BufferedImage flipped(BufferedImage src) {
         BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < src.getHeight(); y++) {
             for (int x = 0; x < src.getWidth(); x++) {
@@ -147,7 +147,7 @@ public final class Sprites {
     }
 
     // 동작 시작부터 발사 프레임이 시작될 때까지 걸리는 시간(ms). 발사 프레임이 없으면 0.
-    public int fireLeadMs(String name) {
+    int fireLeadMs(String name) {
         Anim a = anims.get(name);
         int t = 0;
         for (int i = 0; i < a.fireFrame(); i++) {
@@ -157,12 +157,12 @@ public final class Sprites {
     }
 
     // 동작 하나의 전체 길이(ms).
-    public int length(String name) {
+    int length(String name) {
         return anims.get(name).total();
     }
 
     // elapsedMs 시점의 프레임. loop가 아니면 마지막 프레임에서 멈춘다.
-    public BufferedImage frame(String name, long elapsedMs, boolean loop) {
+    BufferedImage frame(String name, long elapsedMs, boolean loop) {
         Anim a = anims.get(name);
         long t = loop ? Math.floorMod(elapsedMs, a.total()) : Math.min(elapsedMs, a.total() - 1);
         int i = 0;
@@ -174,13 +174,13 @@ public final class Sprites {
     }
 
     // 이펙트 fx/<name>.png 의 i번째 프레임(0부터, 넘치면 마지막). 파일이 없으면 null.
-    public BufferedImage fx(String name, int i) {
+    BufferedImage fx(String name, int i) {
         BufferedImage[] f = fx.computeIfAbsent(name, n -> Optional.ofNullable(frames(new File(dir, "fx/" + n + ".png"))))
                 .orElse(null);
         return f == null ? null : f[Math.max(0, Math.min(f.length - 1, i))];
     }
 
-    public BufferedImage fx(String name) {
+    BufferedImage fx(String name) {
         return fx(name, 0);
     }
 }

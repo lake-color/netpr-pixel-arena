@@ -19,6 +19,29 @@ public final class Game {
     public static final int SPAWN_MARGIN = 64;     // 임시값
     public static final boolean ALLOW_DUPLICATE_CARDS = false; // 카드 3장, 같은 카드 중복 금지
 
+    // 전장 5곳. 그림 = assets/arenas/<id>.png. 방은 방장이 고르고(기본 무작위), 빠른 매칭은 서버가 무작위로 고른다.
+    // 전장은 그림만 다르고 규칙(크기·벽)은 모두 같다.
+    public record Arena(String id, String name) {
+    }
+
+    public static final List<Arena> ARENAS = List.of(
+            new Arena("temple", "보랏빛 신전"),
+            new Arena("astral_sanctum", "별빛 성소"),
+            new Arena("frost_citadel", "서리 성채"),
+            new Arena("lava_fortress", "용암 요새"),
+            new Arena("moss_ruins", "이끼 유적"));
+    public static final String RANDOM_ARENA = "random";
+
+    // id 의 전장. 없으면 null.
+    public static Arena arena(String id) {
+        for (Arena a : ARENAS) {
+            if (a.id().equals(id)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
     // 캐릭터 판정: 몸통 사각형 24×38. 캐릭터 위치 = 사각형 중심, 발바닥 = 사각형 아래 변.
     public static final int BODY_HALF_W = 12;
     public static final int BODY_HALF_H = 19;

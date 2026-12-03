@@ -34,57 +34,72 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 ### 플레이 순서
 
 1. **타이틀**: 닉네임 입력 → `시작` (닉네임은 필수, 접속 중인 사람과 중복 불가)
-2. **메인**: 하단 탭 3개
-   - `캐릭터 · 스킬 · 키`: 캐릭터 1개, 스킬 카드 3장, 키 설정
-   - `빠른 매칭`: 대기열에 먼저 온 두 명이 바로 경기
+2. **메인**: 위쪽 바(닉네임·전적·`키 설정`·음소거) + 하단 탭 3개
+   - `카드`: 스킬 카드 3장 고르기(덱 1·2·3번 칸 = 스킬 1·2·3 키)
+   - `캐릭터 · 매칭`: 캐릭터 1개 고르기 + 빠른 매칭(대기열에 먼저 온 두 명이 바로 경기)
    - `방 목록`: 방 만들기 / 입장 → 둘 다 `준비`하면 경기
 3. **대전**: 이동 `W A S D`, 스킬 `J K L`, 궁극기 `H`. 기본 공격은 쿨타임마다 자동 발사. `Esc` 기권
-4. **결과**: 승패와 양쪽이 준 피해량 → `메인으로`
+4. **결과**: 승패, 양쪽의 남은 체력과 준 피해량 → `메인으로`
 
 ## 구조
 
 ```text
 src/main/java/pixelarena/
   common/   서버·클라이언트 공용
-    Game.java        규칙 상수, 입력 행동(Action), 능력 칸(Ability), 상태 스냅숏
-    GameData.java    캐릭터·스킬·카드 정의와 로더, 선택(Loadout) 검증
-    Net.java         메시지 정의 + TCP 연결(Connection)
+    Game.java        규칙 상수(전장 크기, 틱, 제한 시간, 궁극기 정지 2초), 입력 행동(Action), 상태 자료형(Snapshot, PlayerView, EffectView/EffectKind …)
+    GameData.java    data/*.properties 읽기, 선택(Loadout) 검증. 기술의 표준 칸 밖의 키는 params 로(skill.param("키"))
+    Net.java         메시지 정의 + TCP 연결(Connection, Java 직렬화 + 허용 클래스 필터)
   server/
-    GameServer.java      진입점. 서버에 하나씩 있는 객체를 만들어 연결하고 접속을 받는다
-    ServerLog.java       서버 터미널 로그
+    GameServer.java      진입점. 서버에 하나씩 있는 객체(접속자 목록·매칭·틱 스레드·로비 잠금)를 만들고 접속을 받는다
+    ServerLog.java       서버 터미널 로그(시각, 터미널 인코딩)
     PlayerRegistry.java  닉네임 검사·등록, 접속자 목록
-    Matchmaker.java      빠른 매칭 + 방
-    net/                 클라이언트와 메시지를 주고받는 쪽
-      ClientSession.java  접속 하나: 받은 메시지를 로비나 경기로 넘긴다
-      MatchRunner.java    경기 한 판 돌리기: 60Hz로 Battle 진행, 입력 반영, 상태 전송
+    Matchmaker.java      빠른 매칭 + 방. 두 명이 모이면 MatchRunner 시작 (잠금 순서: 로비 → MatchRunner)
+    ClientSession.java   접속 하나: 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다
+    MatchRunner.java     경기 한 판: 60Hz로 Battle 진행, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·끊김, 결과
     battle/              전투 규칙 (네트워크를 모른다)
-      Battle.java          전장: 캐릭터·투사체·이펙트를 매 틱 순서대로 움직임, 궁극기 정지, 피해, 승패, 화면 정보
-      BattleTools.java     캐릭터가 쓰는 전투 도구(인터페이스, Battle이 구현): 피해·투사체·이펙트·상대 찾기
-      GameCharacter.java   캐릭터 공통 부모: 위치·체력·이동, 버프/디버프, 쿨타임, 카드 슬롯 3칸
-      CardSkill.java       카드 스킬 한 장: 쿨타임 + 투사체
-      Projectile.java      투사체: 스스로 날아가고 닿으면 피해
-      StatusEffect.java    버프/디버프 종류 (숨음·속박·둔화·이속 강화 …)
-      Hitbox.java          충돌 계산
-      character/           캐릭터별 클래스 (Nova.java 등, extends GameCharacter): 기본 공격·궁극기
+      Battle.java          전장: 캐릭터 둘·투사체·잠깐 이펙트를 매 틱 움직임, 궁극기 정지·컷신, 승패, 받는 사람별 상태(snapshot).
+                           캐릭터가 쓰는 도구도 여기: damage(받는 피해 계산 순서는 명세 5장), fireProjectile, addTimedEffect, effect, randomEnemyPoint
+      GameCharacter.java   캐릭터 공통 부모: 위치·체력·보호막·이동, 누르는 키, 버프/디버프, 쿨타임, 기본 공격 시전(castMs), 카드 3칸.
+                           자식이 구현: basicAttack, ultimateAttack, update, onStatusEnded, addEffects, incomingDamage
+      Projectile.java      투사체(카드 스킬): 스스로 날아가고 닿으면 피해
+      StatusEffect.java    버프/디버프 종류(ROOT, SLOW, HIDDEN, VULNERABLE …)와 다시 걸 때 규칙
+      Hitbox.java          충돌 계산(원, 띠, 선분 띠, 세로 기둥)
+      character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
-    ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
-    TitleScreen / MainScreen / CardTab / KeyPanel / ResultScreen
-    Keys.java        키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
-    Ui.java          공통 색·위젯
-    Sprites.java     캐릭터 그림 한 벌(동작·이펙트) 읽기
-    battle/          대전 화면
-      BattleScreen.java    화면 갱신, 시점 변환, 캐릭터 그리기(동작 선택), 피격 번쩍임
-      CutinRenderer.java   궁극기 컷인(그림 미리 준비 포함)
-      Hud.java             아래 HUD: 체력, 시간, 기술 칸
-      ArenaArt.java        임시 전장 배경
-      effect/              기술 이펙트
-        EffectRenderer.java  이펙트 종류별로 캐릭터 클래스에 넘김, 주인 색 테두리, 투사체
-        FxDraw.java          그림 놓기 공통(칸, 빔, 발밑, 회전)
-        CharacterFx.java     캐릭터 이펙트 공통(서버 character/ 와 짝)
-        NovaFx / RyuheonFx / OscarCruciaFx / PersephoneFx / NazarFx
-src/main/resources/data/*.properties   캐릭터·스킬·카드 수치
-assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·JSON·미리보기
+    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결, 이미지 캐시, 전적, 음소거
+    TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
+    MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록)
+    CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록
+    KeyPanel.java        키 설정 창
+    ResultScreen.java    결과: 승패, 이유, 남은 체력, 준 피해량
+    BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
+    Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
+    CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
+    EffectRenderer.java  기술 이펙트: 주인 색 테두리, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
+    ArenaArt.java        임시 전장 배경(전장 그림이 없을 때만)
+    Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
+    Keys.java            키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
+    Ui.java              공통 색·위젯, 그림 그리기(선명한 축소, 임시 상자)
+src/main/resources/data/
+  characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
+  character_skills.properties  캐릭터 기술 수치(임시값). 기술별 키 설명은 파일 안 주석
+  cards.properties             스킬 카드 수치
+assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·초안(게임이 읽지 않음)
+tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·fx 내보내기(이펙트 이름 ↔ 시트 칸 표 FX)
 ```
+
+### 새 기술을 넣는 방법
+
+1. `character_skills.properties`에 기술과 필요한 키를 추가한다(새 키는 자동으로 `params`).
+2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
+   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
+3. 그리기: `client/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
+4. `server/battle/BattleTest`에 판정 테스트를 추가한다. 새 이펙트 종류는 `ClientTest.everyEffectKindDraws`가 자동으로 그려 본다.
+
+### 화면 확인 방법
+
+- `server.bat` 후 `client.bat` 두 번. 또는 `gradlew runServer` / `gradlew runClient`.
+- 자동으로 확인할 때는 클라이언트 창의 컴포넌트를 직접 눌러 매칭하고, 키 입력은 `KeyboardFocusManager`의 디스패처에 보내고, 창 내용을 PNG로 저장하는 작은 Java 드라이버를 썼다(저장소에는 없음). 궁극기 연출은 이렇게 시각을 정해 캡처해서 확인했다.
 
 ### 핵심 설계
 
@@ -109,7 +124,7 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 
 | 대상 | 경로 예 |
 |---|---|
-| 전장 | `assets/arenas/default.png` (384×624, 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`) |
+| 전장 | `assets/arenas/<id>.png` 5장: `temple`, `astral_sanctum`, `frost_citadel`, `lava_fortress`, `moss_ruins` (384×624, 그린 그림은 2배 768×1248. 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`). 목록은 `Game.ARENAS`. 방은 방장이 고르고(기본 무작위), 빠른 매칭은 서버가 무작위로 고른다 |
 | 캐릭터 | `assets/characters/<id>/` — `motion/`(동작 한 줄씩 + `motion.json`), `fx/`(기술 이펙트), `cutin/`(궁극기 컷신 `1.png` …), `icon/`(`basic.png`·`ult.png`). 64칸, 발바닥 y = 60. 내 캐릭터는 뒷모습, 상대는 정면 |
 | 원본 시트 | `assets/raw/<id>/` (게임은 읽지 않음). 고치면 `python tools/export_character_art.py`로 `motion/`·`fx/`를 다시 내보낸다 |
 | 카드 스킬 | `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체, 이미지 위쪽 = 진행 방향) |
@@ -122,14 +137,15 @@ assets/              이미지 에셋 (없으면 임시 도형으로 그림). ra
 | 기술 수치 | 5종 모두 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간, 역장·실·보호막 수치 등) | `character_skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `CutinRenderer` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
-| 스킬 '앞쪽' | 상대 진영 방향 고정 | `BattleTools.fireProjectile` (구현 `Battle`) |
+| 스킬 '앞쪽' | 상대 진영 방향 고정 | `Battle.fireProjectile` |
 | 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
 | 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
 | 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
-| 후속 기능 | 닉네임 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
+| 후속 기능 | 닉네임·전적 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
+| 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
 
 ## 직접 확인이 필요한 항목
 

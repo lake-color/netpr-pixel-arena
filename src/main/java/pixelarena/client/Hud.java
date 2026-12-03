@@ -1,4 +1,4 @@
-package pixelarena.client.battle;
+package pixelarena.client;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -6,7 +6,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.geom.Arc2D;
 import java.awt.image.BufferedImage;
-import pixelarena.client.ClientMain;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
 import pixelarena.common.GameData;

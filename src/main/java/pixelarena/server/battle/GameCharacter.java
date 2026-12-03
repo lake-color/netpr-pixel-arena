@@ -46,7 +46,8 @@ public abstract class GameCharacter {
     private final GameData.Character character;
     private final GameData.Skill basic;
     private final GameData.Skill ultimate;
-    private final CardSkill[] cards = new CardSkill[3];
+    private final GameData.Skill[] cards = new GameData.Skill[3]; // 카드 스킬 3칸(스킬 1·2·3 키)
+    private final double[] cardCooldownMs = new double[3];
     private double basicCooldownMs;
     private double basicCastLeftMs = -1; // 기본 공격 시전 중: 발사 프레임까지 남은 시간(-1 = 시전 중 아님)
     private double ultimateCooldownMs;
@@ -65,7 +66,7 @@ public abstract class GameCharacter {
         this.basic = data.skill(character.basicAttackId());
         this.ultimate = data.skill(character.ultimateId());
         for (int i = 0; i < 3; i++) {
-            cards[i] = new CardSkill(data.skill(data.card(loadout.cardIds().get(i)).skillId()));
+            cards[i] = data.skill(data.card(loadout.cardIds().get(i)).skillId());
         }
         x = Game.FIELD_WIDTH / 2.0;
         y = slot == 0 ? Game.FIELD_HEIGHT - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
@@ -78,27 +79,27 @@ public abstract class GameCharacter {
     // ===== 캐릭터마다 다른 것 (자식이 구현) =====
 
     // 기본 공격. 쿨타임마다 자동으로 불린다. false면 이번에는 쓰지 않는다(쿨타임도 돌지 않고 다음 틱에 다시 시도).
-    protected abstract boolean basicAttack(BattleTools battle);
+    protected abstract boolean basicAttack(Battle battle);
 
     // 궁극기. 쓰면 Battle이 컷신과 2초 정지를 건다.
-    protected abstract void ultimateAttack(BattleTools battle);
+    protected abstract void ultimateAttack(Battle battle);
 
     // 매 틱, 진행 중인 기술(조준선·비도·참격 등)을 이어 간다.
-    protected void update(double dt, double dtMs, BattleTools battle) {
+    protected void update(double dt, double dtMs, Battle battle) {
     }
 
     // 상대에게서 받는 피해(받는 피해 증가까지 적용한 값)를 바꾼다. 0 이하면 피해 없음. (예: 나자르 실)
     // 여기서 battle.damage 로 준 피해(반사)는 받는 쪽의 incomingDamage 를 다시 부르지 않는다.
-    protected int incomingDamage(GameCharacter attacker, int amount, BattleTools battle) {
+    protected int incomingDamage(GameCharacter attacker, int amount, Battle battle) {
         return amount;
     }
 
     // 버프/디버프가 시간이 다 되어 끝난 틱에 한 번. (예: 류헌 숨음 끝 → 일격)
-    protected void onStatusEnded(StatusEffect effect, BattleTools battle) {
+    protected void onStatusEnded(StatusEffect effect, Battle battle) {
     }
 
     // viewer 슬롯에게 보낼 이펙트 정보를 그릴 순서대로 넣는다. viewer < 0 이면 전부(테스트용).
-    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
     }
 
     // ===== 읽기 =====
@@ -201,7 +202,7 @@ public abstract class GameCharacter {
         }
         tryBasic(battle);
         for (int i = 0; i < 3; i++) {
-            cards[i].coolDown(dtMs);
+            cardCooldownMs[i] = Math.max(0, cardCooldownMs[i] - dtMs);
             if (pressed(CARD_KEYS[i])) {
                 tryCard(i, battle);
             }
@@ -284,12 +285,12 @@ public abstract class GameCharacter {
     }
 
     private void tryCard(int i, Battle battle) {
-        CardSkill card = cards[i];
-        if (hp <= 0 || !card.ready()) {
+        if (hp <= 0 || cardCooldownMs[i] > 0) {
             return;
         }
-        card.fire(this, battle);
-        battle.abilityUsed(this, card.skill, false);
+        battle.fireProjectile(this, cards[i]); // 카드 스킬은 정면으로 투사체
+        cardCooldownMs[i] = cards[i].cooldownMs();
+        battle.abilityUsed(this, cards[i], false);
     }
 
     // 테스트용: 위치를 바로 옮긴다.
@@ -321,11 +322,11 @@ public abstract class GameCharacter {
     void addStatusEffects(List<Game.EffectView> out, int viewer) {
         boolean visible = !(viewer >= 0 && slot != viewer && hidden());
         if (has(StatusEffect.ROOT) && visible) {
-            out.add(BattleTools.effect(Game.EffectKind.PERSEPHONE_ROOT, 1 - slot, x, y, x, y, 0,
+            out.add(Battle.effect(Game.EffectKind.PERSEPHONE_ROOT, 1 - slot, x, y, x, y, 0,
                     progress(StatusEffect.ROOT)));
         }
         if (has(StatusEffect.VULNERABLE) && visible) {
-            out.add(BattleTools.effect(Game.EffectKind.NAZAR_MARK, 1 - slot, x, y, x, y, 0,
+            out.add(Battle.effect(Game.EffectKind.NAZAR_MARK, 1 - slot, x, y, x, y, 0,
                     progress(StatusEffect.VULNERABLE)));
         }
     }
@@ -338,10 +339,10 @@ public abstract class GameCharacter {
         ids.add(basic.id());
         left.add((int) Math.ceil(basicCooldownMs));
         total.add(basic.cooldownMs());
-        for (CardSkill card : cards) {
-            ids.add(card.skill.id());
-            left.add((int) Math.ceil(card.cooldownLeft()));
-            total.add(card.skill.cooldownMs());
+        for (int i = 0; i < 3; i++) {
+            ids.add(cards[i].id());
+            left.add((int) Math.ceil(cardCooldownMs[i]));
+            total.add(cards[i].cooldownMs());
         }
         ids.add(ultimate.id());
         left.add((int) Math.ceil(ultimateCooldownMs));

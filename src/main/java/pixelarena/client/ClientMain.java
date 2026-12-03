@@ -22,7 +22,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import pixelarena.client.battle.BattleScreen;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
@@ -51,8 +50,8 @@ public final class ClientMain implements Connection.Listener {
     static final String BATTLE = "battle";
     static final String RESULT = "result";
 
-    public final GameData data;
-    public final Keys keys = new Keys();
+    final GameData data;
+    final Keys keys = new Keys();
     private final File assetDir;
     private final Map<String, Optional<BufferedImage>> images = new HashMap<>();
     private final Map<String, Optional<Sprites>> sprites = new HashMap<>();
@@ -70,10 +69,10 @@ public final class ClientMain implements Connection.Listener {
     private Connection conn;
 
     // 경기 상태. 수신 스레드가 쓰고 EDT가 읽는다.
-    public volatile Game.Snapshot snapshot;
-    public volatile int mySlot;
-    public volatile List<String> names = List.of("", "");
-    public final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
+    volatile Game.Snapshot snapshot;
+    volatile int mySlot;
+    volatile List<String> names = List.of("", "");
+    final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
 
     ClientMain(GameData data, File assetDir) {
         this.data = data;
@@ -137,13 +136,13 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 효과음 자리. 음소거면 재생하지 않는다. (사운드 에셋 추가 후 구현)
-    public void playSound(String name) {
+    void playSound(String name) {
         if (muted) {
             return;
         }
     }
 
-    public BufferedImage image(String path) {
+    BufferedImage image(String path) {
         if (path == null || path.isBlank()) {
             return null;
         }
@@ -159,7 +158,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 캐시 없이 파일만 읽는다(백그라운드 스레드용: image()의 캐시는 화면 스레드 전용). 없거나 못 읽으면 null.
-    public BufferedImage readImage(String path) {
+    BufferedImage readImage(String path) {
         File f = new File(assetDir, path);
         try {
             return f.isFile() ? ImageIO.read(f) : null;
@@ -169,7 +168,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null → 호출자가 임시 도형으로 그린다.
-    public Sprites sprites(String characterId) {
+    Sprites sprites(String characterId) {
         GameData.Character ch = data.character(characterId);
         if (ch == null) {
             return null;
@@ -209,7 +208,7 @@ public final class ClientMain implements Connection.Listener {
         }.execute();
     }
 
-    public void send(Msg msg) {
+    void send(Msg msg) {
         if (conn != null) {
             conn.send(msg);
         }
@@ -254,7 +253,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.RoomState r -> main.onRoomState(r);
             case Net.MatchStart m -> {
                 main.onMatchStart();
-                battle.start();
+                battle.start(m.arena());
                 show(BATTLE);
                 playSound("match_start");
             }

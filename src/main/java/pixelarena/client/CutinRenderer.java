@@ -1,4 +1,4 @@
-package pixelarena.client.battle;
+package pixelarena.client;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -12,8 +12,6 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import pixelarena.client.ClientMain;
-import pixelarena.client.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 

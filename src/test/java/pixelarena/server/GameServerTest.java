@@ -3,6 +3,7 @@ package pixelarena.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -138,6 +139,8 @@ class GameServerTest {
         Net.MatchStart mb = b.await(Net.MatchStart.class);
         assertEquals(ma.matchId(), mb.matchId());
         assertNotEquals(ma.slot(), mb.slot());
+        assertNotNull(Game.arena(ma.arena()), "빠른 매칭은 서버가 전장을 무작위로 고른다");
+        assertEquals(ma.arena(), mb.arena(), "두 사람이 같은 전장");
         assertEquals("alice", ma.nicknames().get(ma.slot()));
         assertEquals("bob", ma.nicknames().get(mb.slot()));
 
@@ -192,6 +195,34 @@ class GameServerTest {
         assertEquals(1, b.await(Net.MatchStart.class).slot());
         c.conn.send(new Net.RoomListRequest());
         assertTrue(c.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty(), "시작한 방은 목록에서 사라진다");
+    }
+
+    // 방장만 전장을 고르고, 바꾸면 준비가 풀리며, 고른 전장으로 경기가 시작된다.
+    @Test
+    void hostPicksArenaAndChangingItResetsReady() throws Exception {
+        TestClient a = joined("alice");
+        TestClient b = joined("bob");
+        a.conn.send(new Net.RoomCreate("", LOADOUT));
+        Net.RoomState created = a.await(Net.RoomState.class, r -> r.id() >= 0);
+        assertEquals(Game.RANDOM_ARENA, created.arena(), "처음은 무작위");
+        b.conn.send(new Net.RoomJoin(created.id(), LOADOUT));
+        b.await(Net.RoomState.class, r -> r.members().size() == 2);
+
+        b.conn.send(new Net.RoomArena("lava_fortress"));
+        assertTrue(b.await(Net.Error.class).text().contains("방장"), "방장이 아니면 못 고른다");
+        a.conn.send(new Net.RoomArena("no_such_arena"));
+        assertTrue(a.await(Net.Error.class).text().contains("없는"));
+
+        b.conn.send(new Net.RoomReady(true));
+        b.await(Net.RoomState.class, r -> r.members().get(1).ready());
+        a.conn.send(new Net.RoomArena("frost_citadel"));
+        Net.RoomState changed = b.await(Net.RoomState.class, r -> r.arena().equals("frost_citadel"));
+        assertFalse(changed.members().get(1).ready(), "전장을 바꾸면 준비가 풀린다");
+
+        a.conn.send(new Net.RoomReady(true));
+        b.conn.send(new Net.RoomReady(true));
+        assertEquals("frost_citadel", a.await(Net.MatchStart.class).arena());
+        assertEquals("frost_citadel", b.await(Net.MatchStart.class).arena());
     }
 
     @Test

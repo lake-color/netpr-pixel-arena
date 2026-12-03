@@ -20,7 +20,7 @@ import pixelarena.common.Game.Action;
 // 키 설정과 키보드 상태. 설정은 실행 중에만 유지한다(저장은 후속 기능).
 // 한 PC에 클라이언트 둘을 띄워 같이 조작할 수 있게, 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다
 // (useWindowsKeyState). 그러면 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다.
-public final class Keys implements KeyEventDispatcher {
+final class Keys implements KeyEventDispatcher {
 
     // 물리 키 하나. 키 위치까지 저장해서 넘버패드 Enter와 일반 Enter를 구별한다.
     record Key(int code, int location) {
@@ -118,7 +118,7 @@ public final class Keys implements KeyEventDispatcher {
         return bindings.get(a);
     }
 
-    public String label(Action a) {
+    String label(Action a) {
         Key k = bindings.get(a);
         return k == null ? "없음" : k.label();
     }
@@ -164,7 +164,7 @@ public final class Keys implements KeyEventDispatcher {
     }
 
     // 현재 입력 비트 마스크. 호출할 때마다 짧은 탭 기록을 비운다.
-    public int poll() {
+    int poll() {
         int mask = 0;
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
             if (held.contains(e.getValue()) || pressedSincePoll.contains(e.getValue()) || windowsDown(e.getValue())) {
@@ -176,7 +176,7 @@ public final class Keys implements KeyEventDispatcher {
     }
 
     // 창이 포커스를 잃으면 KEY_RELEASED가 안 올 수 있으므로 모두 뗀 것으로 본다.
-    public void clearHeld() {
+    void clearHeld() {
         held.clear();
         pressedSincePoll.clear();
     }

@@ -21,7 +21,7 @@ import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 
 // 화면 공통 색과 위젯, 그림 그리기.
-public final class Ui {
+final class Ui {
     static final Color BG = new Color(28, 30, 38);
     static final Color PANEL = new Color(40, 43, 54);
     static final Color LINE = new Color(70, 110, 170);
@@ -30,8 +30,8 @@ public final class Ui {
     static final Color ACCENT = new Color(90, 160, 255);
     static final Color GOLD = new Color(255, 210, 90);
     static final Color WARN = new Color(255, 120, 100);
-    public static final Color MINE = new Color(70, 150, 255);
-    public static final Color ENEMY = new Color(240, 90, 80);
+    static final Color MINE = new Color(70, 150, 255);
+    static final Color ENEMY = new Color(240, 90, 80);
 
     private Ui() {
     }
@@ -151,7 +151,7 @@ public final class Ui {
     }
 
     // 큰 그림을 (w, h)로 곱게 줄인 것(반씩 여러 번 줄인 뒤 마지막에 맞춤).
-    public static BufferedImage downscaled(BufferedImage src, int w, int h) {
+    static BufferedImage downscaled(BufferedImage src, int w, int h) {
         BufferedImage cur = src;
         while (cur.getWidth() / 2 >= w && cur.getHeight() / 2 >= h) {
             cur = resize(cur, cur.getWidth() / 2, cur.getHeight() / 2);

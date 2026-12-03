@@ -11,7 +11,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net.Connection;
-import pixelarena.server.net.ClientSession;
 
 // 게임 서버 진입점. 터미널 하나에서 실행한다.
 // 서버에 하나씩 있는 객체(접속자 목록·매칭·틱 스레드)를 만들어 연결하고, 접속을 받아 ClientSession에 넘긴다.

@@ -6,15 +6,14 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import pixelarena.common.Net;
-import pixelarena.server.net.ClientSession;
 
 // 닉네임을 정한 접속자 목록. 닉네임 검사·등록과 방 목록을 보낼 대상을 맡는다.
 // 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다.
-public final class PlayerRegistry {
+final class PlayerRegistry {
     private final Map<String, ClientSession> sessions = new LinkedHashMap<>(); // 닉네임 → 접속
 
     // 닉네임 설정 요청. 성공하면 Welcome을 보내고 true.
-    public boolean register(ClientSession c, String raw) {
+    boolean register(ClientSession c, String raw) {
         String nick = raw == null ? "" : raw.strip();
         String error = null;
         if (c.nickname() != null) {
@@ -38,13 +37,13 @@ public final class PlayerRegistry {
         return true;
     }
 
-    public void unregister(ClientSession c) {
+    void unregister(ClientSession c) {
         if (c.nickname() != null) {
             sessions.remove(c.nickname());
         }
     }
 
-    public int count() {
+    int count() {
         return sessions.size();
     }
 

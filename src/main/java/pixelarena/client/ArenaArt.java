@@ -1,11 +1,11 @@
-package pixelarena.client.battle;
+package pixelarena.client;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
-// 임시 전장 배경(코드로 찍는 도트 아트). assets/arenas/default.png 가 생기면 그 이미지를 대신 쓴다.
+// 임시 전장 배경(코드로 찍는 도트 아트). 전장 그림(assets/arenas/<id>.png)이 없을 때만 쓴다.
 // 한 번만 그려서 캐시한다. 좌표는 캔버스 게임 px(벽 포함), 바닥 = (fx, fy, fw, fh).
 final class ArenaArt {
     private ArenaArt() {

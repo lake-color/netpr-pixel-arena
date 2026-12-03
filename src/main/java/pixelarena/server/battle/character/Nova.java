@@ -7,7 +7,7 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.BattleTools;
+import pixelarena.server.battle.Battle;
 import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
@@ -42,7 +42,7 @@ public final class Nova extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(BattleTools battle) {
+    protected boolean basicAttack(Battle battle) {
         GameCharacter target = battle.opponent(this);
         if (target.hp() <= 0) {
             return false;
@@ -54,7 +54,7 @@ public final class Nova extends GameCharacter {
     }
 
     @Override
-    protected void ultimateAttack(BattleTools battle) {
+    protected void ultimateAttack(Battle battle) {
         GameData.Skill ult = ultimateSkill();
         double ms = ult.param("durationMs");
         apply(StatusEffect.MOVE_SPEED_UP, ms, ult.param("moveSpeedPercent") / 100.0);
@@ -70,7 +70,7 @@ public final class Nova extends GameCharacter {
 
     // 시간이 다 된 조준선 격발: 레이저·폭발 이펙트, 원 범위에 맞으면 피해.
     @Override
-    protected void update(double dt, double dtMs, BattleTools battle) {
+    protected void update(double dt, double dtMs, Battle battle) {
         Iterator<Aim> it = aims.iterator();
         while (it.hasNext()) {
             Aim aim = it.next();
@@ -94,9 +94,9 @@ public final class Nova extends GameCharacter {
     }
 
     @Override
-    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         for (Aim a : aims) {
-            out.add(BattleTools.effect(EffectKind.NOVA_AIM, slot(), a.x, a.y, a.x, a.y, radius(),
+            out.add(Battle.effect(EffectKind.NOVA_AIM, slot(), a.x, a.y, a.x, a.y, radius(),
                     1 - a.leftMs / a.totalMs));
         }
     }

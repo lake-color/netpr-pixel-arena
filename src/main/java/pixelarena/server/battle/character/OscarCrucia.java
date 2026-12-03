@@ -5,7 +5,7 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.BattleTools;
+import pixelarena.server.battle.Battle;
 import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
@@ -29,7 +29,7 @@ public final class OscarCrucia extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(BattleTools battle) {
+    protected boolean basicAttack(Battle battle) {
         int dir = Game.forwardY(slot());
         double y0 = y() + dir * Game.BODY_HALF_H;
         double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
@@ -48,13 +48,13 @@ public final class OscarCrucia extends GameCharacter {
     }
 
     @Override
-    protected void ultimateAttack(BattleTools battle) {
+    protected void ultimateAttack(Battle battle) {
         fieldLeftMs = ultimateSkill().param("durationMs");
         fieldTickMs = 0;
     }
 
     // 레이저 줄기 하나: 이펙트 + 맞으면 피해.
-    private void beam(BattleTools battle, double x1, double y1, double x2, double y2) {
+    private void beam(Battle battle, double x1, double y1, double x2, double y2) {
         GameData.Skill basic = basicSkill();
         double width = basic.param("beamWidth");
         battle.addTimedEffect(EffectKind.OSCAR_LASER, slot(), x1, y1, x2, y2, width, LASER_MS);
@@ -68,7 +68,7 @@ public final class OscarCrucia extends GameCharacter {
 
     // 역장: 상대가 상대 진영 안에 있으면 둔화, tickMs 마다 지속 피해.
     @Override
-    protected void update(double dt, double dtMs, BattleTools battle) {
+    protected void update(double dt, double dtMs, Battle battle) {
         if (fieldLeftMs <= 0) {
             return;
         }
@@ -91,9 +91,9 @@ public final class OscarCrucia extends GameCharacter {
     }
 
     @Override
-    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         if (fieldLeftMs > 0) {
-            out.add(BattleTools.effect(EffectKind.OSCAR_FIELD, slot(), 0, Game.enemyHalfTop(slot()),
+            out.add(Battle.effect(EffectKind.OSCAR_FIELD, slot(), 0, Game.enemyHalfTop(slot()),
                     Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), 0,
                     1 - fieldLeftMs / ultimateSkill().param("durationMs")));
         }

@@ -1,4 +1,4 @@
-package pixelarena.server.net;
+package pixelarena.server;
 
 import static pixelarena.server.ServerLog.log;
 
@@ -6,12 +6,10 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.Net;
 import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
-import pixelarena.server.Matchmaker;
-import pixelarena.server.PlayerRegistry;
 
 // 접속한 클라이언트 하나. 받은 메시지를 로비(PlayerRegistry·Matchmaker)나 진행 중인 경기(MatchRunner)로 넘긴다.
 // 로비 메시지는 모든 접속이 함께 쓰는 로비 잠금 안에서 처리한다. (잠금 순서: 로비 → MatchRunner)
-public final class ClientSession implements Connection.Listener {
+final class ClientSession implements Connection.Listener {
     private final Connection conn;
     private final Object lobbyLock;
     private final PlayerRegistry players;
@@ -21,42 +19,42 @@ public final class ClientSession implements Connection.Listener {
     volatile MatchRunner match;           // 경기 중이면 not null. MatchRunner가 끝날 때 직접 비운다.
     volatile int slot;
 
-    public ClientSession(Connection conn, Object lobbyLock, PlayerRegistry players, Matchmaker matchmaker) {
+    ClientSession(Connection conn, Object lobbyLock, PlayerRegistry players, Matchmaker matchmaker) {
         this.conn = conn;
         this.lobbyLock = lobbyLock;
         this.players = players;
         this.matchmaker = matchmaker;
     }
 
-    public String nickname() {
+    String nickname() {
         return nickname;
     }
 
-    public void setNickname(String nickname) {
+    void setNickname(String nickname) {
         this.nickname = nickname;
     }
 
-    public Loadout loadout() {
+    Loadout loadout() {
         return loadout;
     }
 
-    public void setLoadout(Loadout loadout) {
+    void setLoadout(Loadout loadout) {
         this.loadout = loadout;
     }
 
-    public MatchRunner match() {
+    MatchRunner match() {
         return match;
     }
 
-    public String remote() {
+    String remote() {
         return conn.remote();
     }
 
-    public String name() {
+    String name() {
         return nickname != null ? nickname : conn.remote();
     }
 
-    public void send(Msg msg) {
+    void send(Msg msg) {
         conn.send(msg);
     }
 
@@ -96,6 +94,7 @@ public final class ClientSession implements Connection.Listener {
                 case Net.RoomJoin m -> matchmaker.roomJoin(this, m.roomId(), m.loadout());
                 case Net.RoomLeave m -> matchmaker.roomLeave(this);
                 case Net.RoomReady m -> matchmaker.roomReady(this, m.ready());
+                case Net.RoomArena m -> matchmaker.roomArena(this, m.arena());
                 default -> send(new Net.Error("처리할 수 없는 요청입니다."));
             }
         }

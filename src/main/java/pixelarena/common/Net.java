@@ -50,6 +50,10 @@ public final class Net {
     public record RoomReady(boolean ready) implements Msg {
     }
 
+    // 방장만: 전장 고르기. arena = Game.ARENAS 의 id 또는 Game.RANDOM_ARENA.
+    public record RoomArena(String arena) implements Msg {
+    }
+
     // 누르고 있는 Game.Action 비트 마스크. 누가 보냈는지는 서버가 연결로 판단한다.
     public record Input(int mask) implements Msg {
     }
@@ -76,12 +80,13 @@ public final class Net {
     public record RoomMember(String nickname, String characterId, boolean ready) implements Serializable {
     }
 
-    // id < 0 이면 방에 없음.
-    public record RoomState(int id, String name, List<RoomMember> members) implements Msg {
+    // id < 0 이면 방에 없음. arena = 방장이 고른 전장 id 또는 Game.RANDOM_ARENA.
+    public record RoomState(int id, String name, List<RoomMember> members, String arena) implements Msg {
+        public static final RoomState NONE = new RoomState(-1, "", List.of(), Game.RANDOM_ARENA);
     }
 
-    // nicknames[slot] 순서.
-    public record MatchStart(int matchId, int slot, List<String> nicknames) implements Msg {
+    // nicknames[slot] 순서. arena = 이 경기의 전장 id(무작위는 서버가 이미 정함).
+    public record MatchStart(int matchId, int slot, List<String> nicknames, String arena) implements Msg {
     }
 
     public record State(Snapshot snapshot) implements Msg {

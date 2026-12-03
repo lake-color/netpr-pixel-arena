@@ -7,7 +7,7 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.BattleTools;
+import pixelarena.server.battle.Battle;
 import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
@@ -44,7 +44,7 @@ public final class Nazar extends GameCharacter {
     }
 
     @Override
-    protected boolean basicAttack(BattleTools battle) {
+    protected boolean basicAttack(Battle battle) {
         GameCharacter target = battle.opponent(this);
         if (target.hp() <= 0) {
             return false;
@@ -55,13 +55,13 @@ public final class Nazar extends GameCharacter {
     }
 
     @Override
-    protected void ultimateAttack(BattleTools battle) {
+    protected void ultimateAttack(Battle battle) {
         linkLeftMs = ultimateSkill().param("durationMs");
     }
 
     // 실: 반사(줄이기 전 피해 기준) → 줄인 피해(작으면 0).
     @Override
-    protected int incomingDamage(GameCharacter attacker, int amount, BattleTools battle) {
+    protected int incomingDamage(GameCharacter attacker, int amount, Battle battle) {
         if (linkLeftMs <= 0) {
             return amount;
         }
@@ -80,7 +80,7 @@ public final class Nazar extends GameCharacter {
     }
 
     @Override
-    protected void update(double dt, double dtMs, BattleTools battle) {
+    protected void update(double dt, double dtMs, Battle battle) {
         if (linkLeftMs > 0) {
             linkLeftMs -= dtMs;
         }
@@ -110,18 +110,18 @@ public final class Nazar extends GameCharacter {
 
     // 실(나자르 → 상대) → 촉수 예고. 숨은 상대에게 이어진 실은 상대 위치가 드러나므로 상대 본인 화면에만 보낸다.
     @Override
-    protected void addEffects(List<Game.EffectView> out, int viewer, BattleTools battle) {
+    protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         if (linkLeftMs > 0) {
             GameCharacter target = battle.opponent(this);
             boolean visible = !(viewer >= 0 && viewer != target.slot() && target.hidden());
             if (visible && target.hp() > 0) {
-                out.add(BattleTools.effect(EffectKind.NAZAR_LINK, slot(), x(), y(), target.x(), target.y(), 0,
+                out.add(Battle.effect(EffectKind.NAZAR_LINK, slot(), x(), y(), target.x(), target.y(), 0,
                         1 - linkLeftMs / ultimateSkill().param("durationMs")));
             }
         }
         double width = basicSkill().param("tentacleWidth");
         for (Tentacle tc : tentacles) {
-            out.add(BattleTools.effect(EffectKind.NAZAR_TENTACLE_WARN, slot(), tc.x, enemyWall(), tc.x, tc.y, width,
+            out.add(Battle.effect(EffectKind.NAZAR_TENTACLE_WARN, slot(), tc.x, enemyWall(), tc.x, tc.y, width,
                     1 - tc.leftMs / tc.totalMs));
         }
     }

@@ -1,4 +1,4 @@
-package pixelarena.server.net;
+package pixelarena.server;
 
 import static pixelarena.server.ServerLog.log;
 
@@ -13,11 +13,12 @@ import pixelarena.server.battle.Battle;
 
 // 경기 한 판을 돌린다: 1/60초마다 Battle을 한 틱 진행시키고, 그 결과(상태·이벤트·결과)를 두 클라이언트에 보낸다.
 // 입력·기권·접속 끊김을 받아 Battle에 넘기거나 경기를 끝낸다.
-public final class MatchRunner {
+final class MatchRunner {
     private final int id;
     private final GameData data;
     private final ScheduledExecutorService ticker;
     private final ClientSession[] players;
+    private final String arena;
     private final Battle world;
     private final int[] lastMask = new int[2];
     private final int[] damageDealt = new int[2];
@@ -26,8 +27,9 @@ public final class MatchRunner {
     private boolean over;
 
     private MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0,
-                         ClientSession slot1) {
+                         ClientSession slot1, String arena) {
         this.id = id;
+        this.arena = arena;
         this.data = data;
         this.ticker = ticker;
         this.players = new ClientSession[]{slot0, slot1};
@@ -35,9 +37,9 @@ public final class MatchRunner {
     }
 
     // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
-    public static MatchRunner begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
-                                     ClientSession b) {
-        MatchRunner match = new MatchRunner(id, data, ticker, a, b);
+    static MatchRunner begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
+                             ClientSession b, String arena) {
+        MatchRunner match = new MatchRunner(id, data, ticker, a, b, arena);
         a.slot = 0;
         b.slot = 1;
         a.match = match;
@@ -49,10 +51,10 @@ public final class MatchRunner {
     private synchronized void start() {
         List<String> names = List.of(players[0].nickname(), players[1].nickname());
         for (int slot = 0; slot < 2; slot++) {
-            players[slot].send(new Net.MatchStart(id, slot, names));
+            players[slot].send(new Net.MatchStart(id, slot, names, arena));
             players[slot].send(new Net.State(world.snapshot(0, slot)));
         }
-        log("[매치#%d 시작] %s vs %s", id, describe(0), describe(1));
+        log("[매치#%d 시작] %s vs %s · 전장 %s", id, describe(0), describe(1), Game.arena(arena).name());
         long period = 1_000_000_000L / Game.TICK_RATE;
         task = ticker.scheduleAtFixedRate(this::safeTick, period, period, TimeUnit.NANOSECONDS);
     }

@@ -30,6 +30,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
+import pixelarena.common.Game;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
@@ -87,7 +88,13 @@ final class MainScreen extends JPanel {
     private final JLabel roomTitle = Ui.title(" ", 22);
     private final JLabel[] memberLabels = {Ui.title(" ", 16), Ui.title(" ", 16)};
     private final JToggleButton readyButton = new JToggleButton("준비");
-    private Net.RoomState room = new Net.RoomState(-1, "", List.of());
+    // 방 안: 전장 고르기(방장만). 순서 = 무작위, Game.ARENAS
+    private final JButton prevArena = Ui.button("◀");
+    private final JButton nextArena = Ui.button("▶");
+    private final JLabel arenaName = Ui.title(" ", 16);
+    private final JLabel arenaNote = Ui.muted(" ");
+    private final JComponent arenaPreview = arenaPreview();
+    private Net.RoomState room = Net.RoomState.NONE;
 
     MainScreen(ClientMain app) {
         this.app = app;
@@ -170,7 +177,7 @@ final class MainScreen extends JPanel {
         queued = false;
         queueTimer.stop();
         onQueue(false);
-        onRoomState(new Net.RoomState(-1, "", List.of()));
+        onRoomState(Net.RoomState.NONE);
     }
 
     void showError(String text) {
@@ -400,7 +407,23 @@ final class MainScreen extends JPanel {
             inside.add(l);
             inside.add(Box.createVerticalStrut(10));
         }
-        inside.add(Box.createVerticalStrut(20));
+        inside.add(Box.createVerticalStrut(14));
+        JPanel arenaRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        arenaRow.setOpaque(false);
+        arenaRow.add(prevArena);
+        arenaRow.add(arenaName);
+        arenaRow.add(nextArena);
+        arenaRow.setAlignmentX(CENTER_ALIGNMENT);
+        arenaRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, arenaRow.getPreferredSize().height));
+        prevArena.addActionListener(e -> stepArena(-1));
+        nextArena.addActionListener(e -> stepArena(1));
+        inside.add(arenaRow);
+        inside.add(Box.createVerticalStrut(6));
+        inside.add(arenaPreview);
+        inside.add(Box.createVerticalStrut(4));
+        arenaNote.setAlignmentX(CENTER_ALIGNMENT);
+        inside.add(arenaNote);
+        inside.add(Box.createVerticalStrut(14));
         readyButton.setFocusable(false);
         readyButton.setFont(readyButton.getFont().deriveFont(16f));
         readyButton.setAlignmentX(CENTER_ALIGNMENT);
@@ -419,6 +442,44 @@ final class MainScreen extends JPanel {
         roomPanel.add(listView, "list");
         roomPanel.add(inside, "inside");
         return roomPanel;
+    }
+
+    // 방장이 ◀ ▶ 로 전장을 바꾼다. 서버가 바꾼 뒤 RoomState 로 다시 알려 준다.
+    private void stepArena(int step) {
+        List<String> ids = arenaChoices();
+        int i = Math.max(0, ids.indexOf(room.arena()));
+        app.send(new Net.RoomArena(ids.get(Math.floorMod(i + step, ids.size()))));
+    }
+
+    private static List<String> arenaChoices() {
+        List<String> ids = new java.util.ArrayList<>();
+        ids.add(Game.RANDOM_ARENA);
+        Game.ARENAS.forEach(a -> ids.add(a.id()));
+        return ids;
+    }
+
+    // 고른 전장의 작은 미리보기(캔버스 384×624 의 1/4). 무작위면 자리 표시.
+    private JComponent arenaPreview() {
+        JComponent c = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                Game.Arena a = Game.arena(room.arena());
+                BufferedImage img = a == null ? null : app.image("arenas/" + a.id() + ".png");
+                if (img != null) {
+                    Ui.drawImage(g, img, 0, 0, getWidth(), getHeight(), false);
+                } else {
+                    Ui.drawPlaceholder(g, 0, 0, getWidth(), getHeight(), Ui.LINE, a == null ? "무작위" : a.name());
+                }
+                g.dispose();
+            }
+        };
+        Dimension d = new Dimension(96, 156);
+        c.setPreferredSize(d);
+        c.setMinimumSize(d);
+        c.setMaximumSize(d);
+        c.setAlignmentX(CENTER_ALIGNMENT);
+        return c;
     }
 
     private void createRoom() {
@@ -483,6 +544,13 @@ final class MainScreen extends JPanel {
                     memberLabels[i].setText("상대를 기다리는 중...");
                 }
             }
+            Game.Arena a = Game.arena(state.arena());
+            arenaName.setText("전장: " + (a == null ? "무작위" : a.name()));
+            boolean host = !state.members().isEmpty() && state.members().get(0).nickname().equals(app.nickname);
+            prevArena.setEnabled(host);
+            nextArena.setEnabled(host);
+            arenaNote.setText(host ? "전장을 바꾸면 두 사람 모두 준비가 풀립니다." : "전장은 방장이 고릅니다.");
+            arenaPreview.repaint();
             if (!wasInRoom) {
                 showTab(ROOMS);
             }

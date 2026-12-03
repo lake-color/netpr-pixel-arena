@@ -1,4 +1,4 @@
-package pixelarena.client.battle;
+package pixelarena.client;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -22,10 +22,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
-import pixelarena.client.ClientMain;
-import pixelarena.client.Sprites;
-import pixelarena.client.Ui;
-import pixelarena.client.battle.effect.EffectRenderer;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.EventType;
@@ -36,15 +32,16 @@ import pixelarena.common.Net;
 // 서버 상태(월드 좌표)를 받아 그리기만 한다. 슬롯 1은 전장을 180도 돌려서 본다.
 // 매 프레임 키 상태를 서버로 보낸다(바뀌었을 때, 그리고 0.1초마다 한 번).
 // 기술 이펙트는 effect/, 궁극기 컷인은 CutinRenderer, 아래 HUD는 Hud 가 그린다.
-public final class BattleScreen extends JPanel {
+final class BattleScreen extends JPanel {
     // 화면 명세(임시): 384×720 게임 px 캔버스 = 전장 384×624(벽 포함) + HUD 96. 화면에 맞게 확대해서 띄운다(pixelScale).
-    public static final int VIEW_W = 384;
-    public static final int VIEW_H = 720;
-    public static final int HUD_HEIGHT = 96;
-    public static final int ARENA_H = VIEW_H - HUD_HEIGHT;
-    public static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
-    public static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
-    private BufferedImage background;
+    static final int VIEW_W = 384;
+    static final int VIEW_H = 720;
+    static final int HUD_HEIGHT = 96;
+    static final int ARENA_H = VIEW_H - HUD_HEIGHT;
+    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
+    static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
+    private String arena = "";      // 이번 경기 전장 id (MatchStart)
+    private BufferedImage background; // 전장 그림. 경기마다 다시 고른다
     private static final long FLASH_NANOS = 350_000_000L;
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
@@ -87,7 +84,7 @@ public final class BattleScreen extends JPanel {
     private long endingAt;      // System.nanoTime()
     private long endHoldMs;
 
-    public BattleScreen(ClientMain app) {
+    BattleScreen(ClientMain app) {
         this.app = app;
         effects = new EffectRenderer(app, this::nowMs, this::startAttack);
         cutins = new CutinRenderer(app);
@@ -111,7 +108,9 @@ public final class BattleScreen extends JPanel {
         });
     }
 
-    public void start() {
+    void start(String arena) {
+        this.arena = arena;
+        background = null;
         app.keys.clearHeld();
         flashes.clear();
         motions[0] = new Motion();
@@ -122,13 +121,13 @@ public final class BattleScreen extends JPanel {
         timer.start();
     }
 
-    public void stop() {
+    void stop() {
         onEnded = null;
         timer.stop();
     }
 
     // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
-    public void finish(boolean knockedOut, Runnable then) {
+    void finish(boolean knockedOut, Runnable then) {
         app.keys.clearHeld();
         endingAt = System.nanoTime();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
@@ -165,11 +164,11 @@ public final class BattleScreen extends JPanel {
 
     // ===== 시점 변환: 그릴 때만 쓴다. 서버 좌표는 바꾸지 않는다. =====
 
-    public static double viewX(int mySlot, double worldX) {
+    static double viewX(int mySlot, double worldX) {
         return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
     }
 
-    public static double viewY(int mySlot, double worldY) {
+    static double viewY(int mySlot, double worldY) {
         return mySlot == 0 ? worldY : Game.FIELD_HEIGHT - worldY;
     }
 
@@ -187,7 +186,7 @@ public final class BattleScreen extends JPanel {
             return;
         }
         if (background == null) {
-            BufferedImage skin = app.image("arenas/default.png"); // 있으면 전장 이미지, 없으면 임시 도트 배경
+            BufferedImage skin = app.image("arenas/" + arena + ".png"); // 있으면 전장 그림, 없으면 임시 도트 배경
             background = skin != null ? skin
                     : ArenaArt.render(VIEW_W, ARENA_H, WALL_X, WALL_Y, Game.FIELD_WIDTH, Game.FIELD_HEIGHT);
         }
@@ -211,7 +210,11 @@ public final class BattleScreen extends JPanel {
         f.clipRect(0, 0, VIEW_W, ARENA_H);
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         f.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null);
+        if (background.getWidth() > VIEW_W) {
+            Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 큰 그림(그린 그림, 2배): 화면 크기로 곱게 줄임
+        } else {
+            f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null); // 1배 도트 그림
+        }
         f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 활동 영역
         collectFlashes(me);
         int sign = Game.viewSign(me);
@@ -271,14 +274,14 @@ public final class BattleScreen extends JPanel {
 
     // 캔버스 VIEW_W×VIEW_H를 물리 픽셀 영역에 맞추는 배율.
     // 정수배로 화면의 90% 이상을 채우면 정수배(가장 선명), 아니면 꽉 차는 소수배. 1배보다 작아지면 작은 소수배 그대로.
-    public static double pixelScale(int physW, int physH) {
+    static double pixelScale(int physW, int physH) {
         double fit = Math.min(physW / (double) VIEW_W, physH / (double) VIEW_H);
         int k = (int) Math.floor(fit);
         return k >= 1 && k / fit >= 0.9 ? k : fit;
     }
 
     // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 맞춘 배율로 캔버스를 띄우는 크기.
-    public static java.awt.Dimension preferredWindowContent(java.awt.GraphicsConfiguration gc) {
+    static java.awt.Dimension preferredWindowContent(java.awt.GraphicsConfiguration gc) {
         double dpi = gc.getDefaultTransform().getScaleX();
         java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
@@ -399,7 +402,7 @@ public final class BattleScreen extends JPanel {
         return animClock;
     }
 
-    // 노바: 격발 순간에 공격 동작의 발사 프레임이 오도록, 이펙트 쪽(NovaFx)이 시작 시각을 정해 준다. 같은 조준선은 한 번만.
+    // 노바: 격발 순간에 공격 동작의 발사 프레임이 오도록, 이펙트 쪽(EffectRenderer.syncShot)이 시작 시각을 정해 준다. 같은 조준선은 한 번만.
     private void startAttack(int slot, String aimKey, long atMs) {
         Motion m = motions[slot];
         if (!aimKey.equals(m.syncedAim)) {
@@ -436,7 +439,7 @@ public final class BattleScreen extends JPanel {
             Motion m = motions[e.slot()];
             if (e.type() == EventType.ABILITY_USED) {
                 if (e.abilityId().equals("nova_basic")) {
-                    continue; // 노바 기본 공격 동작은 조준선이 생길 때가 아니라 격발 시점에 맞춘다(NovaFx)
+                    continue; // 노바 기본 공격 동작은 조준선이 생길 때가 아니라 격발 시점에 맞춘다(EffectRenderer.syncShot)
                 }
                 m.action = "attack";
                 m.actionAt = nowMs();
