@@ -280,7 +280,7 @@ final class CutinRenderer {
         int h = (int) (art.getHeight() * scale);
         double top = -h * 420.0 / 1080 - thick * 0.05;
         // 큰 그림을 한 번에 줄이면 거칠고 흐려서, 화면 픽셀 크기로 곱게 줄인다.
-        BufferedImage fine = downscaled(art, (int) Math.round(w * dev), (int) Math.round(h * dev));
+        BufferedImage fine = Ui.downscaled(art, (int) Math.round(w * dev), (int) Math.round(h * dev));
         double visTop = Math.max(top, -thick / 2 + 1.5);
         double visBottom = Math.min(top + h, thick / 2 - 1.5);
         java.awt.geom.Rectangle2D vis = new java.awt.geom.Rectangle2D.Double(
@@ -300,25 +300,6 @@ final class CutinRenderer {
         g.drawImage(fine, AffineTransform.getTranslateInstance(-w / 2.0 * dev, top * dev), null);
         g.dispose();
         return new Baked(img, ax, ay, dev);
-    }
-
-    // 큰 그림을 (w, h)로 곱게 줄인 것(반씩 여러 번 줄인 뒤 마지막에 맞춤).
-    private static BufferedImage downscaled(BufferedImage src, int w, int h) {
-        BufferedImage cur = src;
-        while (cur.getWidth() / 2 >= w && cur.getHeight() / 2 >= h) {
-            cur = resize(cur, cur.getWidth() / 2, cur.getHeight() / 2);
-        }
-        return resize(cur, Math.max(1, w), Math.max(1, h));
-    }
-
-    private static BufferedImage resize(BufferedImage src, int w, int h) {
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = out.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.drawImage(src, 0, 0, w, h, null);
-        g.dispose();
-        return out;
     }
 
     private static BufferedImage keyGreen(BufferedImage src) {

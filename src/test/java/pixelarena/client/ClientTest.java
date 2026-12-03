@@ -81,17 +81,18 @@ class ClientTest {
         ClientMain app = new ClientMain(GameData.load(), new File("no-assets"));
         app.nickname = "alice";
         app.main.onWelcome();
-        assertNotNull(app.main.setup.loadout());
-        assertEquals(null, app.data.validate(app.main.setup.loadout()), "기본 선택으로 바로 시작할 수 있다");
+        assertNotNull(app.main.loadout());
+        assertEquals(null, app.data.validate(app.main.loadout()), "기본 선택으로 바로 시작할 수 있다");
         app.main.onRoomList(List.of(new Net.RoomInfo(1, "방", "bob", 1)));
         app.main.onQueue(true);
         app.main.onQueue(false);
         app.main.onRoomState(new Net.RoomState(1, "방", List.of(new Net.RoomMember("alice", "nova", false))));
         app.main.onRoomState(new Net.RoomState(-1, "", List.of()));
         app.main.showError("오류");
-        for (String tab : List.of(MainScreen.SETUP, MainScreen.MATCH, MainScreen.ROOMS)) {
+        for (String tab : List.of(MainScreen.CARDS, MainScreen.MATCH, MainScreen.ROOMS)) {
             app.main.showTab(tab);
         }
+        app.main.keySettings.cancelCapture();
         app.title.showError("오류");
         app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(100, 30), List.of(70, 0)), 0, List.of("alice", "bob"));
         app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"));

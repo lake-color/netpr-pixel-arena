@@ -66,6 +66,7 @@ public final class ClientMain implements Connection.Listener {
 
     boolean muted;
     String nickname;               // Welcome을 받은 뒤 설정
+    int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터). 저장은 후속 기능
     private Connection conn;
 
     // 경기 상태. 수신 스레드가 쓰고 EDT가 읽는다.
@@ -234,6 +235,9 @@ public final class ClientMain implements Connection.Listener {
     private void handle(Msg msg) {
         switch (msg) {
             case Net.Welcome w -> {
+                if (!w.nickname().equals(nickname)) {
+                    wins = losses = draws = 0;
+                }
                 nickname = w.nickname();
                 main.onWelcome();
                 show(MAIN);
@@ -257,6 +261,14 @@ public final class ClientMain implements Connection.Listener {
             case Net.Result r -> {
                 // 바로 넘어가지 않고 마지막 화면(쓰러지는 동작)을 보여 준 뒤 페이드아웃 → 결과 화면.
                 boolean knockedOut = r.hpLeft().stream().anyMatch(hp -> hp <= 0);
+                if (r.winnerSlot() < 0) {
+                    draws++;
+                } else if (r.winnerSlot() == mySlot) {
+                    wins++;
+                } else {
+                    losses++;
+                }
+                main.updateRecord();
                 battle.finish(knockedOut, () -> {
                     result.showResult(r, mySlot, names);
                     show(RESULT);

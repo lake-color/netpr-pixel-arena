@@ -68,7 +68,7 @@ src/main/java/pixelarena/
       character/           캐릭터별 클래스 (Nova.java 등, extends GameCharacter): 기본 공격·궁극기
   client/
     ClientMain.java  진입점. 화면 전환, 서버 연결, 음소거 상태
-    TitleScreen / MainScreen / SetupTab / ResultScreen
+    TitleScreen / MainScreen / CardTab / KeyPanel / ResultScreen
     Keys.java        키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Ui.java          공통 색·위젯
     Sprites.java     캐릭터 그림 한 벌(동작·이펙트) 읽기

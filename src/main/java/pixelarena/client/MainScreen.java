@@ -3,8 +3,16 @@ package pixelarena.client;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -13,6 +21,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -25,9 +34,9 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 메인 화면: 하단 탭으로 3개 화면을 오간다. (1 설정 / 2 빠른 매칭 / 3 방)
+// 메인 화면: 위쪽 바(닉네임·전적·키 설정·소리) + 하단 탭으로 3개 화면을 오간다. (1 카드 / 2 캐릭터·매칭 / 3 방 목록)
 final class MainScreen extends JPanel {
-    static final String SETUP = "setup";
+    static final String CARDS = "cards";
     static final String MATCH = "match";
     static final String ROOMS = "rooms";
 
@@ -35,14 +44,24 @@ final class MainScreen extends JPanel {
     private final CardLayout tabs = new CardLayout();
     private final JPanel tabPanel = new JPanel(tabs);
     private final JToggleButton[] tabButtons = new JToggleButton[3];
-    private final JLabel who = Ui.text(" ");
+    private final JLabel who = Ui.title(" ", 15);
+    private final JLabel record = Ui.text(" ");
+    private final JButton keyButton = Ui.button("키 설정");
     private final JLabel message = Ui.muted(" ");
-    final SetupTab setup;
+    final CardTab cards;
+    final KeyPanel keySettings;
 
-    // 2번 탭: 빠른 매칭
+    // 2번 탭: 캐릭터 · 빠른 매칭
+    private final List<GameData.Character> characters;
+    private int characterIndex;
+    private final JComponent illustration;
+    private final JButton prevCharacter = Ui.button("◀");
+    private final JButton nextCharacter = Ui.button("▶");
+    private final JLabel characterName = Ui.title(" ", 22);
+    private final JLabel characterPage = Ui.muted(" ");
+    private final JLabel characterInfo = Ui.muted(" ");
     private final JButton queueButton = Ui.bigButton("빠른 매칭 시작");
-    private final JLabel queueStatus = Ui.title(" ", 16);
-    private final JLabel queueLoadout = Ui.muted(" ");
+    private final JLabel queueStatus = Ui.title(" ", 15);
     private final Timer queueTimer;
     private long queuedAt;
     private boolean queued;
@@ -51,7 +70,20 @@ final class MainScreen extends JPanel {
     private final CardLayout roomCards = new CardLayout();
     private final JPanel roomPanel = new JPanel(roomCards);
     private final DefaultListModel<Net.RoomInfo> roomModel = new DefaultListModel<>();
-    private final JList<Net.RoomInfo> roomList = new JList<>(roomModel);
+    private final JList<Net.RoomInfo> roomList = new JList<>(roomModel) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (roomModel.isEmpty()) {
+                g.setColor(Ui.MUTED);
+                g.setFont(getFont().deriveFont(14f));
+                String s = "열린 방이 없습니다. 방을 만들어 보세요.";
+                FontMetrics fm = g.getFontMetrics();
+                g.drawString(s, (getWidth() - fm.stringWidth(s)) / 2, 40);
+            }
+        }
+    };
+    private final JLabel roomCount = Ui.muted(" ");
     private final JLabel roomTitle = Ui.title(" ", 22);
     private final JLabel[] memberLabels = {Ui.title(" ", 16), Ui.title(" ", 16)};
     private final JToggleButton readyButton = new JToggleButton("준비");
@@ -59,30 +91,46 @@ final class MainScreen extends JPanel {
 
     MainScreen(ClientMain app) {
         this.app = app;
+        this.characters = app.data.characters();
         setBackground(Ui.BG);
         setLayout(new BorderLayout(0, 8));
         Ui.pad(this, 12);
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(who, BorderLayout.WEST);
-        top.add(Ui.muteButton(app), BorderLayout.EAST);
-        add(top, BorderLayout.NORTH);
+        cards = new CardTab(app);
+        keySettings = new KeyPanel(app, cards::refresh);
 
-        setup = new SetupTab(app);
+        // ----- 위쪽 바 -----
+        JPanel bar = new JPanel(new BorderLayout(10, 0));
+        bar.setBackground(Ui.PANEL);
+        Ui.framed(bar, 6);
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        left.setOpaque(false);
+        left.add(who);
+        left.add(record);
+        bar.add(left, BorderLayout.CENTER);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        right.setOpaque(false);
+        keyButton.addActionListener(e -> keySettings.open(this));
+        right.add(keyButton);
+        right.add(Ui.muteButton(app));
+        bar.add(right, BorderLayout.EAST);
+        add(bar, BorderLayout.NORTH);
+
         tabPanel.setOpaque(false);
-        tabPanel.add(setup, SETUP);
+        tabPanel.add(cards, CARDS);
+        illustration = illustrationView();
         tabPanel.add(buildMatchTab(), MATCH);
         tabPanel.add(buildRoomTab(), ROOMS);
         add(tabPanel, BorderLayout.CENTER);
 
+        // ----- 아래: 메시지 + 탭 버튼 -----
         JPanel bottom = new JPanel(new BorderLayout(0, 6));
         bottom.setOpaque(false);
         bottom.add(message, BorderLayout.NORTH);
-        JPanel bar = new JPanel(new GridLayout(1, 3, 6, 0));
-        bar.setOpaque(false);
+        JPanel tabBar = new JPanel(new GridLayout(1, 3, 6, 0));
+        tabBar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
-        String[][] defs = {{SETUP, "캐릭터 · 스킬 · 키"}, {MATCH, "빠른 매칭"}, {ROOMS, "방 목록"}};
+        String[][] defs = {{CARDS, "카드"}, {MATCH, "캐릭터 · 매칭"}, {ROOMS, "방 목록"}};
         for (int i = 0; i < 3; i++) {
             String id = defs[i][0];
             JToggleButton b = new JToggleButton(defs[i][1]);
@@ -90,29 +138,32 @@ final class MainScreen extends JPanel {
             b.setFont(b.getFont().deriveFont(15f));
             b.addActionListener(e -> showTab(id));
             group.add(b);
-            bar.add(b);
+            tabBar.add(b);
             tabButtons[i] = b;
         }
-        bottom.add(bar, BorderLayout.CENTER);
+        bottom.add(tabBar, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
         queueTimer = new Timer(500, e -> updateQueueStatus());
-        showTab(SETUP);
+        showCharacter(0);
+        showTab(MATCH);
     }
 
     void showTab(String id) {
-        setup.cancelCapture();
+        keySettings.cancelCapture();
         tabs.show(tabPanel, id);
-        tabButtons[id.equals(SETUP) ? 0 : id.equals(MATCH) ? 1 : 2].setSelected(true);
+        tabButtons[id.equals(CARDS) ? 0 : id.equals(MATCH) ? 1 : 2].setSelected(true);
         message.setText(" ");
-        if (id.equals(MATCH)) {
-            queueLoadout.setText(describe(setup.loadout()));
-        }
     }
 
     void onWelcome() {
-        who.setText("닉네임: " + app.nickname);
-        showTab(SETUP);
+        who.setText(app.nickname);
+        updateRecord();
+        showTab(MATCH);
+    }
+
+    void updateRecord() {
+        record.setText(app.wins + "승 " + app.losses + "패" + (app.draws > 0 ? " " + app.draws + "무" : ""));
     }
 
     void reset() {
@@ -132,12 +183,17 @@ final class MainScreen extends JPanel {
         message.setText(text);
     }
 
+    // 지금 고른 캐릭터(2번 탭) + 덱(1번 탭).
+    Loadout loadout() {
+        return new Loadout(characters.get(characterIndex).id(), cards.cardIds());
+    }
+
     // 매칭/방에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null.
     private Loadout readyLoadout() {
-        Loadout l = setup.loadout();
+        Loadout l = loadout();
         String error = app.data.validate(l);
-        if (error == null && !setup.keyConflicts().isEmpty()) {
-            error = "키 설정에 충돌이 있습니다. 1번 탭에서 고쳐 주세요.";
+        if (error == null && !app.keys.conflicts().isEmpty()) {
+            error = "키 설정에 충돌이 있습니다. 위쪽 '키 설정'에서 고쳐 주세요.";
         }
         if (error != null) {
             showError(error);
@@ -146,33 +202,40 @@ final class MainScreen extends JPanel {
         return l;
     }
 
-    private String describe(Loadout l) {
-        if (app.data.validate(l) != null) {
-            return "1번 탭에서 캐릭터와 스킬 카드 3장을 먼저 고르세요.";
-        }
-        StringBuilder s = new StringBuilder(app.data.character(l.characterId()).name()).append(" · ");
-        for (String id : l.cardIds()) {
-            s.append(app.data.card(id).name()).append(' ');
-        }
-        return s.toString().strip();
-    }
-
-    // ===== 2번 탭: 빠른 매칭 =====
+    // ===== 2번 탭: 캐릭터 · 빠른 매칭 =====
 
     private JPanel buildMatchTab() {
-        JPanel p = new JPanel();
+        JPanel p = new JPanel(new BorderLayout(0, 8));
         p.setBackground(Ui.PANEL);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.add(Box.createVerticalGlue());
-        p.add(Ui.title("빠른 매칭", 26));
-        p.add(Box.createVerticalStrut(10));
-        queueLoadout.setAlignmentX(CENTER_ALIGNMENT);
-        p.add(queueLoadout);
-        p.add(Box.createVerticalStrut(30));
-        p.add(queueButton);
-        p.add(Box.createVerticalStrut(20));
-        p.add(queueStatus);
-        p.add(Box.createVerticalGlue());
+        Ui.framed(p, 12);
+
+        // 가운데: ◀ 일러스트 ▶
+        JPanel center = new JPanel(new BorderLayout(6, 0));
+        center.setOpaque(false);
+        prevCharacter.addActionListener(e -> showCharacter(characterIndex - 1));
+        nextCharacter.addActionListener(e -> showCharacter(characterIndex + 1));
+        center.add(arrow(prevCharacter), BorderLayout.WEST);
+        center.add(illustration, BorderLayout.CENTER);
+        center.add(arrow(nextCharacter), BorderLayout.EAST);
+        p.add(center, BorderLayout.CENTER);
+
+        // 아래: 이름, 작은 글씨 설명, 매칭 버튼
+        JPanel south = new JPanel();
+        south.setOpaque(false);
+        south.setLayout(new BoxLayout(south, BoxLayout.Y_AXIS));
+        characterPage.setAlignmentX(CENTER_ALIGNMENT);
+        south.add(characterPage);
+        south.add(characterName);
+        south.add(Box.createVerticalStrut(4));
+        characterInfo.setAlignmentX(CENTER_ALIGNMENT);
+        characterInfo.setHorizontalAlignment(JLabel.CENTER);
+        south.add(characterInfo);
+        south.add(Box.createVerticalStrut(14));
+        south.add(queueButton);
+        south.add(Box.createVerticalStrut(8));
+        south.add(queueStatus);
+        p.add(south, BorderLayout.SOUTH);
+
         queueButton.addActionListener(e -> {
             if (queued) {
                 app.send(new Net.QueueLeave());
@@ -184,6 +247,61 @@ final class MainScreen extends JPanel {
             }
         });
         return p;
+    }
+
+    // 화살표 버튼은 일러스트 높이로 늘어나지 않게 세로 가운데에 작게.
+    private static JPanel arrow(JButton b) {
+        b.setMargin(new java.awt.Insets(0, 0, 0, 0));
+        b.setPreferredSize(new Dimension(40, 56));
+        JPanel p = new JPanel(new java.awt.GridBagLayout());
+        p.setOpaque(false);
+        p.add(b);
+        return p;
+    }
+
+    // 캐릭터 일러스트: assets/<art>/illust.png (예: characters/nova/illust.png). 없으면 자리 표시.
+    private JComponent illustrationView() {
+        JComponent v = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GameData.Character ch = characters.get(characterIndex);
+                BufferedImage art = app.image(ch.art() + "/illust.png");
+                if (art != null) {
+                    Ui.drawImage(g, art, 0, 0, getWidth(), getHeight(), false);
+                } else {
+                    Ui.drawPlaceholder(g, 0, 0, getWidth(), getHeight(), Ui.LINE, ch.name() + "\n일러스트 자리");
+                }
+                g.dispose();
+            }
+        };
+        v.setPreferredSize(new Dimension(260, 300));
+        // 일러스트를 눌러도 다음 캐릭터
+        v.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (prevCharacter.isEnabled()) {
+                    showCharacter(characterIndex + (e.getX() < v.getWidth() / 2 ? -1 : 1));
+                }
+            }
+        });
+        return v;
+    }
+
+    private void showCharacter(int index) {
+        int n = characters.size();
+        characterIndex = (index % n + n) % n;
+        GameData.Character ch = characters.get(characterIndex);
+        characterName.setText(ch.name());
+        characterPage.setText((characterIndex + 1) + " / " + n);
+        GameData.Skill basic = app.data.skill(ch.basicAttackId());
+        GameData.Skill ult = app.data.skill(ch.ultimateId());
+        characterInfo.setText("<html><div style='text-align:center'>" + Ui.escape(ch.description())
+                + " · 체력 " + ch.maxHp()
+                + "<br>기본 공격: " + Ui.escape(basic.name()) + " (" + basic.cooldownMs() / 1000.0 + "초마다 자동)"
+                + "<br>궁극기: " + Ui.escape(ult.name()) + "</div></html>");
+        illustration.repaint();
     }
 
     void onQueue(boolean queued) {
@@ -213,26 +331,56 @@ final class MainScreen extends JPanel {
     private JPanel buildRoomTab() {
         roomPanel.setOpaque(false);
 
-        JPanel listView = new JPanel(new BorderLayout(0, 8));
+        // 방 목록을 테두리 상자로 감싼다: 제목줄 / 목록 / 버튼줄
+        JPanel listView = Ui.framed(new JPanel(new BorderLayout(0, 8)), 12);
         listView.setBackground(Ui.PANEL);
-        Ui.pad(listView, 12);
-        listView.add(Ui.title("방 목록", 22), BorderLayout.NORTH);
+        JPanel head = new JPanel(new BorderLayout());
+        head.setOpaque(false);
+        head.add(Ui.title("방 목록", 20), BorderLayout.WEST);
+        head.add(roomCount, BorderLayout.EAST);
+        listView.add(head, BorderLayout.NORTH);
+
         roomList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        roomList.setBackground(Ui.BG);
+        roomList.setForeground(Ui.TEXT);
+        roomList.setSelectionBackground(Ui.LINE);
+        roomList.setSelectionForeground(Ui.TEXT);
         roomList.setFont(roomList.getFont().deriveFont(15f));
         roomList.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean selected, boolean focus) {
                 Net.RoomInfo r = (Net.RoomInfo) value;
-                String text = "#" + r.id() + "  " + r.name() + "   ·  방장 " + r.host() + "   ·  " + r.players() + "/2";
-                return super.getListCellRendererComponent(list, text, index, selected, focus);
+                boolean full = r.players() >= 2;
+                String text = "<html><b>#" + r.id() + "  " + Ui.escape(r.name()) + "</b>"
+                        + "<br><font color='#969aaa'>방장 " + Ui.escape(r.host()) + " · " + r.players() + "/2"
+                        + (full ? " · 가득 참" : "") + "</font></html>";
+                JLabel l = (JLabel) super.getListCellRendererComponent(list, text, index, selected, false);
+                l.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 0, Ui.PANEL),
+                        BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+                if (full && !selected) {
+                    l.setForeground(Ui.MUTED);
+                }
+                return l;
             }
         });
-        listView.add(new JScrollPane(roomList), BorderLayout.CENTER);
+        roomList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    joinRoom();
+                }
+            }
+        });
+        JScrollPane scroll = new JScrollPane(roomList);
+        scroll.setBorder(BorderFactory.createLineBorder(Ui.BG.brighter()));
+        listView.add(scroll, BorderLayout.CENTER);
+
         JButton refresh = Ui.button("새로고침");
         JButton create = Ui.button("방 만들기");
         JButton join = Ui.button("입장");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttons = new JPanel(new GridLayout(1, 3, 6, 0));
         buttons.setOpaque(false);
         buttons.add(refresh);
         buttons.add(create);
@@ -242,7 +390,7 @@ final class MainScreen extends JPanel {
         create.addActionListener(e -> createRoom());
         join.addActionListener(e -> joinRoom());
 
-        JPanel inside = new JPanel();
+        JPanel inside = Ui.framed(new JPanel(), 12);
         inside.setBackground(Ui.PANEL);
         inside.setLayout(new BoxLayout(inside, BoxLayout.Y_AXIS));
         inside.add(Box.createVerticalGlue());
@@ -270,7 +418,6 @@ final class MainScreen extends JPanel {
 
         roomPanel.add(listView, "list");
         roomPanel.add(inside, "inside");
-        roomPanel.setBorder(BorderFactory.createEmptyBorder());
         return roomPanel;
     }
 
@@ -301,6 +448,7 @@ final class MainScreen extends JPanel {
         Net.RoomInfo selected = roomList.getSelectedValue();
         roomModel.clear();
         rooms.forEach(roomModel::addElement);
+        roomCount.setText(rooms.size() + "개");
         if (selected != null) {
             for (int i = 0; i < roomModel.size(); i++) {
                 if (roomModel.get(i).id() == selected.id()) {
@@ -350,7 +498,12 @@ final class MainScreen extends JPanel {
         updateLock();
     }
 
+    // 매칭 대기·방에 있는 동안은 들고 들어간 캐릭터·덱·키가 바뀌지 않게 잠근다.
     private void updateLock() {
-        setup.setLocked(queued || room.id() >= 0);
+        boolean locked = queued || room.id() >= 0;
+        cards.setLocked(locked);
+        keySettings.setLocked(locked);
+        prevCharacter.setEnabled(!locked);
+        nextCharacter.setEnabled(!locked);
     }
 }
