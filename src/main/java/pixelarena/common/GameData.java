@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-// 캐릭터·스킬·카드 정의. 수치는 data/*.properties 에서 읽는다(캐릭터·카드 수와 수치는 미결정 → 임시값).
+// 캐릭터·스킬·카드 정의. 수치는 data/*.properties 에서 읽는다(캐릭터 5종, 카드 8장. 수치는 임시값).
 public final class GameData {
 
     // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌 등)의 추가 수치는 params.
@@ -33,7 +33,7 @@ public final class GameData {
 
     // 이 밖의 키는 기술별 추가 수치(params). image 는 카드 그림(cards.properties).
     private static final Set<String> SKILL_KEYS = Set.of("name", "description", "icon", "projectile", "speed", "damage",
-            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image");
+            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image", "kind");
 
     // art = 캐릭터 그림 폴더(assets 기준, 예: characters/nova). 동작·이펙트·컷신·아이콘이 그 안에 있다.
     public record Character(String id, String name, String description, String art,
@@ -41,7 +41,9 @@ public final class GameData {
     }
 
     // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
-    public record Card(String id, String name, String image, String skillId) {
+    // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막).
+    public record Card(String id, String name, String image, String skillId, String kind) {
+        public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier");
     }
 
     private final Map<String, Skill> skills = new LinkedHashMap<>();
@@ -72,7 +74,11 @@ public final class GameData {
                 throw new IllegalStateException("카드 ID가 캐릭터 기술 ID와 겹칩니다: " + id);
             }
             data.skills.put(id, skill(dp, k, id));
-            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id));
+            String kind = dp.getProperty(k + "kind", "projectile").trim();
+            if (!Card.KINDS.contains(kind)) {
+                throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
+            }
+            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id, kind));
         }
         return data;
     }

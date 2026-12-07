@@ -47,6 +47,7 @@ public abstract class GameCharacter {
     private final GameData.Skill basic;
     private final GameData.Skill ultimate;
     private final GameData.Skill[] cards = new GameData.Skill[3]; // 카드 스킬 3칸(스킬 1·2·3 키)
+    private final String[] cardKinds = new String[3];             // 카드 쓰는 방식(GameData.Card.kind)
     private final double[] cardCooldownMs = new double[3];
     private double basicCooldownMs;
     private double basicCastLeftMs = -1; // 기본 공격 시전 중: 발사 프레임까지 남은 시간(-1 = 시전 중 아님)
@@ -56,6 +57,9 @@ public abstract class GameCharacter {
     private double y;
     private int hp;
     private int shield; // 체력보다 먼저 깎이는 보호막
+    private int barrier; // 수호 결계 카드 보호막: shield 보다 먼저 깎이고, 시간이 다 되면 사라진다
+    private double barrierLeftMs;
+    private double barrierTotalMs;
     private int heldMask;
     private int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
     private final double[][] statuses = new double[StatusEffect.values().length][3]; // StatusEffect 순서
@@ -66,7 +70,9 @@ public abstract class GameCharacter {
         this.basic = data.skill(character.basicAttackId());
         this.ultimate = data.skill(character.ultimateId());
         for (int i = 0; i < 3; i++) {
-            cards[i] = data.skill(data.card(loadout.cardIds().get(i)).skillId());
+            GameData.Card card = data.card(loadout.cardIds().get(i));
+            cards[i] = data.skill(card.skillId());
+            cardKinds[i] = card.kind();
         }
         x = Game.FIELD_WIDTH / 2.0;
         y = slot == 0 ? Game.FIELD_HEIGHT - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
@@ -124,8 +130,9 @@ public abstract class GameCharacter {
         return hp;
     }
 
+    // 남은 보호막 전부(궁극기 보호막 + 수호 결계).
     public int shield() {
-        return shield;
+        return shield + barrier;
     }
 
     // 보호막을 이 값으로 정한다(0 = 없앰).
@@ -222,8 +229,15 @@ public abstract class GameCharacter {
         pressedLatch = 0;
     }
 
-    // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded.
+    // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded. 수호 결계 시간도 여기서 줄인다.
     void tickStatuses(double dtMs, Battle battle) {
+        if (barrierLeftMs > 0) {
+            barrierLeftMs -= dtMs;
+            if (barrierLeftMs <= 0 || barrier <= 0) {
+                barrierLeftMs = 0;
+                barrier = 0;
+            }
+        }
         boolean[] ended = new boolean[statuses.length];
         for (StatusEffect e : StatusEffect.values()) {
             double[] s = statuses[e.ordinal()];
@@ -239,32 +253,49 @@ public abstract class GameCharacter {
         }
     }
 
-    // 보호막이 먼저 막고, 남은 만큼 체력이 깎인다.
+    // 수호 결계 → 보호막 순서로 먼저 막고, 남은 만큼 체력이 깎인다.
     void takeDamage(int amount) {
+        int byBarrier = Math.min(barrier, amount);
+        barrier -= byBarrier;
+        amount -= byBarrier;
         int absorbed = Math.min(shield, amount);
         shield -= absorbed;
         hp = Math.max(0, hp - (amount - absorbed));
+    }
+
+    // 밀려난다(스파크 카드). 자기 진영 밖으로는 나가지 않는다. 숨은 중에도 밀린다.
+    void push(double dx, double dy) {
+        x = Hitbox.clamp(x + dx, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
+        y = Hitbox.clamp(y + dy, Game.ownMinY(slot), Game.ownMaxY(slot));
     }
 
     private boolean pressed(Action action) {
         return action.isIn(heldMask | pressedLatch);
     }
 
-    // 누르는 방향(내 화면 기준)으로 이동. 화면 기준 방향을 월드 방향으로 바꾸는 일은 여기서 한 번만 한다.
+    // 누르는 방향(내 화면 기준)으로 이동. 화면 기준 방향을 월드 방향으로 바꾸는 일은 heldDirection 에서 한 번만 한다.
     // 가운데 선을 넘지 못한다(자기 진영 안에서만).
     private void move(double dt) {
+        double[] d = heldDirection();
+        if (d == null || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
+            return;
+        }
+        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP))
+                * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
+        push(d[0] * step, d[1] * step); // 자기 진영 안
+    }
+
+    // 누르고 있는 이동 방향(월드 기준 단위 벡터). 안 누르면 null.
+    private double[] heldDirection() {
         int mask = heldMask;
         double vx = (Action.MOVE_RIGHT.isIn(mask) ? 1 : 0) - (Action.MOVE_LEFT.isIn(mask) ? 1 : 0);
         double vy = (Action.MOVE_DOWN.isIn(mask) ? 1 : 0) - (Action.MOVE_UP.isIn(mask) ? 1 : 0);
-        if ((vx == 0 && vy == 0) || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
-            return;
+        if (vx == 0 && vy == 0) {
+            return null;
         }
         double len = Math.hypot(vx, vy);
-        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP))
-                * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
         int sign = Game.viewSign(slot);
-        x = Hitbox.clamp(x + vx / len * sign * step, Game.BODY_HALF_W, Game.FIELD_WIDTH - Game.BODY_HALF_W);
-        y = Hitbox.clamp(y + vy / len * sign * step, Game.ownMinY(slot), Game.ownMaxY(slot)); // 자기 진영 안
+        return new double[]{vx / len * sign, vy / len * sign};
     }
 
     // 숨은 동안은 기본 공격이 나가지 않는다(던지는 순간 위치가 드러나므로). 행동 불가 중에도 멈춘다(임시 결정).
@@ -284,13 +315,44 @@ public abstract class GameCharacter {
         battle.abilityUsed(this, basic, false);
     }
 
+    // 카드 쓰기. 쓰는 방식은 카드 종류(cards.properties 의 kind)마다 다르다.
     private void tryCard(int i, Battle battle) {
         if (hp <= 0 || cardCooldownMs[i] > 0) {
             return;
         }
-        battle.fireProjectile(this, cards[i]); // 카드 스킬은 정면으로 투사체
-        cardCooldownMs[i] = cards[i].cooldownMs();
-        battle.abilityUsed(this, cards[i], false);
+        GameData.Skill s = cards[i];
+        switch (cardKinds[i]) {
+            case "meteor" -> battle.dropMeteor(this, s);
+            case "blink" -> {
+                if (!blink(s.range(), battle)) {
+                    return; // 속박·왕좌 중에는 못 쓴다(쿨타임도 돌지 않음)
+                }
+            }
+            case "barrier" -> {
+                barrier = (int) s.param("shield"); // 다시 쓰면 새로 채운다(겹치지 않음)
+                barrierLeftMs = s.param("durationMs");
+                barrierTotalMs = barrierLeftMs;
+            }
+            default -> battle.fireProjectile(this, s); // 정면으로 투사체
+        }
+        cardCooldownMs[i] = s.cooldownMs();
+        battle.abilityUsed(this, s, false);
+    }
+
+    // 블링크: 누르는 방향으로 distance 만큼 순간이동. 안 누르면 뒤로(내 진영 쪽). 자기 진영 밖으로는 못 간다.
+    private boolean blink(double distance, Battle battle) {
+        if (has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
+            return false;
+        }
+        double[] d = heldDirection();
+        if (d == null) {
+            d = new double[]{0, -Game.forwardY(slot)};
+        }
+        double fromX = x;
+        double fromY = y;
+        push(d[0] * distance, d[1] * distance);
+        battle.addTimedEffect(Game.EffectKind.CARD_BLINK, slot, fromX, fromY, x, y, 0, 300);
+        return true;
     }
 
     // 테스트용: 위치를 바로 옮긴다.
@@ -316,7 +378,7 @@ public abstract class GameCharacter {
 
     // ===== 화면 정보 =====
 
-    // 이 캐릭터에게 걸린 디버프의 표시: 속박(ROOT), 받는 피해 증가(VULNERABLE).
+    // 이 캐릭터에게 걸린 상태의 표시: 속박(ROOT), 받는 피해 증가(VULNERABLE), 둔화(SLOW), 수호 결계.
     // 효과 종류 이름(PERSEPHONE_ROOT)은 클라이언트 그림 이름이라 그대로 둔다. owner = 건 쪽(1:1이므로 상대).
     // 숨은 캐릭터는 상대 화면에 위치가 새지 않도록 넣지 않는다.
     void addStatusEffects(List<Game.EffectView> out, int viewer) {
@@ -328,6 +390,13 @@ public abstract class GameCharacter {
         if (has(StatusEffect.VULNERABLE) && visible) {
             out.add(Battle.effect(Game.EffectKind.NAZAR_MARK, 1 - slot, x, y, x, y, 0,
                     progress(StatusEffect.VULNERABLE)));
+        }
+        if (has(StatusEffect.SLOW) && visible) {
+            out.add(Battle.effect(Game.EffectKind.SLOWED, 1 - slot, x, y, x, y, 0, progress(StatusEffect.SLOW)));
+        }
+        if (barrier > 0 && visible) { // 수호 결계는 자기 버프라 owner = 자기
+            out.add(Battle.effect(Game.EffectKind.CARD_BARRIER, slot, x, y, x, y, 0,
+                    1 - barrierLeftMs / barrierTotalMs));
         }
     }
 

@@ -1,6 +1,5 @@
 package pixelarena.client;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -10,15 +9,10 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -38,7 +32,8 @@ final class CardTab extends JPanel {
     private final JLabel[] slotKeys = new JLabel[3];
     private final List<CardView> collection = new ArrayList<>();
     private final JLabel hint = Ui.muted(" ");
-    private final JLabel info = Ui.muted(" ");
+    private final Detail detail = new Detail();
+    private String hovered;          // 마우스가 올라간 카드(설명 칸에 먼저 보인다)
     private int pickedSlot = -1;     // 먼저 누른 덱 칸
     private String pickedCard;       // 먼저 누른 목록 카드(덱에 없는 것)
     private boolean locked;
@@ -53,11 +48,10 @@ final class CardTab extends JPanel {
         setLayout(new BorderLayout(0, 10));
 
         // ----- 위: 내 덱 3장 -----
-        JPanel deckBox = Ui.framed(new JPanel(new BorderLayout(0, 6)), 10);
-        deckBox.setBackground(Ui.PANEL);
+        JPanel deckBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
         JPanel deckHead = new JPanel(new BorderLayout());
         deckHead.setOpaque(false);
-        deckHead.add(Ui.title("내 덱", 18), BorderLayout.WEST);
+        deckHead.add(Ui.heading("내 덱"), BorderLayout.WEST);
         deckHead.add(hint, BorderLayout.EAST);
         deckBox.add(deckHead, BorderLayout.NORTH);
         JPanel slots = new JPanel(new GridLayout(1, 3, 10, 0));
@@ -67,11 +61,10 @@ final class CardTab extends JPanel {
             JPanel cell = new JPanel(new BorderLayout(0, 2));
             cell.setOpaque(false);
             deckViews[i] = new CardView(true);
-            deckViews[i].setPreferredSize(new Dimension(110, 158));
+            deckViews[i].setPreferredSize(new Dimension(108, 150));
             deckViews[i].onClick(() -> clickSlot(slot));
             cell.add(deckViews[i], BorderLayout.CENTER);
-            slotKeys[i] = Ui.title(" ", 13);
-            slotKeys[i].setForeground(Ui.MUTED);
+            slotKeys[i] = keyCap();
             cell.add(slotKeys[i], BorderLayout.SOUTH);
             slots.add(cell);
         }
@@ -79,15 +72,14 @@ final class CardTab extends JPanel {
         add(deckBox, BorderLayout.NORTH);
 
         // ----- 아래: 전체 카드 목록 -----
-        JPanel listBox = Ui.framed(new JPanel(new BorderLayout(0, 6)), 10);
-        listBox.setBackground(Ui.PANEL);
-        listBox.add(Ui.title("카드 목록", 16), BorderLayout.NORTH);
+        JPanel listBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
+        listBox.add(Ui.heading("카드 목록  " + cards.size() + "장"), BorderLayout.NORTH);
         JPanel grid = new JPanel(new GridLayout(0, 4, 8, 8));
         grid.setOpaque(false);
         for (GameData.Card c : cards) {
             CardView v = new CardView(false);
             v.cardId = c.id();
-            v.setPreferredSize(new Dimension(90, 128));
+            v.setPreferredSize(new Dimension(84, 112));
             v.onClick(() -> clickCard(c.id()));
             collection.add(v);
             grid.add(v);
@@ -95,20 +87,12 @@ final class CardTab extends JPanel {
         JPanel top = new JPanel(new BorderLayout()); // 줄 높이가 늘어나지 않게 위로 붙인다
         top.setOpaque(false);
         top.add(grid, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(top);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        JScrollPane scroll = Ui.scroll(top);
         listBox.add(scroll, BorderLayout.CENTER);
         add(listBox, BorderLayout.CENTER);
 
-        JPanel south = new JPanel();
-        south.setOpaque(false);
-        south.setLayout(new BoxLayout(south, BoxLayout.Y_AXIS));
-        south.add(info);
-        south.add(Box.createVerticalStrut(2));
-        add(south, BorderLayout.SOUTH);
+        // ----- 아래: 고른(또는 마우스가 올라간) 카드 설명 -----
+        add(Ui.boxed(detail, 10), BorderLayout.SOUTH);
 
         refresh();
     }
@@ -130,7 +114,7 @@ final class CardTab extends JPanel {
         for (int i = 0; i < 3; i++) {
             deckViews[i].cardId = deck[i];
             deckViews[i].picked = pickedSlot == i;
-            slotKeys[i].setText("스킬 " + (i + 1) + " · " + app.keys.label(SLOT_KEYS[i]));
+            slotKeys[i].setText("스킬 " + (i + 1) + "|" + app.keys.label(SLOT_KEYS[i]));
         }
         List<String> inDeck = List.of(deck);
         for (CardView v : collection) {
@@ -145,17 +129,44 @@ final class CardTab extends JPanel {
             hint.setText(pickedCard != null ? "넣을 덱 칸을 고르세요"
                     : pickedSlot >= 0 ? "바꿀 카드나 다른 칸을 고르세요" : " ");
         }
-        String shown = pickedCard != null ? pickedCard : pickedSlot >= 0 ? deck[pickedSlot] : null;
-        info.setText(shown == null ? "카드를 누르면 설명이 나옵니다." : describe(shown));
         repaint();
     }
 
-    private String describe(String cardId) {
-        GameData.Card card = app.data.card(cardId);
-        GameData.Skill s = app.data.skill(card.skillId());
-        return "<html><b>" + Ui.escape(card.name()) + "</b> - " + Ui.escape(s.description()) + "<br>피해 " + s.damage()
-                + (s.count() > 1 ? " × " + s.count() : "") + " · 쿨타임 " + s.cooldownMs() / 1000.0 + "초"
-                + " · 사거리 " + (int) s.range() + "</html>";
+    // 설명 칸에 보일 카드: 마우스가 올라간 카드 → 고른 카드 → 고른 덱 칸.
+    private String shownCard() {
+        return hovered != null ? hovered : pickedCard != null ? pickedCard : pickedSlot >= 0 ? deck[pickedSlot] : null;
+    }
+
+    // 덱 칸 아래 키 표시(키캡 모양).
+    private static JLabel keyCap() {
+        JLabel l = new JLabel(" ", JLabel.CENTER) {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = Ui.smooth(g0);
+                String[] parts = getText().split("\\|", 2);
+                g.setFont(getFont());
+                FontMetrics fm = g.getFontMetrics();
+                String label = parts[0];
+                String key = parts.length > 1 ? parts[1] : "";
+                int kw = Math.max(22, fm.stringWidth(key) + 12);
+                int total = fm.stringWidth(label) + 6 + kw;
+                int x = (getWidth() - total) / 2;
+                int cy = getHeight() / 2;
+                g.setColor(Ui.MUTED);
+                g.drawString(label, x, cy + fm.getAscent() / 2 - 1);
+                int kx = x + fm.stringWidth(label) + 6;
+                g.setColor(new Color(12, 14, 22));
+                g.fill(Ui.chamfer(kx, cy - 10, kw, 21, 3));
+                g.setColor(Ui.mix(Ui.LINE, Ui.TEXT, 0.25));
+                g.draw(Ui.chamfer(kx, cy - 11, kw - 1, 20, 3));
+                g.setColor(Ui.TEXT);
+                g.drawString(key, kx + (kw - fm.stringWidth(key)) / 2, cy + fm.getAscent() / 2 - 2);
+                g.dispose();
+            }
+        };
+        l.setFont(Ui.font(Font.BOLD, 12));
+        l.setPreferredSize(new Dimension(100, 26));
+        return l;
     }
 
     private void clickSlot(int slot) {
@@ -197,12 +208,13 @@ final class CardTab extends JPanel {
         refresh();
     }
 
-    // 카드 한 장. 그림(cards.properties 의 image)이 없으면 자리 표시 상자로 그린다.
+    // 카드 한 장(CardArt 가 그린다). 마우스를 올리면 설명 칸에 먼저 보인다.
     private final class CardView extends JComponent {
         private final boolean big;
         String cardId;
         boolean picked;
         boolean equipped;
+        private boolean hover;
 
         CardView(boolean big) {
             this.big = big;
@@ -215,59 +227,107 @@ final class CardTab extends JPanel {
                 public void mousePressed(MouseEvent e) {
                     r.run();
                 }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    hovered = cardId;
+                    CardTab.this.repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    if (cardId.equals(hovered)) {
+                        hovered = null;
+                    }
+                    CardTab.this.repaint();
+                }
             });
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = (Graphics2D) g0.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            GameData.Card card = app.data.card(cardId);
+            Graphics2D g = Ui.smooth(g0);
+            CardArt.paintCard(g, app, app.data.card(cardId), getWidth(), getHeight(), !big && equipped, picked,
+                    hover && !locked);
+            g.dispose();
+        }
+    }
+
+    // 설명 칸: 카드 이름·종류, 설명, 수치 표(피해·쿨타임·사거리/범위).
+    private final class Detail extends JComponent {
+        Detail() {
+            setPreferredSize(new Dimension(100, 92));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Ui.smooth(g0);
+            String id = shownCard();
+            if (id == null) {
+                g.setFont(Ui.font(Font.PLAIN, 13));
+                g.setColor(Ui.MUTED);
+                String t = locked ? "매칭 대기·방 안에서는 덱을 바꿀 수 없습니다." : "카드를 누르거나 마우스를 올리면 설명이 나옵니다.";
+                g.drawString(t, 4, getHeight() / 2 + 5);
+                g.dispose();
+                return;
+            }
+            GameData.Card card = app.data.card(id);
             GameData.Skill s = app.data.skill(card.skillId());
-            int w = getWidth();
-            int h = getHeight();
-            int textH = big ? 36 : 32;
-            int artH = h - textH;
-
-            BufferedImage art = app.image(card.image());
-            if (art != null) {
-                g.setColor(Ui.BG);
-                g.fillRoundRect(0, 0, w, artH, 10, 10);
-                Ui.drawImage(g, art, 0, 0, w, artH, true);
-            } else {
-                Ui.drawPlaceholder(g, 0, 0, w, artH, tint(card), card.name());
-            }
-            if (!big && equipped) {
-                g.setColor(new Color(0, 0, 0, 140)); // 덱에 있는 카드는 어둡게
-                g.fillRoundRect(0, 0, w, artH, 10, 10);
-                g.setColor(Ui.GOLD);
-                g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-                g.drawString("장착 중", 6, 15);
-            }
-
-            g.setColor(Ui.TEXT);
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, big ? 14 : 12));
+            Color c = CardArt.color(id);
+            g.setFont(Ui.font(Font.BOLD, 16));
             FontMetrics fm = g.getFontMetrics();
-            g.drawString(card.name(), (w - fm.stringWidth(card.name())) / 2, artH + fm.getAscent() + 2);
-            g.setColor(Ui.MUTED);
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+            g.setColor(c);
+            g.drawString(card.name(), 4, fm.getAscent());
+            int x = 4 + fm.stringWidth(card.name()) + 8;
+            Ui.paintChip(g, CardArt.kindLabel(card), x, 2, c, 11);
+            g.setFont(Ui.font(Font.PLAIN, 13));
             fm = g.getFontMetrics();
-            String stat = "피해 " + s.damage() + (s.count() > 1 ? "×" + s.count() : "") + " · " + s.cooldownMs() / 1000.0 + "초";
-            g.drawString(stat, (w - fm.stringWidth(stat)) / 2, h - 3);
-
-            if (picked) {
-                g.setColor(Ui.GOLD);
-                g.setStroke(new BasicStroke(3));
-                g.drawRoundRect(1, 1, w - 3, artH - 3, 10, 10);
+            g.setColor(Ui.TEXT);
+            int ty = 24 + fm.getAscent();
+            for (String line : wrap(s.description(), fm, getWidth() - 8)) {
+                g.drawString(line, 4, ty);
+                ty += fm.getHeight();
+            }
+            int cx = 4;
+            for (String stat : stats(card, s)) {
+                Ui.paintChip(g, stat, cx, getHeight() - 20, Ui.MUTED, 11);
+                cx += Ui.chipWidth(g, stat, 11) + 6;
             }
             g.dispose();
         }
     }
 
-    // 카드마다 다른 자리 표시 색(목록 순서대로 색상환을 나눈다)
-    private Color tint(GameData.Card card) {
-        List<GameData.Card> all = app.data.cards();
-        return Color.getHSBColor(all.indexOf(card) / (float) all.size(), 0.55f, 0.95f);
+    // 띄어쓰기 단위로 maxW 안에 들어가게 줄을 나눈다.
+    private static List<String> wrap(String text, FontMetrics fm, int maxW) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (fm.stringWidth(next) > maxW && !line.isEmpty()) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(next);
+            }
+        }
+        lines.add(line.toString());
+        return lines;
+    }
+
+    private static List<String> stats(GameData.Card card, GameData.Skill s) {
+        List<String> out = new ArrayList<>();
+        if (s.damage() > 0) {
+            out.add("피해 " + s.damage() + (s.count() > 1 ? " × " + s.count() : ""));
+        }
+        out.add("쿨타임 " + CardArt.trim(s.cooldownMs() / 1000.0) + "초");
+        switch (card.kind()) {
+            case "meteor" -> out.add("범위 " + (int) s.radius());
+            case "blink" -> out.add("거리 " + (int) s.range());
+            case "barrier" -> out.add("보호막 " + (int) s.param("shield"));
+            default -> out.add("사거리 " + (int) s.range());
+        }
+        return out;
     }
 }

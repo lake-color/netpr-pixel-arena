@@ -3,9 +3,9 @@ package pixelarena.client;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -22,7 +22,7 @@ final class TitleScreen extends JPanel {
     private static final int PANEL_W = 330;
 
     private final ClientMain app;
-    private final JTextField nickname = new JTextField(14);
+    private final JTextField nickname = Ui.field(new JTextField(12));
     private final JButton start = Ui.bigButton("시작");
     private final JLabel status = Ui.muted(" ");
     private final JToggleButton mute;
@@ -40,10 +40,8 @@ final class TitleScreen extends JPanel {
         controls = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(15, 17, 26, 190));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                Graphics2D g2 = Ui.smooth(g);
+                Ui.paintFrame(g2, 0, 0, getWidth(), getHeight(), new Color(18, 20, 32, 215));
                 g2.dispose();
             }
         };
@@ -53,14 +51,16 @@ final class TitleScreen extends JPanel {
 
         JPanel nickRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
         nickRow.setOpaque(false);
-        nickRow.add(Ui.text("닉네임"));
-        nickname.setFont(nickname.getFont().deriveFont(16f));
+        JLabel nickLabel = Ui.text("닉네임");
+        nickLabel.setForeground(Ui.GOLD);
+        nickLabel.setFont(Ui.font(Font.BOLD, 14));
+        nickRow.add(nickLabel);
         nickRow.add(nickname);
         nickRow.setMaximumSize(nickRow.getPreferredSize());
         controls.add(nickRow);
         controls.add(Box.createVerticalStrut(12));
 
-        JButton exit = Ui.bigButton("종료");
+        JButton exit = Ui.bigButton("종료", Ui.Style.NORMAL);
         controls.add(start);
         controls.add(Box.createVerticalStrut(10));
         controls.add(exit);

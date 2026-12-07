@@ -234,6 +234,7 @@ final class BattleScreen extends JPanel {
                     p.slot() == me);
         }
         effects.draw(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
+        effects.drawCardHits(f);
         drawFlashes(f);
         f.dispose();
 
@@ -447,6 +448,7 @@ final class BattleScreen extends JPanel {
             }
             if (e.type() == EventType.HIT) {
                 m.hitAt = nowMs();
+                effects.addCardHit(e.abilityId(), viewX(me, e.x()), viewY(me, e.y()), e.slot() != me);
             } else if (!m.down) {
                 m.down = true;
                 m.downAt = nowMs();

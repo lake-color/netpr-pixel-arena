@@ -44,11 +44,31 @@ public final class Battle {
         }
     }
 
+    // 떨어지기를 기다리는 메테오(카드). 시간이 다 되면 그 자리에 피해.
+    private static final class Meteor {
+        final GameCharacter owner;
+        final GameData.Skill skill;
+        final double x;
+        final double y;
+        final double totalMs;
+        double leftMs;
+
+        Meteor(GameCharacter owner, GameData.Skill skill, double x, double y) {
+            this.owner = owner;
+            this.skill = skill;
+            this.x = x;
+            this.y = y;
+            this.totalMs = skill.param("delayMs");
+            this.leftMs = totalMs;
+        }
+    }
+
     private final GameCharacter[] characters;
     private final List<GameCharacter> updateOrder = new ArrayList<>();
     private final List<GameCharacter> effectOrder = new ArrayList<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<TimedEffect> timedEffects = new ArrayList<>();
+    private final List<Meteor> meteors = new ArrayList<>();
     private final Random random;
     private final List<int[]> cutins = new ArrayList<>(); // {slot, ageMs}
     private double freezeMs;
@@ -133,8 +153,9 @@ public final class Battle {
         for (GameCharacter c : updateOrder) {
             c.update(dt, dtMs, this);
         }
-        // 5. 투사체
+        // 5. 투사체, 떨어지는 메테오(카드)
         projectiles.removeIf(p -> !p.tick(dt, this));
+        meteors.removeIf(m -> !tickMeteor(m, dtMs));
         // 6. 승패
         checkFinish();
         return events;
@@ -194,10 +215,11 @@ public final class Battle {
         return random;
     }
 
-    public void damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x,
-                       double y) {
+    // 피해를 준다. 실제로 들어갔으면 true(피해 무시·이미 쓰러짐이면 false).
+    public boolean damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x,
+                          double y) {
         if (target.hp() <= 0) {
-            return;
+            return false;
         }
         int dealt = (int) Math.round(amount * (1 + target.value(StatusEffect.VULNERABLE)));
         if (!resolvingIncoming) {
@@ -209,11 +231,41 @@ public final class Battle {
             }
         }
         if (dealt <= 0) {
-            return; // 피해 무시(나자르 실): 피격 표시도 없다
+            return false; // 피해 무시(나자르 실): 피격 표시도 없다
         }
         target.takeDamage(dealt);
         hits.add(new Hit(attacker.slot(), target.slot(), skillId, dealt, target.hp()));
         events.add(new Net.Event(EventType.HIT, target.slot(), skillId, (float) x, (float) y));
+        return true;
+    }
+
+    // 원 범위 폭발(파이어볼). 상대가 범위 안이면 피해. 폭발 그림은 맞든 안 맞든 남긴다.
+    void explode(GameCharacter attacker, GameData.Skill skill, double x, double y, double radius) {
+        GameCharacter target = opponent(attacker);
+        if (Hitbox.circle(x, y, radius, target)) {
+            damage(attacker, target, skill.id(), skill.damage(), x, y);
+        }
+        addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, x, y, radius, 350);
+    }
+
+    // 메테오 카드: 지금 상대가 선 자리(숨었으면 상대 진영 아무 데)에 예고를 깔고, delayMs 뒤 떨어진다.
+    void dropMeteor(GameCharacter c, GameData.Skill skill) {
+        GameCharacter target = opponent(c);
+        double[] at = target.hidden() ? randomEnemyPoint(c) : new double[]{target.x(), target.y()};
+        meteors.add(new Meteor(c, skill, at[0], at[1]));
+    }
+
+    private boolean tickMeteor(Meteor m, double dtMs) {
+        m.leftMs -= dtMs;
+        if (m.leftMs > 0) {
+            return true;
+        }
+        GameCharacter target = opponent(m.owner);
+        if (Hitbox.circle(m.x, m.y, m.skill.radius(), target)) {
+            damage(m.owner, target, m.skill.id(), m.skill.damage(), m.x, m.y);
+        }
+        addTimedEffect(EffectKind.CARD_METEOR, m.owner.slot(), m.x, m.y, m.x, m.y, m.skill.radius(), 450);
+        return false;
     }
 
     public void fireProjectile(GameCharacter c, GameData.Skill skill) {
@@ -270,7 +322,7 @@ public final class Battle {
 
     // viewer 슬롯에게 보낼 상태. 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다.
     // 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다:
-    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 잠깐 이펙트.
+    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 메테오 예고 → 잠깐 이펙트.
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {
@@ -289,7 +341,14 @@ public final class Battle {
             // 디버프 표시는 건 쪽(1:1이므로 상대)의 이펙트 바로 뒤에: 페르세포네 참격 예고 → 상대 속박 → 류헌 비도 순서 유지
             opponent(c).addStatusEffects(fx, viewer);
         }
+        for (Meteor m : meteors) { // 예고는 바닥에 깔리므로 잠깐 이펙트보다 먼저
+            fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner.slot(), m.x, m.y, m.x, m.y, m.skill.radius(),
+                    1 - m.leftMs / m.totalMs));
+        }
         for (TimedEffect f : timedEffects) {
+            if (f.kind == EffectKind.CARD_BLINK && viewer >= 0 && f.owner != viewer && characters[f.owner].hidden()) {
+                continue; // 숨은 채 순간이동한 자리는 상대에게 보내지 않는다
+            }
             fx.add(effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
         }
         List<Game.CutinView> cuts = new ArrayList<>();

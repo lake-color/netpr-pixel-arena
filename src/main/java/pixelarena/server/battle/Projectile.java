@@ -3,7 +3,8 @@ package pixelarena.server.battle;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 날아가는 투사체 하나(카드 스킬, 임시 캐릭터 기술). 스스로 날아가고, 상대에게 닿으면 피해를 준다.
+// 날아가는 투사체 하나(카드 스킬). 스스로 날아가고, 상대에게 닿으면 피해를 준다.
+// 카드 수치에 explodeRadius 가 있으면 닿거나 벽·사거리 끝에서 터지고(범위 피해), slowMs·knockback 은 맞힌 뒤 효과.
 final class Projectile {
     final int owner;
     final GameData.Skill skill;
@@ -29,11 +30,36 @@ final class Projectile {
         traveled += skill.speed() * dt;
         GameCharacter shooter = battle.character(owner);
         GameCharacter target = battle.opponent(shooter);
+        double explode = skill.params().getOrDefault("explodeRadius", 0.0);
         if (Hitbox.circle(x, y, skill.radius(), target)) {
-            battle.damage(shooter, target, skill.id(), skill.damage(), x, y);
+            if (explode > 0) {
+                battle.explode(shooter, skill, x, y, explode);
+            } else if (battle.damage(shooter, target, skill.id(), skill.damage(), x, y)) {
+                onHit(target);
+            }
             return false;
         }
-        return traveled < skill.range() && !outOfField();
+        if (traveled < skill.range() && !outOfField()) {
+            return true;
+        }
+        if (explode > 0) { // 벽(전장 끝)이나 사거리 끝에서도 터진다
+            battle.explode(shooter, skill, Hitbox.clamp(x, 0, Game.FIELD_WIDTH), Hitbox.clamp(y, 0, Game.FIELD_HEIGHT),
+                    explode);
+        }
+        return false;
+    }
+
+    // 맞힌 뒤 덧붙는 효과(카드 수치에 있을 때만): 둔화(아이스 샤드), 밀쳐내기(스파크).
+    private void onHit(GameCharacter target) {
+        double slowMs = skill.params().getOrDefault("slowMs", 0.0);
+        if (slowMs > 0) {
+            target.apply(StatusEffect.SLOW, slowMs, skill.param("slowPercent") / 100.0);
+        }
+        double push = skill.params().getOrDefault("knockback", 0.0);
+        if (push > 0) {
+            double len = Math.hypot(vx, vy);
+            target.push(vx / len * push, vy / len * push);
+        }
     }
 
     private boolean outOfField() {

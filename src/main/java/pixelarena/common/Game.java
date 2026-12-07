@@ -170,7 +170,14 @@ public final class Game {
         NAZAR_TENTACLE_WARN,   // 촉수 예고: 상대 진영 벽 (x, y) → 고정한 위치 (x2, y2), size = 폭
         NAZAR_TENTACLE,        // 촉수 타격: 예고와 같은 모양
         NAZAR_MARK,            // 받는 피해 증가 디버프가 걸린 상대 (x, y) = 상대 위치
-        NAZAR_LINK             // 궁극기 실: 나자르 (x, y) → 상대 (x2, y2). 상대가 숨었으면 나자르 화면에는 보내지 않는다
+        NAZAR_LINK,            // 궁극기 실: 나자르 (x, y) → 상대 (x2, y2). 상대가 숨었으면 나자르 화면에는 보내지 않는다
+        // ----- 카드 스킬 (그림 = assets/skills/fx/<카드>_<이름>.png) -----
+        CARD_EXPLOSION,        // 파이어볼 폭발 (x, y, size = 반지름)
+        CARD_METEOR_WARN,      // 메테오 낙하 예고 (x, y, size = 반지름), progress = 떨어지기까지
+        CARD_METEOR,           // 메테오 착탄 (x, y, size = 반지름)
+        CARD_BLINK,            // 블링크: 떠난 자리 (x, y) → 나타난 자리 (x2, y2)
+        CARD_BARRIER,          // 수호 결계가 걸린 캐릭터 (x, y), progress = 지속 시간 진행도
+        SLOWED                 // 이동 속도 감소가 걸린 캐릭터 (x, y) = 위치 (아이스 샤드, 페르세포네 참격, 오스카 역장)
     }
 
     // slot 의 상대 진영(전장 절반) 위·아래 y. 슬롯 0의 상대 진영은 위쪽 절반.

@@ -10,8 +10,14 @@ import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
 import pixelarena.common.Game;
@@ -56,6 +62,7 @@ final class EffectRenderer {
                 case OSCAR_LASER, OSCAR_HIT, OSCAR_FIELD, OSCAR_FIELD_HIT -> oscar(g, s);
                 case PERSEPHONE_BEAM, PERSEPHONE_BURST, PERSEPHONE_ROOT, PERSEPHONE_NIGHT, PERSEPHONE_THRONE, PERSEPHONE_SLASH_WARN, PERSEPHONE_SLASH, PERSEPHONE_FINAL -> persephone(g, s);
                 case NAZAR_TENTACLE_WARN, NAZAR_TENTACLE, NAZAR_MARK, NAZAR_LINK -> nazar(g, s);
+                case CARD_EXPLOSION, CARD_METEOR_WARN, CARD_METEOR, CARD_BLINK, CARD_BARRIER, SLOWED -> card(g, s);
                 default -> { // PERSEPHONE_THRONE 등: 대전 화면이 캐릭터 그림을 바꿔 그린다
                 }
             }
@@ -65,7 +72,8 @@ final class EffectRenderer {
     // 바닥에 깔리는 이펙트(캐릭터 아래에 그린다).
     private static boolean onGround(EffectKind kind) {
         return switch (kind) {
-            case RYUHEON_LINE, RYUHEON_STUCK, OSCAR_FIELD, PERSEPHONE_NIGHT, PERSEPHONE_SLASH_WARN, NAZAR_TENTACLE_WARN, NAZAR_MARK -> true;
+            case RYUHEON_LINE, RYUHEON_STUCK, OSCAR_FIELD, PERSEPHONE_NIGHT, PERSEPHONE_SLASH_WARN, NAZAR_TENTACLE_WARN, NAZAR_MARK,
+                 CARD_METEOR_WARN, SLOWED -> true;
             default -> false;
         };
     }
@@ -79,8 +87,7 @@ final class EffectRenderer {
             drawRotated(g, outlined(img, mine ? Ui.MINE : Ui.ENEMY), x, y, r * 2.2, vx, vy);
             return;
         }
-        g.setColor(mine ? new Color(140, 220, 255) : new Color(255, 170, 80));
-        g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+        drawCardProjectile(g, p.skillId(), x, y, r, vx, vy, mine ? Ui.MINE : Ui.ENEMY);
     }
 
     // ===== 캐릭터별 그리기가 쓰는 것 =====
@@ -156,7 +163,7 @@ final class EffectRenderer {
                     }
                 }
             }
-            java.awt.Graphics2D g = out.createGraphics();
+            Graphics2D g = out.createGraphics();
             g.drawImage(src, 0, 0, null);
             g.dispose();
             pair[i] = out;
@@ -806,5 +813,242 @@ final class EffectRenderer {
             float a = lt < 0.7 ? 1 : (float) ((1 - lt) / 0.3);
             drawFoot(g, fx(nazar, "tentacle", 4 + Math.min(3, (int) (lt * 4)), team), cx, cy, 36, a, team);
         }
+    }
+
+    // ===== 카드 스킬 =====
+    // 그림 = assets/skills/fx/<카드>_<이름>.png: 정사각형 프레임을 가로로 이은 한 줄(프레임 크기 = 그림 높이).
+    // 그림이 없으면 코드로 그린 임시 도형. 주인 색 테두리는 캐릭터 기술과 같다.
+
+    private final Map<String, BufferedImage[]> cardFrames = new HashMap<>();
+    private static final BufferedImage[] NO_FRAMES = new BufferedImage[0];
+
+    // skills/fx/<name>.png 의 프레임들. 없으면 빈 배열.
+    private BufferedImage[] cardFx(String name) {
+        return cardFrames.computeIfAbsent(name, n -> {
+            BufferedImage strip = app.image("skills/fx/" + n + ".png");
+            if (strip == null || strip.getHeight() == 0) {
+                return NO_FRAMES;
+            }
+            int size = strip.getHeight();
+            BufferedImage[] f = new BufferedImage[Math.max(1, strip.getWidth() / size)];
+            for (int i = 0; i < f.length; i++) {
+                f[i] = strip.getSubimage(i * size, 0, size, size);
+            }
+            return f;
+        });
+    }
+
+    // 진행도 t(0 → 1)에 맞는 프레임(테두리 포함). 그림이 없으면 null.
+    private BufferedImage cardFrame(String name, double t, Color team) {
+        BufferedImage[] f = cardFx(name);
+        return f.length == 0 ? null : outlined(f[Math.max(0, Math.min(f.length - 1, (int) (t * f.length)))], team);
+    }
+
+    // 계속 도는 그림(결계·둔화): periodMs 마다 한 바퀴.
+    private BufferedImage cardLoop(String name, int periodMs, Color team) {
+        BufferedImage[] f = cardFx(name);
+        return f.length == 0 ? null : outlined(f[(int) (Math.floorMod(now(), periodMs) * f.length / periodMs)], team);
+    }
+
+    private void card(Graphics2D g, Shot s) {
+        double x = s.x();
+        double y = s.y();
+        double r = s.e().size();
+        float t = s.t();
+        Color team = s.team();
+        switch (s.e().kind()) {
+            case CARD_EXPLOSION -> {
+                BufferedImage img = cardFrame("fireball_explode", t, team);
+                if (img != null) {
+                    drawRotated(g, img, x, y, r * 2.6, 0, 0);
+                } else {
+                    burst(g, x, y, r * (0.6 + 0.6 * t), 1 - t, new Color(255, 150, 40), new Color(255, 240, 160), team);
+                }
+            }
+            case CARD_METEOR_WARN -> {
+                // 바닥 예고 원: 떨어질 때가 가까울수록 안쪽이 차오른다
+                BufferedImage img = cardLoop("meteor_warn", 600, team);
+                if (img != null) {
+                    drawRotated(g, img, x, y, r * 2.2, 0, 0);
+                } else {
+                    ring(g, x, y, r, 0.85f, team, 2f);
+                    g.setColor(new Color(255, 110, 40, (int) (40 + 90 * t)));
+                    g.fill(new Ellipse2D.Double(x - r * t, y - r * t, r * 2 * t, r * 2 * t));
+                }
+            }
+            case CARD_METEOR -> {
+                BufferedImage img = cardFrame("meteor_impact", t, team);
+                if (img != null) {
+                    drawRotated(g, img, x, y, r * 2.6, 0, 0);
+                } else {
+                    burst(g, x, y, r * (0.7 + 0.5 * t), 1 - t, new Color(230, 80, 30), new Color(255, 200, 90), team);
+                }
+            }
+            case CARD_BLINK -> {
+                // 떠난 자리에서 사라지고(프레임 순서대로), 나타난 자리에서 생긴다(거꾸로)
+                double x2 = s.x2();
+                double y2 = s.y2();
+                BufferedImage out = cardFrame("blink", t, team);
+                BufferedImage in = cardFrame("blink", 1 - t, team);
+                if (out != null && in != null) {
+                    drawRotated(g, out, x, y, Sprites.CELL, 0, 0);
+                    drawRotated(g, in, x2, y2, Sprites.CELL, 0, 0);
+                } else {
+                    Composite saved = g.getComposite();
+                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (1 - t) * 0.5f));
+                    g.setColor(new Color(190, 140, 255));
+                    g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g.draw(new Line2D.Double(x, y, x2, y2));
+                    g.setComposite(saved);
+                    ring(g, x, y, 10 + 16 * t, 1 - t, new Color(190, 140, 255), 2f);
+                    ring(g, x2, y2, 26 - 16 * t, 1 - t, new Color(190, 140, 255), 2f);
+                }
+            }
+            case CARD_BARRIER -> {
+                BufferedImage img = cardLoop("barrier", 800, team);
+                float a = t > 0.8f ? (1 - t) / 0.2f * 0.5f + 0.4f : 0.9f; // 끝날 때쯤 옅어진다
+                if (img != null) {
+                    drawCell(g, img, x, y, Sprites.CELL, 0, 0, a, team);
+                } else {
+                    Composite saved = g.getComposite();
+                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.35f));
+                    g.setColor(new Color(255, 225, 130));
+                    g.fill(new Ellipse2D.Double(x - 22, y - 28, 44, 52));
+                    g.setComposite(saved);
+                    ring(g, x, y, 24, a, new Color(255, 225, 130), 1.5f);
+                }
+            }
+            case SLOWED -> {
+                BufferedImage img = cardLoop("slowed", 900, team);
+                double feet = y + Game.BODY_HALF_H;
+                if (img != null) {
+                    drawRotated(g, img, x, feet - 4, 40, 0, 0);
+                } else {
+                    g.setColor(new Color(150, 220, 255, 120));
+                    g.fill(new Ellipse2D.Double(x - 16, feet - 6, 32, 10));
+                    g.setColor(new Color(220, 245, 255, 200));
+                    g.draw(new Ellipse2D.Double(x - 16, feet - 6, 32, 10));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    // 맞힌 자리 이펙트(skills/fx/<카드>_hit.png). 그림이 없는 카드는 대전 화면의 기본 번쩍임만.
+    private record CardHit(String skillId, double x, double y, long at, Color team) {
+    }
+
+    private final List<CardHit> cardHits = new ArrayList<>();
+    private static final int CARD_HIT_MS = 320;
+
+    void addCardHit(String skillId, double x, double y, boolean mine) {
+        if (app.data.card(skillId) != null && cardFx(skillId + "_hit").length > 0) {
+            cardHits.add(new CardHit(skillId, x, y, now(), mine ? Ui.MINE : Ui.ENEMY));
+        }
+    }
+
+    void drawCardHits(Graphics2D g) {
+        long now = now();
+        cardHits.removeIf(h -> now - h.at() > CARD_HIT_MS);
+        for (CardHit h : cardHits) {
+            BufferedImage img = cardFrame(h.skillId() + "_hit", (now - h.at()) / (double) CARD_HIT_MS, h.team());
+            if (img != null) {
+                drawRotated(g, img, h.x(), h.y(), img.getWidth(), 0, 0);
+            }
+        }
+    }
+
+    // 그림이 없을 때 카드 투사체 임시 도형: 카드마다 모양·색을 달리 해서 구분되게.
+    private void drawCardProjectile(Graphics2D g, String id, double x, double y, double r, double vx, double vy,
+                                    Color team) {
+        AffineTransform saved = g.getTransform();
+        g.translate(x, y);
+        g.rotate(Math.atan2(vy, vx) + Math.PI / 2); // 위쪽 = 진행 방향
+        switch (id) {
+            case "fireball" -> {
+                g.setColor(new Color(255, 120, 30, 120)); // 꼬리
+                g.fill(new Ellipse2D.Double(-r * 0.7, 0, r * 1.4, r * 2.2));
+                g.setColor(new Color(255, 140, 40));
+                g.fill(new Ellipse2D.Double(-r, -r, r * 2, r * 2));
+                g.setColor(new Color(255, 235, 150));
+                g.fill(new Ellipse2D.Double(-r * 0.5, -r * 0.7, r, r));
+            }
+            case "ice_shard" -> {
+                Path2D.Double d = new Path2D.Double();
+                d.moveTo(0, -r * 2);
+                d.lineTo(r, 0);
+                d.lineTo(0, r * 1.4);
+                d.lineTo(-r, 0);
+                d.closePath();
+                g.setColor(new Color(170, 235, 255));
+                g.fill(d);
+                g.setColor(new Color(240, 252, 255));
+                g.draw(d);
+            }
+            case "lance" -> {
+                g.setColor(new Color(255, 240, 180, 110));
+                g.fill(new Rectangle2D.Double(-r * 0.6, -r * 1.5, r * 1.2, r * 6));
+                g.setColor(new Color(255, 250, 220));
+                g.fill(new Rectangle2D.Double(-1.5, -r * 3, 3, r * 6));
+                Path2D.Double tip = new Path2D.Double();
+                tip.moveTo(0, -r * 3.6);
+                tip.lineTo(r * 0.8, -r * 2.6);
+                tip.lineTo(-r * 0.8, -r * 2.6);
+                tip.closePath();
+                g.setColor(new Color(255, 215, 90));
+                g.fill(tip);
+            }
+            case "spark" -> {
+                g.setColor(new Color(150, 120, 255, 90));
+                g.fill(new Ellipse2D.Double(-r, -r, r * 2, r * 2));
+                g.setColor(new Color(220, 210, 255));
+                g.fill(new Ellipse2D.Double(-r * 0.45, -r * 0.45, r * 0.9, r * 0.9));
+                g.setStroke(new BasicStroke(2f));
+                long ms = now() / 60; // 궁극기 정지 중에는 멈춘다
+                for (int k = 0; k < 4; k++) { // 지직거리는 번개 가지
+                    double a = (ms * 1.7 + k * Math.PI / 2) % (Math.PI * 2);
+                    double mx = Math.cos(a + 0.4) * r * 0.6;
+                    double my = Math.sin(a + 0.4) * r * 0.6;
+                    g.draw(new Line2D.Double(0, 0, mx, my));
+                    g.draw(new Line2D.Double(mx, my, Math.cos(a) * r, Math.sin(a) * r));
+                }
+                g.setStroke(new BasicStroke(1f));
+            }
+            default -> { // triple_shot 등: 작은 화살촉
+                Path2D.Double d = new Path2D.Double();
+                d.moveTo(0, -r * 1.6);
+                d.lineTo(r, r);
+                d.lineTo(0, r * 0.4);
+                d.lineTo(-r, r);
+                d.closePath();
+                g.setColor(new Color(255, 225, 110));
+                g.fill(d);
+            }
+        }
+        g.setColor(team); // 주인 색 테두리
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(new Ellipse2D.Double(-r - 1.5, -r - 1.5, r * 2 + 3, r * 2 + 3));
+        g.setStroke(new BasicStroke(1f));
+        g.setTransform(saved);
+    }
+
+    // 임시 폭발: 바깥 색 원 + 안쪽 밝은 원 + 주인 색 테두리.
+    private static void burst(Graphics2D g, double x, double y, double r, double alpha, Color outer, Color inner,
+                              Color team) {
+        int a = (int) (230 * Math.max(0, Math.min(1, alpha)));
+        g.setColor(new Color(outer.getRed(), outer.getGreen(), outer.getBlue(), a * 3 / 4));
+        g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+        g.setColor(new Color(inner.getRed(), inner.getGreen(), inner.getBlue(), a));
+        g.fill(new Ellipse2D.Double(x - r * 0.5, y - r * 0.5, r, r));
+        ring(g, x, y, r, (float) alpha, team, 1.5f);
+    }
+
+    private static void ring(Graphics2D g, double x, double y, double r, float alpha, Color c, float width) {
+        int a = (int) (255 * Math.max(0, Math.min(1, alpha)));
+        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), a));
+        g.setStroke(new BasicStroke(width));
+        g.draw(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+        g.setStroke(new BasicStroke(1f));
     }
 }

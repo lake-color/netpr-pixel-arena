@@ -1,9 +1,11 @@
 package pixelarena.client;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
 import java.awt.image.BufferedImage;
 import pixelarena.common.Game;
@@ -62,6 +64,12 @@ final class Hud {
         BufferedImage icon = skill != null ? app.image(skill.icon()) : null;
         if (icon != null) {
             g.drawImage(icon, x + 4, y + 4, w - 8, h - 8, null);
+        } else if (skill != null && app.data.card(skill.id()) != null) { // 아이콘이 없는 카드: 카드 문양을 옅게
+            Graphics2D e = (Graphics2D) g.create();
+            e.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            e.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+            CardArt.emblem(e, skill.id(), x + w / 2.0, y + h / 2.0 - 2, Math.min(w, h) * 0.55);
+            e.dispose();
         }
         int left = me.cooldownLeftMs().get(a.ordinal());
         int total = Math.max(1, me.cooldownTotalMs().get(a.ordinal()));
