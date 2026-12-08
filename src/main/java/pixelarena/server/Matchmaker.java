@@ -55,7 +55,10 @@ final class Matchmaker {
     private int nextRoomId = 1;
     private int nextMatchId = 1;
 
-    Matchmaker(GameData data, ScheduledExecutorService ticker, PlayerRegistry players) {
+    private final int introMs;
+
+    Matchmaker(GameData data, ScheduledExecutorService ticker, PlayerRegistry players, int introMs) {
+        this.introMs = introMs;
         this.data = data;
         this.ticker = ticker;
         this.players = players;
@@ -248,7 +251,7 @@ final class Matchmaker {
             c.send(new Net.QueueState(false));
             c.send(Net.RoomState.NONE);
         }
-        MatchRunner.begin(nextMatchId++, data, ticker, a, b, arena);
+        MatchRunner.begin(nextMatchId++, data, ticker, a, b, arena, introMs);
     }
 
     // ===== 방 목록 / 방 상태 전송 =====

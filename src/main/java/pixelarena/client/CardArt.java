@@ -23,15 +23,19 @@ final class CardArt {
     }
 
     // 카드마다 테두리·빛 색. 목록에 없는 카드는 회색.
-    private static final Map<String, Color> COLORS = Map.of(
-            "fireball", new Color(240, 118, 52),
-            "ice_shard", new Color(110, 200, 245),
-            "triple_shot", new Color(130, 205, 110),
-            "lance", new Color(238, 222, 150),
-            "spark", new Color(160, 130, 255),
-            "meteor", new Color(222, 72, 52),
-            "blink", new Color(200, 120, 240),
-            "barrier", new Color(245, 196, 90));
+    private static final Map<String, Color> COLORS = Map.ofEntries(
+            Map.entry("vine_snare", new Color(96, 190, 96)),
+            Map.entry("homing_orb", new Color(80, 220, 210)),
+            Map.entry("heal", new Color(150, 240, 150)),
+            Map.entry("haste", new Color(120, 230, 255)),
+            Map.entry("fireball", new Color(240, 118, 52)),
+            Map.entry("ice_shard", new Color(110, 200, 245)),
+            Map.entry("triple_shot", new Color(205, 215, 110)),
+            Map.entry("lance", new Color(238, 222, 150)),
+            Map.entry("spark", new Color(160, 130, 255)),
+            Map.entry("meteor", new Color(222, 72, 52)),
+            Map.entry("blink", new Color(200, 120, 240)),
+            Map.entry("barrier", new Color(245, 196, 90)));
 
     static Color color(String cardId) {
         return COLORS.getOrDefault(cardId, new Color(170, 170, 185));
@@ -43,6 +47,8 @@ final class CardArt {
             case "meteor" -> "낙하";
             case "blink" -> "이동";
             case "barrier" -> "방어";
+            case "heal" -> "회복";
+            case "haste" -> "강화";
             default -> "투사체";
         };
     }
@@ -244,6 +250,62 @@ final class CardArt {
                 e.setColor(light);
                 e.draw(shield);
                 e.draw(new Line2D.Double(0, -r * 0.5, 0, r * 0.5));
+            }
+            case "vine_snare" -> {
+                e.setColor(c); // 휘감는 덩굴 두 줄 + 잎
+                for (int k = -1; k <= 1; k += 2) {
+                    Path2D.Double v = new Path2D.Double();
+                    v.moveTo(k * r * 0.1, r * 0.95);
+                    v.curveTo(k * r * 0.9, r * 0.4, -k * r * 0.9, -r * 0.2, k * r * 0.2, -r * 0.9);
+                    e.draw(v);
+                }
+                e.setColor(light);
+                for (double[] leaf : new double[][]{{0.45, 0.25, 30}, {-0.45, -0.25, -30}, {0.1, -0.7, 10}}) {
+                    AffineTransform t = e.getTransform();
+                    e.translate(leaf[0] * r, leaf[1] * r);
+                    e.rotate(Math.toRadians(leaf[2]));
+                    e.fill(new Ellipse2D.Double(-r * 0.12, -r * 0.24, r * 0.24, r * 0.48));
+                    e.setTransform(t);
+                }
+            }
+            case "homing_orb" -> {
+                e.setColor(Ui.alpha(c, 120)); // 휘어 오는 궤적 + 구체
+                e.setStroke(new BasicStroke((float) Math.max(1.5, size / 22), BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND, 1, new float[]{3, 4}, 0));
+                Path2D.Double arc = new Path2D.Double();
+                arc.moveTo(-r * 0.9, r * 0.9);
+                arc.curveTo(-r * 0.9, -r * 0.1, r * 0.1, r * 0.2, r * 0.3, -r * 0.3);
+                e.draw(arc);
+                e.setColor(c);
+                e.fill(new Ellipse2D.Double(r * 0.05, -r * 0.85, r * 0.8, r * 0.8));
+                e.setColor(light);
+                e.fill(new Ellipse2D.Double(r * 0.2, -r * 0.7, r * 0.3, r * 0.3));
+            }
+            case "heal" -> {
+                e.setColor(Ui.alpha(c, 70)); // 빛 + 십자
+                e.fill(new Ellipse2D.Double(-r * 0.9, -r * 0.9, r * 1.8, r * 1.8));
+                e.setColor(light);
+                e.fill(new Rectangle2D.Double(-r * 0.2, -r * 0.65, r * 0.4, r * 1.3));
+                e.fill(new Rectangle2D.Double(-r * 0.65, -r * 0.2, r * 1.3, r * 0.4));
+            }
+            case "haste" -> {
+                e.setColor(c); // 바람 줄기 셋 + 날개 끝
+                for (int k = 0; k < 3; k++) {
+                    double yy = -r * 0.5 + k * r * 0.5;
+                    double len = k == 1 ? 1.6 : 1.1;
+                    Path2D.Double w = new Path2D.Double();
+                    w.moveTo(-r * 0.8, yy);
+                    w.lineTo(-r * 0.8 + r * len * 0.7, yy);
+                    w.quadTo(-r * 0.8 + r * len, yy, -r * 0.8 + r * len, yy - r * 0.3);
+                    e.draw(w);
+                }
+                e.setColor(light);
+                Path2D.Double tip = new Path2D.Double();
+                tip.moveTo(r * 0.95, 0);
+                tip.lineTo(r * 0.45, -r * 0.25);
+                tip.lineTo(r * 0.45, r * 0.25);
+                tip.closePath();
+                e.fill(tip);
             }
             default -> {
                 e.setColor(c);

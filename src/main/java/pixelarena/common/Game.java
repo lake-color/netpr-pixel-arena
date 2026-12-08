@@ -12,6 +12,7 @@ public final class Game {
 
     public static final String HOST = "127.0.0.1"; // 클라이언트 기본 접속 주소(타이틀 화면에서 바꾼다)
     public static final int PORT = 7777;
+    public static final int INTRO_MS = 3000; // 경기 시작 연출(VS → READY → FIGHT) 동안 전투가 멈춰 있다
     public static final int TICK_RATE = 60;        // 120은 테스트 후 결정
 
     public static final int FIELD_WIDTH = 264;     // 임시값
@@ -177,7 +178,9 @@ public final class Game {
         CARD_METEOR,           // 메테오 착탄 (x, y, size = 반지름)
         CARD_BLINK,            // 블링크: 떠난 자리 (x, y) → 나타난 자리 (x2, y2)
         CARD_BARRIER,          // 수호 결계가 걸린 캐릭터 (x, y), progress = 지속 시간 진행도
-        SLOWED                 // 이동 속도 감소가 걸린 캐릭터 (x, y) = 위치 (아이스 샤드, 페르세포네 참격, 오스카 역장)
+        SLOWED,                // 이동 속도 감소가 걸린 캐릭터 (x, y) = 위치 (아이스 샤드, 페르세포네 참격, 오스카 역장)
+        CARD_HEAL,             // 회복의 빛: 회복한 캐릭터 (x, y), size = 실제로 회복한 양
+        CARD_HASTE             // 질풍이 걸린 캐릭터 (x, y), progress = 지속 시간 진행도
     }
 
     // slot 의 상대 진영(전장 절반) 위·아래 y. 슬롯 0의 상대 진영은 위쪽 절반.

@@ -33,6 +33,8 @@ final class CardTab extends JPanel {
     private final List<CardView> collection = new ArrayList<>();
     private final JLabel hint = Ui.muted(" ");
     private final Detail detail = new Detail();
+    private final JPanel deckBox;
+    private static final int DETAIL_MIN = 96;
     private String hovered;          // 마우스가 올라간 카드(설명 칸에 먼저 보인다)
     private int pickedSlot = -1;     // 먼저 누른 덱 칸
     private String pickedCard;       // 먼저 누른 목록 카드(덱에 없는 것)
@@ -52,7 +54,7 @@ final class CardTab extends JPanel {
         setLayout(new BorderLayout(0, 10));
 
         // ----- 위: 내 덱 3장 -----
-        JPanel deckBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
+        deckBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
         JPanel deckHead = new JPanel(new BorderLayout());
         deckHead.setOpaque(false);
         deckHead.add(Ui.heading("내 덱"), BorderLayout.WEST);
@@ -65,7 +67,7 @@ final class CardTab extends JPanel {
             JPanel cell = new JPanel(new BorderLayout(0, 2));
             cell.setOpaque(false);
             deckViews[i] = new CardView(true);
-            deckViews[i].setPreferredSize(new Dimension(108, 150));
+            deckViews[i].setPreferredSize(new Dimension(108, 136));
             deckViews[i].onClick(() -> clickSlot(slot));
             cell.add(deckViews[i], BorderLayout.CENTER);
             slotKeys[i] = keyCap();
@@ -88,7 +90,12 @@ final class CardTab extends JPanel {
                     return super.getPreferredSize();
                 }
                 int rows = (cards.size() + 3) / 4;
-                int cardH = Math.min(160, (int) ((w - 3 * 8) / 4 * 1.3));
+                // 설명 칸(최소 DETAIL_MIN)을 남기고 들어가는 높이까지
+                int avail = CardTab.this.getHeight() - deckBox.getHeight() - DETAIL_MIN - 70;
+                int cardH = Math.min(150, (int) ((w - 3 * 8) / 4 * 1.3));
+                if (CardTab.this.getHeight() > 0 && deckBox.getHeight() > 0) {
+                    cardH = Math.max(70, Math.min(cardH, (avail - (rows - 1) * 8) / rows));
+                }
                 return new Dimension(w, rows * cardH + (rows - 1) * 8);
             }
         };
@@ -102,6 +109,13 @@ final class CardTab extends JPanel {
             grid.add(v);
         }
         listBox.add(grid, BorderLayout.CENTER);
+        java.awt.event.ComponentAdapter relayout = new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                grid.revalidate(); // 탭 크기가 바뀌면 카드 크기를 다시 정한다
+            }
+        };
+        addComponentListener(relayout);
         listBox.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
@@ -350,6 +364,8 @@ final class CardTab extends JPanel {
             case "meteor" -> out.add("범위 " + (int) s.radius());
             case "blink" -> out.add("거리 " + (int) s.range());
             case "barrier" -> out.add("보호막 " + (int) s.param("shield"));
+            case "heal" -> out.add("회복 " + (int) s.param("heal"));
+            case "haste" -> out.add("이동 +" + (int) s.param("speedPercent") + "% " + CardArt.trim(s.param("durationMs") / 1000) + "초");
             default -> out.add("사거리 " + (int) s.range());
         }
         return out;

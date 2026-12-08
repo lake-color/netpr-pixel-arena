@@ -37,30 +37,45 @@ final class KeyPanel extends JPanel {
     KeyPanel(ClientMain app, Runnable onChange) {
         this.app = app;
         this.onChange = onChange;
-        setBackground(Ui.PANEL);
+        setBackground(Ui.BG);
         setLayout(new GridBagLayout());
-        Ui.pad(this, 14);
+        Ui.pad(this, 16);
         GridBagConstraints k = new GridBagConstraints();
-        k.insets = new Insets(4, 4, 4, 4);
+        k.insets = new Insets(3, 4, 3, 4);
         k.anchor = GridBagConstraints.WEST;
         k.fill = GridBagConstraints.HORIZONTAL;
         k.gridy = 0;
         for (Action a : Action.values()) {
-            JLabel key = Ui.text("");
-            key.setPreferredSize(new Dimension(170, 22));
+            if (a == Action.MOVE_UP || a == Action.SKILL_1) { // 묶음 제목
+                k.gridx = 0;
+                k.gridwidth = 3;
+                k.insets = new Insets(a == Action.MOVE_UP ? 0 : 12, 0, 4, 4);
+                add(Ui.heading(a == Action.MOVE_UP ? "이동" : "기술"), k);
+                k.insets = new Insets(3, 4, 3, 4);
+                k.gridy++;
+            }
+            JLabel key = keyCap();
             keyLabels.put(a, key);
             JButton change = Ui.button("변경");
+            change.setFont(Ui.font(java.awt.Font.BOLD, 13));
             change.addActionListener(e -> beginCapture(a));
             editors.add(change);
             k.gridx = 0;
             k.gridwidth = 1;
-            add(Ui.text(a.label), k);
+            k.weightx = 0;
+            JLabel name = Ui.text(a.label);
+            name.setFont(Ui.font(java.awt.Font.BOLD, 14));
+            name.setPreferredSize(new Dimension(64, 30));
+            add(name, k);
             k.gridx = 1;
+            k.weightx = 1;
             add(key, k);
             k.gridx = 2;
+            k.weightx = 0;
             add(change, k);
             k.gridy++;
         }
+        k.insets = new Insets(10, 4, 3, 4);
         JButton reset = Ui.button("기본값 복원");
         reset.addActionListener(e -> {
             cancelCapture();
@@ -79,6 +94,35 @@ final class KeyPanel extends JPanel {
         k.gridy++;
         add(lockNote, k);
         refresh();
+    }
+
+    // 키 이름을 키캡 모양으로(글자색 = 테두리색: 충돌은 빨강, 입력 대기는 파랑).
+    private static JLabel keyCap() {
+        JLabel l = new JLabel(" ") {
+            @Override
+            protected void paintComponent(java.awt.Graphics g0) {
+                java.awt.Graphics2D g = Ui.smooth(g0);
+                g.setFont(getFont());
+                java.awt.FontMetrics fm = g.getFontMetrics();
+                String t = getText();
+                int w = Math.min(getWidth() - 2, Math.max(44, fm.stringWidth(t) + 22));
+                int h = getHeight() - 4;
+                g.setColor(new java.awt.Color(0, 0, 0, 120));
+                g.fill(Ui.chamfer(0, 4, w, h - 1, 4));
+                g.setColor(new java.awt.Color(36, 40, 58));
+                g.fill(Ui.chamfer(0, 1, w, h - 2, 4));
+                g.setColor(Ui.mix(getForeground(), Ui.BG, 0.35));
+                g.draw(Ui.chamfer(0, 1, w - 1, h - 3, 4));
+                g.setColor(new java.awt.Color(255, 255, 255, 30));
+                g.drawLine(5, 3, w - 6, 3);
+                g.setColor(getForeground());
+                g.drawString(t, (w - fm.stringWidth(t)) / 2, 1 + (h - 2 - fm.getHeight()) / 2 + fm.getAscent());
+                g.dispose();
+            }
+        };
+        l.setFont(Ui.font(java.awt.Font.BOLD, 14));
+        l.setPreferredSize(new Dimension(190, 32));
+        return l;
     }
 
     void open(JComponent near) {

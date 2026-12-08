@@ -46,6 +46,7 @@ public final class ClientMain implements Connection.Listener {
                 app.title.setServer(args[0]);
             }
             app.main.cards.refresh();
+            Ui.clickSound = () -> app.playSound("click");
             app.showWindow();
         });
     }
@@ -98,7 +99,9 @@ public final class ClientMain implements Connection.Listener {
     final MainScreen main;
     final BattleScreen battle;
     final ResultScreen result;
+    final ScreenFx fx = new ScreenFx();
     private JFrame frame;
+    private String current = TITLE;
 
     boolean muted;
     String nickname;               // Welcome을 받은 뒤 설정
@@ -148,6 +151,12 @@ public final class ClientMain implements Connection.Listener {
         });
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
+        frame.setGlassPane(fx);
+        try { // 창·작업표시줄 아이콘
+            frame.setIconImages(java.util.List.of(appIcon(16), appIcon(32), appIcon(64)));
+        } catch (RuntimeException ignored) {
+            // 아이콘 없이
+        }
         frame.setMinimumSize(new Dimension(400, 600));
         // 캔버스를 화면(작업표시줄 제외)에 맞춘 배율로 띄우는 크기
         root.setPreferredSize(BattleScreen.preferredWindowContent(frame.getGraphicsConfiguration()));
@@ -163,6 +172,10 @@ public final class ClientMain implements Connection.Listener {
     }
 
     void show(String screen) {
+        if (!screen.equals(current) && frame != null) {
+            fx.fadeIn(); // 화면이 바뀔 때 검은색에서 밝아진다
+        }
+        current = screen;
         cards.show(root, screen);
         if (frame != null) {
             String title = "Pixel Arena [" + keys.player() + "P]";
@@ -178,6 +191,37 @@ public final class ClientMain implements Connection.Listener {
             frame.dispose();
         }
         System.exit(0);
+    }
+
+    // 위쪽 알림. warn = 오류(붉은 표), 아니면 안내(금색 표).
+    void toast(String text, boolean warn) {
+        if (frame != null) {
+            fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
+        }
+    }
+
+    // 앱 아이콘: 진한 판 위 금색 마름모와 칼(코드로 그림, 그림 파일 없이도 같은 모양).
+    static BufferedImage appIcon(int size) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        double k = size / 64.0;
+        g.scale(k, k);
+        g.setColor(new java.awt.Color(24, 22, 40));
+        g.fill(Ui.chamfer(2, 2, 60, 60, 12));
+        g.setColor(Ui.GOLD);
+        g.setStroke(new java.awt.BasicStroke(3f));
+        g.draw(Ui.chamfer(4, 4, 56, 56, 11));
+        g.setColor(new java.awt.Color(70, 150, 255));
+        g.fill(new java.awt.Polygon(new int[]{32, 50, 32, 14}, new int[]{12, 32, 52, 32}, 4));
+        g.setColor(new java.awt.Color(240, 90, 80));
+        g.fill(new java.awt.Polygon(new int[]{32, 50, 32}, new int[]{12, 32, 52}, 3));
+        g.setColor(java.awt.Color.WHITE);
+        g.setStroke(new java.awt.BasicStroke(4f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+        g.drawLine(22, 42, 42, 22); // 칼
+        g.drawLine(20, 34, 30, 44);
+        g.dispose();
+        return img;
     }
 
     // 효과음. 음소거면 재생하지 않는다.
@@ -335,7 +379,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.RoomState r -> main.onRoomState(r);
             case Net.MatchStart m -> {
                 main.onMatchStart();
-                battle.start(m.arena());
+                battle.start(m);
                 show(BATTLE);
                 playSound("match_start");
             }
@@ -350,7 +394,7 @@ public final class ClientMain implements Connection.Listener {
                     losses++;
                 }
                 main.updateRecord();
-                battle.finish(knockedOut, () -> {
+                battle.finish(knockedOut, r, () -> {
                     Game.Snapshot last = snapshot;
                     List<Integer> maxHps = null;
                     if (last != null && last.player(0) != null && last.player(1) != null) {

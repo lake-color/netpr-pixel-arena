@@ -74,6 +74,8 @@ final class BattleScreen extends JPanel {
     private final EffectRenderer effects;
     private final CutinRenderer cutins;
     private final Hud hud;
+    final BattleOverlay overlay;
+    private int introCue; // 시작 연출 효과음: 0 아직, 1 READY 냄, 2 FIGHT 냄
 
     // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
     // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
@@ -89,6 +91,7 @@ final class BattleScreen extends JPanel {
         effects = new EffectRenderer(app, this::nowMs, this::startAttack);
         cutins = new CutinRenderer(app);
         hud = new Hud(app);
+        overlay = new BattleOverlay(app);
         setBackground(Color.BLACK);
         timer.setCoalesce(true);
         getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "surrender");
@@ -107,7 +110,16 @@ final class BattleScreen extends JPanel {
         });
     }
 
+    // 서버가 알려 준 경기 시작: 전장, 두 사람 닉네임·캐릭터, 시작 연출 시간.
+    void start(Net.MatchStart m) {
+        start(m.arena());
+        overlay.start(m.nicknames(), m.characterIds(), m.introMs());
+        introCue = m.introMs() > 0 ? 0 : 2;
+    }
+
     void start(String arena) {
+        overlay.start(app.names, List.of("", ""), 0);
+        introCue = 2;
         this.arena = arena;
         background = null;
         app.keys.clearHeld();
@@ -126,7 +138,16 @@ final class BattleScreen extends JPanel {
     }
 
     // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
-    void finish(boolean knockedOut, Runnable then) {
+    void finish(boolean knockedOut, Net.Result r, Runnable then) {
+        boolean draw = r.winnerSlot() < 0;
+        boolean won = r.winnerSlot() == app.mySlot;
+        String outcome = draw ? "무승부" : won ? "승리" : "패배";
+        Color color = draw ? new Color(210, 210, 220) : won ? Ui.GOLD : Ui.ENEMY;
+        if (knockedOut) {
+            overlay.finish("K.O.", outcome, color);
+        } else {
+            overlay.finish(outcome, r.reason(), color);
+        }
         app.keys.clearHeld();
         endingAt = System.nanoTime();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
@@ -150,6 +171,14 @@ final class BattleScreen extends JPanel {
             }
             repaint();
             return;
+        }
+        if (introCue == 0 && overlay.readyShown()) { // 시작 연출 효과음
+            introCue = 1;
+            app.playSound("ready");
+        }
+        if (introCue == 1 && !overlay.intro()) {
+            introCue = 2;
+            app.playSound("fight");
         }
         int mask = app.keys.poll();
         long now = System.nanoTime();
@@ -204,9 +233,11 @@ final class BattleScreen extends JPanel {
         // 1) 전장: 1배 캔버스를 키우면(소수배) 흐려지므로, 화면 배율 그대로 직접 그린다.
         //    그림은 nearest(도트 유지), 선·면은 화면 픽셀 단위로 그려져 선명하다.
         Graphics2D f = (Graphics2D) g0.create();
+        overlay.observe(snap, me);
         f.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
         f.scale(s, s);
         f.clipRect(0, 0, VIEW_W, ARENA_H);
+        f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 전장이 흔들린다
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         f.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         if (background.getWidth() > VIEW_W) {
@@ -235,6 +266,7 @@ final class BattleScreen extends JPanel {
         effects.draw(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
         effects.drawCardHits(f);
         drawFlashes(f);
+        overlay.drawWorld(f);
         f.dispose();
 
         Graphics2D p = (Graphics2D) g0.create();
@@ -247,7 +279,7 @@ final class BattleScreen extends JPanel {
             p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             p.translate(px, py + arenaH);
             p.scale(s, s);
-            hud.draw(p, mine, snap.timeLeftMs(), 0, 0, VIEW_W);
+            hud.draw(p, mine, snap.timeLeftMs(), 0, 0, VIEW_W, overlay.trail(me, Hud.hpRatio(mine)));
         }
         p.dispose();
 
@@ -261,6 +293,12 @@ final class BattleScreen extends JPanel {
             cutins.draw(c, snap, me);
             c.dispose();
         }
+        // 5) 연출: 상대 체력 막대, 붉은 가장자리, 시작(VS·READY·FIGHT)·끝(K.O.) 문구
+        Graphics2D o = (Graphics2D) g0.create();
+        o.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
+        o.scale(s, s);
+        overlay.drawCanvas(o, snap, me);
+        o.dispose();
         if (onEnded != null) { // 종료 연출: 잠시 뒤 화면 전체가 어두워진다
             double fade = Math.max(0, Math.min(1, (endingMs() - endHoldMs) / (double) END_FADE_MS));
             if (fade > 0) {

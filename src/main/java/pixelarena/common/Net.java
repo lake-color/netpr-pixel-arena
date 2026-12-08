@@ -86,7 +86,9 @@ public final class Net {
     }
 
     // nicknames[slot] 순서. arena = 이 경기의 전장 id(무작위는 서버가 이미 정함).
-    public record MatchStart(int matchId, int slot, List<String> nicknames, String arena) implements Msg {
+    // characterIds[slot] = 두 사람의 캐릭터(시작 연출용). introMs = 경기가 실제로 움직이기 시작할 때까지(VS·카운트다운).
+    public record MatchStart(int matchId, int slot, List<String> nicknames, String arena, List<String> characterIds,
+                             int introMs) implements Msg {
     }
 
     public record State(Snapshot snapshot) implements Msg {

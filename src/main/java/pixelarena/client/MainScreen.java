@@ -47,10 +47,8 @@ final class MainScreen extends JPanel {
     private final CardLayout tabs = new CardLayout();
     private final JPanel tabPanel = new JPanel(tabs);
     private final JToggleButton[] tabButtons = new JToggleButton[3];
-    private final JLabel who = Ui.title(" ", 16);
-    private final JLabel record = Ui.text(" ");
+    private final JComponent profile = profileView();
     private final JButton keyButton = Ui.button("키 설정");
-    private final JLabel message = Ui.muted(" ");
     final CardTab cards;
     final KeyPanel keySettings;
 
@@ -109,13 +107,7 @@ final class MainScreen extends JPanel {
         // ----- 위쪽 바 -----
         JPanel bar = new JPanel(new BorderLayout(10, 0));
         Ui.framed(bar, 6);
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        left.setOpaque(false);
-        who.setForeground(Ui.GOLD);
-        record.setForeground(Ui.MUTED);
-        left.add(who);
-        left.add(record);
-        bar.add(left, BorderLayout.CENTER);
+        bar.add(profile, BorderLayout.CENTER);
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         right.setOpaque(false);
         keyButton.addActionListener(e -> keySettings.open(this));
@@ -134,7 +126,6 @@ final class MainScreen extends JPanel {
         // ----- 아래: 메시지 + 탭 버튼 -----
         JPanel bottom = new JPanel(new BorderLayout(0, 6));
         bottom.setOpaque(false);
-        bottom.add(message, BorderLayout.NORTH);
         JPanel tabBar = new JPanel(new GridLayout(1, 3, 4, 0));
         tabBar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
@@ -171,17 +162,15 @@ final class MainScreen extends JPanel {
         keySettings.cancelCapture();
         tabs.show(tabPanel, id);
         tabButtons[id.equals(CARDS) ? 0 : id.equals(MATCH) ? 1 : 2].setSelected(true);
-        message.setText(" ");
     }
 
     void onWelcome() {
-        who.setText(app.nickname);
         updateRecord();
         showTab(MATCH);
     }
 
     void updateRecord() {
-        record.setText("전적 " + app.wins + "승 " + app.losses + "패" + (app.draws > 0 ? " " + app.draws + "무" : ""));
+        profile.repaint();
     }
 
     void reset() {
@@ -192,13 +181,11 @@ final class MainScreen extends JPanel {
     }
 
     void showError(String text) {
-        message.setForeground(Ui.WARN);
-        message.setText(text);
+        app.toast(text, true);
     }
 
     private void info(String text) {
-        message.setForeground(Ui.MUTED);
-        message.setText(text);
+        app.toast(text, false);
     }
 
     // 지금 고른 캐릭터(2번 탭) + 덱(1번 탭).
@@ -218,6 +205,77 @@ final class MainScreen extends JPanel {
             return null;
         }
         return l;
+    }
+
+    // 위쪽 바 왼쪽: 고른 캐릭터 얼굴(원) + 닉네임 + 전적·승률.
+    private JComponent profileView() {
+        JComponent c = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = Ui.smooth(g0);
+                int h = getHeight();
+                int d = Math.min(40, h - 4);
+                GameData.Character ch = characters.get(characterIndex);
+                portrait(g, ch.id(), 4, (h - d) / 2, d, characterColor(ch.id()));
+                int tx = 4 + d + 10;
+                g.setFont(Ui.font(Font.BOLD, 16));
+                g.setColor(Ui.GOLD);
+                String nick = app.nickname == null ? "" : app.nickname;
+                g.drawString(nick, tx, h / 2 - 2);
+                int games = app.wins + app.losses + app.draws;
+                String rec = app.wins + "승 " + app.losses + "패" + (app.draws > 0 ? " " + app.draws + "무" : "");
+                g.setFont(Ui.font(Font.PLAIN, 12));
+                g.setColor(Ui.MUTED);
+                g.drawString(rec, tx, h / 2 + 15);
+                if (games > 0) {
+                    String rate = "승률 " + Math.round(app.wins * 100.0 / games) + "%";
+                    Ui.paintChip(g, rate, tx + g.getFontMetrics().stringWidth(rec) + 8, h / 2 + 2,
+                            app.wins * 2 >= games ? Ui.GOOD : Ui.MUTED, 10);
+                }
+                g.dispose();
+            }
+        };
+        c.setPreferredSize(new Dimension(200, 46));
+        return c;
+    }
+
+    // 캐릭터 정면 그림의 얼굴 쪽을 원 안에(테두리 = 캐릭터 색). 그림이 없으면 이름 첫 글자.
+    void portrait(Graphics2D g, String characterId, int x, int y, int d, Color ring) {
+        Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
+        g.setColor(Ui.mix(ring, Ui.BG, 0.7));
+        g.fill(circle);
+        Sprites sprites = app.sprites(characterId);
+        if (sprites != null) {
+            Graphics2D c = (Graphics2D) g.create();
+            c.clip(circle);
+            c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            int s = d * 64 / 34;
+            c.drawImage(sprites.frame("front_idle", 0, true), x + d / 2 - s / 2, y - s * 7 / 64, s, s, null);
+            c.dispose();
+        } else {
+            GameData.Character ch = app.data.character(characterId);
+            String t = ch == null ? "?" : ch.name().substring(0, 1);
+            g.setFont(Ui.font(Font.BOLD, d / 2));
+            FontMetrics fm = g.getFontMetrics();
+            g.setColor(Ui.TEXT);
+            g.drawString(t, x + (d - fm.stringWidth(t)) / 2, y + (d - fm.getHeight()) / 2 + fm.getAscent());
+        }
+        g.setStroke(new java.awt.BasicStroke(2f));
+        g.setColor(ring);
+        g.draw(circle);
+        g.setStroke(new java.awt.BasicStroke(1f));
+    }
+
+    // 캐릭터마다 테마 색(일러스트 뒤 빛, 얼굴 테두리).
+    static Color characterColor(String id) {
+        return switch (id) {
+            case "nova" -> new Color(235, 80, 125);
+            case "ryuheon" -> new Color(80, 205, 200);
+            case "oscar_crucia" -> new Color(240, 190, 90);
+            case "persephone" -> new Color(210, 60, 85);
+            case "nazar" -> new Color(150, 115, 235);
+            default -> Ui.GOLD;
+        };
     }
 
     // ===== 2번 탭: 캐릭터 · 빠른 매칭 =====
@@ -287,16 +345,28 @@ final class MainScreen extends JPanel {
                     return;
                 }
                 // 뒤쪽 빛 + 받침대
+                Color theme = characterColor(ch.id());
                 g.setPaint(new RadialGradientPaint(w / 2f, h * 0.55f, Math.max(w, h) * 0.55f,
-                        new float[]{0f, 1f}, new Color[]{Ui.alpha(Ui.GOLD, 60), Ui.alpha(Ui.PANEL, 0)}));
+                        new float[]{0f, 1f}, new Color[]{Ui.alpha(theme, 70), Ui.alpha(Ui.PANEL, 0)}));
                 g.fillRect(0, 0, w, h);
+                if (queued) { // 매칭 중: 받침대에서 퍼지는 고리(레이더)
+                    long t = System.currentTimeMillis();
+                    for (int k = 0; k < 3; k++) {
+                        double p = ((t / 1600.0) + k / 3.0) % 1.0;
+                        double rr = 40 + p * Math.min(w, h) * 0.55;
+                        g.setColor(Ui.alpha(Ui.GOLD, (int) (150 * (1 - p))));
+                        g.setStroke(new java.awt.BasicStroke(2f));
+                        g.draw(new Ellipse2D.Double(w / 2.0 - rr, h - 26 - rr * 0.35, rr * 2, rr * 0.7));
+                    }
+                    g.setStroke(new java.awt.BasicStroke(1f));
+                }
                 Sprites sprites = app.sprites(ch.id());
                 int scale = Math.max(2, Math.min(5, Math.min(w / 64, (h - 20) / 64)));
                 int size = Sprites.CELL * scale;
                 int feetY = h - 26;
                 g.setColor(new Color(0, 0, 0, 90));
                 g.fill(new Ellipse2D.Double(w / 2.0 - size * 0.34, feetY - 10, size * 0.68, 22));
-                g.setColor(Ui.alpha(Ui.GOLD, 120));
+                g.setColor(Ui.alpha(theme, 150));
                 g.draw(new Ellipse2D.Double(w / 2.0 - size * 0.4, feetY - 12, size * 0.8, 26));
                 if (sprites == null) {
                     Ui.drawPlaceholder(g, w / 2 - 80, h / 2 - 90, 160, 180, Ui.LINE, ch.name());
@@ -340,11 +410,17 @@ final class MainScreen extends JPanel {
                 int w = getWidth();
                 int n = characters.size();
                 GameData.Character ch = characters.get(characterIndex);
-                for (int i = 0; i < n; i++) { // 쪽 점
-                    int dx = w / 2 - (n - 1) * 7 + i * 14;
-                    g.setColor(i == characterIndex ? Ui.GOLD : Ui.LINE);
-                    g.fillOval(dx - 3, 2, 7, 7);
+                for (int i = 0; i < n; i++) { // 캐릭터 얼굴 줄: 눌러서 바로 고른다
+                    int px = stripX(w, n) + i * (STRIP_D + STRIP_GAP);
+                    boolean sel = i == characterIndex;
+                    if (!sel) {
+                        g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.55f));
+                    }
+                    portrait(g, characters.get(i).id(), px, 2, STRIP_D,
+                            sel ? Ui.GOLD : Ui.mix(characterColor(characters.get(i).id()), Ui.BG, 0.3));
+                    g.setComposite(java.awt.AlphaComposite.SrcOver);
                 }
+                g.translate(0, STRIP_H); // 아래 내용은 얼굴 줄 밑으로
                 g.setFont(Ui.font(Font.BOLD, 24));
                 FontMetrics fm = g.getFontMetrics();
                 int nameW = fm.stringWidth(ch.name());
@@ -369,10 +445,32 @@ final class MainScreen extends JPanel {
                 g.dispose();
             }
         };
-        c.setPreferredSize(new Dimension(300, 140));
-        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
+        c.setPreferredSize(new Dimension(300, 140 + STRIP_H));
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140 + STRIP_H));
         c.setAlignmentX(CENTER_ALIGNMENT);
+        c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        c.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                int n = characters.size();
+                int rel = e.getX() - stripX(c.getWidth(), n);
+                if (e.getY() < STRIP_H && rel >= 0 && prevCharacter.isEnabled()) {
+                    int i = rel / (STRIP_D + STRIP_GAP);
+                    if (i < n && rel % (STRIP_D + STRIP_GAP) < STRIP_D) {
+                        showCharacter(i);
+                    }
+                }
+            }
+        });
         return c;
+    }
+
+    private static final int STRIP_D = 34;
+    private static final int STRIP_GAP = 10;
+    private static final int STRIP_H = 44;
+
+    private static int stripX(int w, int n) {
+        return (w - (n * STRIP_D + (n - 1) * STRIP_GAP)) / 2;
     }
 
     private static void statBar(Graphics2D g, String label, String value, double ratio, int x, int y, int w,
@@ -406,11 +504,13 @@ final class MainScreen extends JPanel {
         app.settings.put("character", characters.get(characterIndex).id());
         characterInfo.repaint();
         illustration.repaint();
+        profile.repaint();
     }
 
     void onQueue(boolean queued) {
         this.queued = queued;
         queueButton.setText(queued ? "매칭 취소" : "빠른 매칭 시작");
+        Ui.styled(queueButton, queued ? Ui.Style.DANGER : Ui.Style.PRIMARY, 18);
         if (queued) {
             queuedAt = System.currentTimeMillis();
             queueTimer.start();
@@ -427,7 +527,9 @@ final class MainScreen extends JPanel {
             return;
         }
         long sec = (System.currentTimeMillis() - queuedAt) / 1000;
-        queueStatus.setText(String.format("상대를 찾는 중... %02d:%02d", sec / 60, sec % 60));
+        String dots = ".".repeat((int) (System.currentTimeMillis() / 500 % 3) + 1);
+        queueStatus.setText(String.format("상대를 찾는 중%-3s  %02d:%02d", dots, sec / 60, sec % 60));
+        queueStatus.setForeground(Ui.GOLD);
     }
 
     // ===== 3번 탭: 방 목록 · 생성 · 입장 =====
@@ -746,6 +848,7 @@ final class MainScreen extends JPanel {
         queued = false;
         queueTimer.stop();
         queueButton.setText("빠른 매칭 시작");
+        Ui.styled(queueButton, Ui.Style.PRIMARY, 18);
         queueStatus.setText(" ");
         updateLock();
     }

@@ -89,7 +89,7 @@ class ClientTest {
 
     @Test
     void everySoundNameHasSynthesizedFallback() {
-        for (String name : List.of("hit", "defeated", "match_start", "win", "lose", "click")) {
+        for (String name : List.of("hit", "defeated", "match_start", "win", "lose", "click", "ready", "fight", "heal")) {
             assertTrue(Sound.synth(name).length > 0, name);
         }
         assertEquals(null, Sound.synth("없는 소리"));

@@ -22,13 +22,15 @@ final class MatchRunner {
     private final Battle world;
     private final int[] lastMask = new int[2];
     private final int[] damageDealt = new int[2];
+    private final int introMs;
     private ScheduledFuture<?> task;
     private long tick;
     private boolean over;
 
     private MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0,
-                         ClientSession slot1, String arena) {
+                         ClientSession slot1, String arena, int introMs) {
         this.id = id;
+        this.introMs = introMs;
         this.arena = arena;
         this.data = data;
         this.ticker = ticker;
@@ -38,8 +40,8 @@ final class MatchRunner {
 
     // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
     static MatchRunner begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
-                             ClientSession b, String arena) {
-        MatchRunner match = new MatchRunner(id, data, ticker, a, b, arena);
+                             ClientSession b, String arena, int introMs) {
+        MatchRunner match = new MatchRunner(id, data, ticker, a, b, arena, introMs);
         a.slot = 0;
         b.slot = 1;
         a.match = match;
@@ -50,13 +52,15 @@ final class MatchRunner {
 
     private synchronized void start() {
         List<String> names = List.of(players[0].nickname(), players[1].nickname());
+        List<String> chars = List.of(players[0].loadout().characterId(), players[1].loadout().characterId());
         for (int slot = 0; slot < 2; slot++) {
-            players[slot].send(new Net.MatchStart(id, slot, names, arena));
+            players[slot].send(new Net.MatchStart(id, slot, names, arena, chars, introMs));
             players[slot].send(new Net.State(world.snapshot(0, slot)));
         }
         log("[매치#%d 시작] %s vs %s · 전장 %s", id, describe(0), describe(1), Game.arena(arena).name());
         long period = 1_000_000_000L / Game.TICK_RATE;
-        task = ticker.scheduleAtFixedRate(this::safeTick, period, period, TimeUnit.NANOSECONDS);
+        // 시작 연출(introMs) 동안은 틱을 돌리지 않는다: 입력은 받아 두지만 아무것도 움직이지 않는다.
+        task = ticker.scheduleAtFixedRate(this::safeTick, introMs * 1_000_000L + period, period, TimeUnit.NANOSECONDS);
     }
 
     private String describe(int slot) {

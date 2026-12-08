@@ -159,14 +159,50 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 아이콘 | `Simple bold game skill icon: a golden shield shape made of light with a vertical line in the middle, dark outline, plain dark background. No text.` |
 | 이펙트 `barrier` (캐릭터를 감싸는 반복) | `Pixel art shield bubble idea, 4 looping frames: a translucent golden oval barrier around a small character, hexagon pattern shimmering, a bright highlight sliding around the edge. Empty inside (the character is drawn under it). Top-down 3/4 view, plain background, no text.` |
 
+### 2.9 속박 덩굴 `vine_snare` — 느린 씨앗, 맞으면 1초 속박
+
+| 그림 | 1단계 프롬프트 |
+|---|---|
+| 카드 그림 | `Dark fantasy pixel art game card illustration: thorny green vines bursting from the ground and wrapping around a running warrior's legs, glowing seed pod in the foreground, forest magic sparks. No text.` |
+| 아이콘 | `Simple bold game skill icon: two twisting green vines with three small leaves, dark outline, plain dark background. No text.` |
+| 투사체 | `Pixel art projectile idea: a dark green seed pod with two short curling vine tendrils trailing behind it, top-down view, pointing up, plain background, no text.` |
+| 이펙트 `vine_snare_hit` | `Pixel art hit effect idea, 4 stages: seed cracks open, vines snap outward, leaves scatter, small green sparkles fade. Top-down 3/4 view, plain background, no text.` |
+
+### 2.10 추적 구체 `homing_orb` — 상대 쪽으로 휘어 오는 구체
+
+| 그림 | 1단계 프롬프트 |
+|---|---|
+| 카드 그림 | `Dark fantasy pixel art game card illustration: a glowing teal orb with a curved dotted light trail bending around a pillar toward a fleeing target, arcane runes in the air. No text.` |
+| 아이콘 | `Simple bold game skill icon: a teal glowing sphere at the end of a curved dotted trail, dark outline, plain dark background. No text.` |
+| 투사체 | `Pixel art projectile idea: a small teal energy sphere with a bright white core and one tiny orbiting spark, plain background, no text.` |
+| 이펙트 `homing_orb_hit` | `Pixel art hit effect idea, 4 stages: teal flash, ring of light expands, small shards scatter, fade. Top-down 3/4 view, plain background, no text.` |
+
+### 2.11 회복의 빛 `heal` — 체력 16 회복
+
+| 그림 | 1단계 프롬프트 |
+|---|---|
+| 카드 그림 | `Dark fantasy pixel art game card illustration: a wounded adventurer kneeling inside a pillar of soft green-white light, small glowing crosses rising around them. No text.` |
+| 아이콘 | `Simple bold game skill icon: a bright green-white cross inside a soft green circle of light, dark outline, plain dark background. No text.` |
+| 이펙트 `heal` | `Pixel art heal effect idea, 6 stages: green ring appears at the feet, light column rises, small crosses float up, bright glow around the body, crosses drift higher, last sparkles fade. Top-down 3/4 view, plain background, no text.` |
+
+### 2.12 질풍 `haste` — 3초 동안 이동 속도 40% 증가
+
+| 그림 | 1단계 프롬프트 |
+|---|---|
+| 카드 그림 | `Dark fantasy pixel art game card illustration: a rogue dashing forward wrapped in pale blue wind streaks, dust kicked up behind, motion lines. No text.` |
+| 아이콘 | `Simple bold game skill icon: three pale blue wind streaks ending in an arrow tip pointing right, dark outline, plain dark background. No text.` |
+| 이펙트 `haste` (발밑 반복) | `Pixel art wind aura idea, 4 looping frames: pale blue wind arcs circling an oval on the ground around a character's feet, small leaves and dust swirling. Empty center. Top-down 3/4 view, plain background, no text.` |
+
 ---
 
 ## 3. 2단계 규격 표 (카드별로 1장 문장에 채울 값)
 
 | 파일 | 종류(1장) | 최종 크기 | 프레임 | 2단계 `[ ]` 값 |
 |---|---|---|---|---|
-| `ui/cards/<id>.png` (8장) | 1.1 | 384 × 480 (또는 768 × 960) | — | — |
-| `skills/icon/<id>.png` (8장) | 1.2 | 32 × 32 | — | — |
+| `ui/cards/<id>.png` (12장) | 1.1 | 384 × 480 (또는 768 × 960) | — | — |
+| `skills/icon/<id>.png` (12장) | 1.2 | 32 × 32 | — | — |
+| `skills/projectile/vine_snare.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 12 long 10 wide |
+| `skills/projectile/homing_orb.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 12 long 12 wide (둥근 공) |
 | `skills/projectile/fireball.png` | 1.3 | 32 × 32 | — | grid 32, block 32, about 22 long 18 wide |
 | `skills/projectile/ice_shard.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 14 long 7 wide |
 | `skills/projectile/triple_shot.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 12 long 8 wide |
@@ -182,6 +218,10 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `skills/fx/meteor_impact.png` | 1.4 | 96칸 × 6 | 6 | 3 × 2, 1728 × 1152, B 6 |
 | `skills/fx/blink.png` | 1.4 | 64칸 × 6 | 6 | 3 × 2, 1536 × 1024, B 8 |
 | `skills/fx/barrier.png` | 1.4 | 64칸 × 4 (반복) | 4 | 2 × 2, 1024 × 1024, B 8 |
+| `skills/fx/vine_snare_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
+| `skills/fx/homing_orb_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
+| `skills/fx/heal.png` | 1.4 | 64칸 × 6 | 6 | 3 × 2, 1536 × 1024, B 8 |
+| `skills/fx/haste.png` | 1.4 | 48칸 × 4 (반복) | 4 | 2 × 2, 1536 × 1536, B 16 |
 
 `[프레임 설명]`은 2장의 1단계 이펙트 문장의 단계 설명을 그대로 옮긴다(예: "frame 1 small bright flash, frame 2 expanding ring, …").
 

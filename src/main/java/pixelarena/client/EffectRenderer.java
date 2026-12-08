@@ -9,6 +9,7 @@ import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
@@ -62,7 +63,8 @@ final class EffectRenderer {
                 case OSCAR_LASER, OSCAR_HIT, OSCAR_FIELD, OSCAR_FIELD_HIT -> oscar(g, s);
                 case PERSEPHONE_BEAM, PERSEPHONE_BURST, PERSEPHONE_ROOT, PERSEPHONE_NIGHT, PERSEPHONE_THRONE, PERSEPHONE_SLASH_WARN, PERSEPHONE_SLASH, PERSEPHONE_FINAL -> persephone(g, s);
                 case NAZAR_TENTACLE_WARN, NAZAR_TENTACLE, NAZAR_MARK, NAZAR_LINK -> nazar(g, s);
-                case CARD_EXPLOSION, CARD_METEOR_WARN, CARD_METEOR, CARD_BLINK, CARD_BARRIER, SLOWED -> card(g, s);
+                case CARD_EXPLOSION, CARD_METEOR_WARN, CARD_METEOR, CARD_BLINK, CARD_BARRIER, SLOWED, CARD_HEAL,
+                     CARD_HASTE -> card(g, s);
                 default -> { // PERSEPHONE_THRONE 등: 대전 화면이 캐릭터 그림을 바꿔 그린다
                 }
             }
@@ -73,7 +75,7 @@ final class EffectRenderer {
     private static boolean onGround(EffectKind kind) {
         return switch (kind) {
             case RYUHEON_LINE, RYUHEON_STUCK, OSCAR_FIELD, PERSEPHONE_NIGHT, PERSEPHONE_SLASH_WARN, NAZAR_TENTACLE_WARN, NAZAR_MARK,
-                 CARD_METEOR_WARN, SLOWED -> true;
+                 CARD_METEOR_WARN, SLOWED, CARD_HASTE -> true;
             default -> false;
         };
     }
@@ -930,6 +932,42 @@ final class EffectRenderer {
                     g.draw(new Ellipse2D.Double(x - 16, feet - 6, 32, 10));
                 }
             }
+            case CARD_HEAL -> {
+                BufferedImage img = cardFrame("heal", t, team);
+                if (img != null) {
+                    drawRotated(g, img, x, y, Sprites.CELL, 0, 0);
+                } else {
+                    Color green = new Color(150, 240, 150);
+                    ring(g, x, y + Game.BODY_HALF_H - 4, 14 + 16 * t, 1 - t, green, 2f);
+                    for (int k = 0; k < 4; k++) { // 떠오르는 십자
+                        double px = x - 15 + k * 10;
+                        double py = y + 10 - t * 40 - (k % 2) * 8;
+                        int a = (int) (230 * (1 - t));
+                        g.setColor(new Color(200, 255, 200, a));
+                        g.fill(new Rectangle2D.Double(px - 1.5, py - 4, 3, 8));
+                        g.fill(new Rectangle2D.Double(px - 4, py - 1.5, 8, 3));
+                    }
+                }
+                if (r > 0) { // 회복량
+                    Hud.text(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), new Color(140, 255, 150), 13);
+                }
+            }
+            case CARD_HASTE -> {
+                BufferedImage img = cardLoop("haste", 500, team);
+                double feet = y + Game.BODY_HALF_H;
+                if (img != null) {
+                    drawRotated(g, img, x, feet - 6, 48, 0, 0);
+                } else {
+                    long ms = now();
+                    g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    for (int k = 0; k < 3; k++) { // 발밑을 도는 바람 호
+                        double a = (ms / 90.0 + k * 2.1) % (Math.PI * 2);
+                        g.setColor(new Color(160, 235, 255, 170));
+                        g.draw(new Arc2D.Double(x - 18, feet - 9, 36, 14, Math.toDegrees(a), 70, Arc2D.OPEN));
+                    }
+                    g.setStroke(new BasicStroke(1f));
+                }
+            }
             default -> {
             }
         }
@@ -1014,6 +1052,27 @@ final class EffectRenderer {
                     g.draw(new Line2D.Double(mx, my, Math.cos(a) * r, Math.sin(a) * r));
                 }
                 g.setStroke(new BasicStroke(1f));
+            }
+            case "vine_snare" -> {
+                g.setColor(new Color(70, 150, 70)); // 씨앗 + 덩굴손
+                g.fill(new Ellipse2D.Double(-r * 0.8, -r, r * 1.6, r * 2));
+                g.setColor(new Color(170, 240, 140));
+                g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                double wob = Math.sin(now() / 80.0) * r * 0.3;
+                g.draw(new Path2D.Double(new java.awt.geom.QuadCurve2D.Double(0, r, r * 1.2 + wob, r * 1.8, r * 0.3, r * 2.6)));
+                g.draw(new Path2D.Double(new java.awt.geom.QuadCurve2D.Double(0, r, -r * 1.2 - wob, r * 1.8, -r * 0.3, r * 2.6)));
+                g.setStroke(new BasicStroke(1f));
+                g.fill(new Ellipse2D.Double(-r * 0.3, -r * 0.6, r * 0.6, r * 0.6));
+            }
+            case "homing_orb" -> {
+                g.setColor(new Color(80, 220, 210, 80)); // 빛무리 + 도는 점
+                g.fill(new Ellipse2D.Double(-r * 1.5, -r * 1.5, r * 3, r * 3));
+                g.setColor(new Color(80, 220, 210));
+                g.fill(new Ellipse2D.Double(-r, -r, r * 2, r * 2));
+                g.setColor(new Color(220, 255, 250));
+                g.fill(new Ellipse2D.Double(-r * 0.4, -r * 0.4, r * 0.8, r * 0.8));
+                double a = now() / 120.0;
+                g.fill(new Ellipse2D.Double(Math.cos(a) * r * 1.4 - 1.5, Math.sin(a) * r * 1.4 - 1.5, 3, 3));
             }
             default -> { // triple_shot 등: 작은 화살촉
                 Path2D.Double d = new Path2D.Double();

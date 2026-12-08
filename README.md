@@ -47,7 +47,7 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 
 1. **타이틀**: 닉네임 입력 → `시작` (닉네임은 필수, 접속 중인 사람과 중복 불가)
 2. **메인**: 위쪽 바(닉네임·전적·`키 설정`·음소거) + 하단 탭 3개
-   - `카드`: 스킬 카드 8장 중 3장 고르기(덱 1·2·3번 칸 = 스킬 1·2·3 키)
+   - `카드`: 스킬 카드 12장 중 3장 고르기(덱 1·2·3번 칸 = 스킬 1·2·3 키)
    - `캐릭터 · 매칭`: 캐릭터 1개 고르기 + 빠른 매칭(대기열에 먼저 온 두 명이 바로 경기)
    - `방 목록`: 방 만들기 / 입장 → 둘 다 `준비`하면 경기
 3. **대전**: 이동 `W A S D`, 스킬 `J K L`, 궁극기 `H`. 기본 공격은 쿨타임마다 자동 발사. `Esc` 기권
@@ -87,6 +87,8 @@ src/main/java/pixelarena/
     CardArt.java         카드 앞면·카드 문양 그리기(카드 탭, 그림 없는 HUD 칸)
     KeyPanel.java        키 설정 창
     ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
+    BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
+    ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
     BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
     Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
     CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
@@ -98,7 +100,7 @@ src/main/java/pixelarena/
 src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
   character_skills.properties  캐릭터 기술 수치(임시값). 기술별 키 설명은 파일 안 주석
-  cards.properties             스킬 카드 8장 수치(kind = 쓰는 방식)
+  cards.properties             스킬 카드 12장 수치(kind = 쓰는 방식)
 assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·초안(게임이 읽지 않음)
 tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·fx 내보내기(이펙트 이름 ↔ 시트 칸 표 FX)
 ```
@@ -148,7 +150,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 
 | 항목 | 현재 처리 | 위치 |
 |---|---|---|
-| 캐릭터·카드 수와 수치 | 캐릭터 5종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르), 5종 모두 데이터·그림 있음. 카드 8장(명세 5.3), 모든 수치 임시 | `data/*.properties` |
+| 캐릭터·카드 수와 수치 | 캐릭터 5종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르), 5종 모두 데이터·그림 있음. 카드 12장(명세 5.3), 모든 수치 임시 | `data/*.properties` |
 | 기술 수치 | 5종 모두 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간, 역장·실·보호막 수치 등) | `character_skills.properties` |
 | 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `CutinRenderer` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |

@@ -12,7 +12,7 @@ import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 
-// 카드 8장의 동작(cards.properties 의 kind 와 덧붙는 수치).
+// 카드 12장의 동작(cards.properties 의 kind 와 덧붙는 수치).
 class CardSkillTest {
     private static final double TICK_MS = 1000.0 / Game.TICK_RATE;
     private final GameData data = GameData.load();
@@ -49,8 +49,8 @@ class CardSkillTest {
     }
 
     @Test
-    void eightCardsWithKnownKinds() {
-        assertEquals(8, data.cards().size());
+    void twelveCardsWithKnownKinds() {
+        assertEquals(12, data.cards().size());
         for (GameData.Card c : data.cards()) {
             assertTrue(GameData.Card.KINDS.contains(c.kind()), c.id());
         }
@@ -143,6 +143,72 @@ class CardSkillTest {
         w.character(0).teleportForTest(Game.FIELD_WIDTH / 2.0, Game.ownMinY(0) + 10);
         press(w, 0, Action.SKILL_1.bit() | Action.MOVE_UP.bit());
         assertEquals(Game.ownMinY(0), w.character(0).y(), 0.01);
+    }
+
+    @Test
+    void vineSnareRootsTarget() {
+        Battle w = new Battle(data, new Loadout("nova", List.of("vine_snare", "spark", "meteor")), target);
+        press(w, 0, Action.SKILL_1.bit());
+        boolean rooted = false;
+        int hits = 0;
+        for (int i = 0; i < 120; i++) {
+            w.tick(TICK_MS);
+            hits += (int) w.lastHits().stream().filter(h -> h.skillId().equals("vine_snare")).count();
+            rooted |= hits > 0 && w.character(1).has(StatusEffect.ROOT);
+        }
+        assertEquals(1, hits);
+        assertTrue(rooted, "맞으면 속박");
+    }
+
+    @Test
+    void homingOrbCurvesTowardTarget() {
+        Battle w = new Battle(data, new Loadout("nova", List.of("homing_orb", "spark", "meteor")), target);
+        // 상대를 옆으로 비켜 세운다: 곧게 날아가면 빗나가지만 휘어서 맞힌다
+        w.character(1).teleportForTest(Game.FIELD_WIDTH / 2.0 + 90, Game.SPAWN_MARGIN);
+        press(w, 0, Action.SKILL_1.bit());
+        assertEquals(1, hitsBy(w, "homing_orb", 3000));
+    }
+
+    @Test
+    void homingOrbDoesNotChaseHiddenTarget() {
+        Battle w = new Battle(data, new Loadout("nova", List.of("homing_orb", "spark", "meteor")),
+                new Loadout("ryuheon", List.of("fireball", "lance", "spark")));
+        w.character(1).teleportForTest(Game.FIELD_WIDTH / 2.0 + 90, Game.SPAWN_MARGIN);
+        w.character(1).apply(StatusEffect.HIDDEN, 5000, 0);
+        press(w, 0, Action.SKILL_1.bit());
+        assertEquals(0, hitsBy(w, "homing_orb", 3000), "숨은 위치로 휘지 않는다");
+    }
+
+    @Test
+    void healRestoresUpToMax() {
+        Battle w = new Battle(data, new Loadout("nova", List.of("heal", "haste", "meteor")), target);
+        w.character(0).teleportForTest(Game.BODY_HALF_W, Game.FIELD_HEIGHT - Game.BODY_HALF_H); // 상대 공격 밖
+        w.character(0).takeDamage(30);
+        int hp = w.character(0).hp();
+        press(w, 0, Action.SKILL_1.bit());
+        assertEquals(hp + (int) data.skill("heal").param("heal"), w.character(0).hp());
+        assertTrue(hasEffect(w, EffectKind.CARD_HEAL));
+        Battle full = new Battle(data, new Loadout("nova", List.of("heal", "haste", "meteor")), target);
+        int max = full.character(0).hp();
+        press(full, 0, Action.SKILL_1.bit());
+        assertEquals(max, full.character(0).hp(), "최대 체력을 넘지 않는다");
+    }
+
+    @Test
+    void hasteSpeedsUpMovementForDuration() {
+        Battle slow = new Battle(data, new Loadout("nova", List.of("heal", "haste", "meteor")), target);
+        Battle fast = new Battle(data, new Loadout("nova", List.of("heal", "haste", "meteor")), target);
+        press(fast, 0, Action.SKILL_2.bit());
+        assertTrue(hasEffect(fast, EffectKind.CARD_HASTE));
+        double x0 = slow.character(0).x();
+        slow.input(0, Action.MOVE_LEFT.bit());
+        fast.input(0, Action.MOVE_LEFT.bit());
+        run(slow, 300);
+        run(fast, 300);
+        assertTrue(x0 - fast.character(0).x() > (x0 - slow.character(0).x()) * 1.3, "더 멀리 간다");
+        run(fast, data.skill("haste").param("durationMs"));
+        assertFalse(fast.character(0).has(StatusEffect.MOVE_SPEED_UP), "시간이 지나면 끝");
+        assertFalse(hasEffect(fast, EffectKind.CARD_HASTE));
     }
 
     @Test

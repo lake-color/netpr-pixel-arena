@@ -3,6 +3,7 @@ package pixelarena.client;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -23,34 +24,72 @@ final class Hud {
 
     // ===== HUD: 체력바 + 남은 시간(위) → 스킬 쿨타임(아래) =====
 
-    void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, int x, int top, int width) {
-        g.setColor(new Color(22, 24, 30));
+    // trail = 체력 막대 뒤 '깎인 자리'(비율, BattleOverlay.trail).
+    void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, int x, int top, int width, double trail) {
+        g.setPaint(new GradientPaint(0, top, new Color(26, 28, 42), 0, top + BattleScreen.HUD_HEIGHT,
+                new Color(14, 15, 24)));
         g.fillRect(x, top, width, BattleScreen.HUD_HEIGHT);
+        g.setColor(new Color(90, 96, 130));
+        g.drawLine(x, top, x + width, top);
+        g.setColor(new Color(255, 255, 255, 18));
+        g.drawLine(x, top + 1, x + width, top + 1);
         int pad = 10;
-        int hpY = top + 10;
+        int hpY = top + 9;
         int hpH = 18;
-        int timeW = 40;
-        int hpW = width - pad * 2 - timeW - 6;
+        int timeW = 48;
+        int hpX = x + pad;
+        int hpW = width - pad * 2 - timeW - 8;
+
+        // 남은 시간: 작은 판. 마지막 30초는 붉게, 10초부터는 커졌다 작아진다
         long leftSec = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0)); // 궁극기 정지 중에는 줄지 않는다
-        text(g, String.format("%d:%02d", leftSec / 60, leftSec % 60), x + width - pad - timeW / 2, hpY + hpH - 3,
-                leftSec <= 30 ? new Color(255, 120, 110) : Color.WHITE, 15);
-        g.setColor(new Color(60, 20, 20));
-        g.fillRoundRect(x + pad, hpY, hpW, hpH, 8, 8);
-        g.setColor(new Color(90, 210, 110));
-        g.fillRoundRect(x + pad, hpY, (int) (hpW * hpRatio(me)), hpH, 8, 8);
-        if (me.shield() > 0) { // 보호막: 체력바 아래쪽에 흰 막대
-            g.setColor(new Color(240, 240, 255, 220));
-            g.fillRoundRect(x + pad, hpY + hpH - 6, (int) (hpW * shieldRatio(me)), 6, 6, 6);
+        int tx = x + width - pad - timeW;
+        java.awt.Polygon badge = Ui.chamfer(tx, hpY - 2, timeW, hpH + 4, 4);
+        g.setColor(new Color(10, 11, 18));
+        g.fill(badge);
+        g.setColor(leftSec <= 30 ? new Color(200, 70, 60) : new Color(80, 86, 120));
+        g.draw(badge);
+        int size = 14;
+        if (leftSec <= 10 && leftSec > 0) {
+            double frac = (timeLeftMs % 1000) / 1000.0; // 초가 바뀔 때 커진다
+            size = (int) Math.round(14 + 4 * Math.max(0, frac - 0.6) / 0.4);
         }
-        g.setColor(Color.WHITE);
-        g.drawRoundRect(x + pad, hpY, hpW, hpH, 8, 8);
-        String hpText = "HP " + me.hp() + " / " + me.maxHp() + (me.shield() > 0 ? "  +" + me.shield() : "");
-        text(g, hpText, x + pad + hpW / 2, hpY + hpH - 4, Color.WHITE, 12);
+        text(g, String.format("%d:%02d", leftSec / 60, leftSec % 60), tx + timeW / 2, hpY + hpH - 3,
+                leftSec <= 30 ? new Color(255, 120, 110) : Color.WHITE, size);
+
+        // 체력: 어두운 칸 → 깎인 자리(밝은 색) → 체력(색은 남은 비율에 따라 초록 → 노랑 → 빨강) → 10 단위 눈금
+        double ratio = hpRatio(me);
+        java.awt.Polygon frame = Ui.chamfer(hpX, hpY, hpW, hpH, 4);
+        g.setColor(new Color(44, 16, 18));
+        g.fill(frame);
+        Graphics2D bar = (Graphics2D) g.create();
+        bar.clip(frame);
+        bar.setColor(new Color(255, 236, 200));
+        bar.fillRect(hpX, hpY, (int) (hpW * Math.max(trail, ratio)), hpH);
+        Color hpColor = ratio > 0.5 ? new Color(90, 210, 110) : ratio > 0.25 ? new Color(235, 200, 70)
+                : new Color(235, 80, 70);
+        bar.setPaint(new GradientPaint(0, hpY, Ui.mix(hpColor, Color.WHITE, 0.25), 0, hpY + hpH, hpColor.darker()));
+        bar.fillRect(hpX, hpY, (int) (hpW * ratio), hpH);
+        bar.setColor(new Color(255, 255, 255, 55));
+        bar.fillRect(hpX, hpY + 1, (int) (hpW * ratio), 2);
+        bar.setColor(new Color(0, 0, 0, 70));
+        for (int v = 10; v < me.maxHp(); v += 10) {
+            int lx = hpX + (int) (hpW * v / (double) me.maxHp());
+            bar.drawLine(lx, hpY + hpH - 5, lx, hpY + hpH);
+        }
+        if (me.shield() > 0) { // 보호막: 체력바 아래쪽에 흰 막대
+            bar.setColor(new Color(240, 240, 255, 230));
+            bar.fillRect(hpX, hpY + hpH - 5, (int) (hpW * shieldRatio(me)), 5);
+        }
+        bar.dispose();
+        g.setColor(new Color(200, 205, 230, 160));
+        g.draw(Ui.chamfer(hpX, hpY, hpW - 1, hpH - 1, 4));
+        String hpText = me.hp() + " / " + me.maxHp() + (me.shield() > 0 ? "  +" + me.shield() : "");
+        text(g, hpText, hpX + hpW / 2, hpY + hpH - 5, Color.WHITE, 12);
 
         Ability[] order = {Ability.SKILL_1, Ability.SKILL_2, Ability.SKILL_3, Ability.ULTIMATE, Ability.BASIC};
         int gap = 6;
-        int boxY = hpY + hpH + 10;
-        int boxH = top + BattleScreen.HUD_HEIGHT - boxY - 8;
+        int boxY = hpY + hpH + 9;
+        int boxH = top + BattleScreen.HUD_HEIGHT - boxY - 7;
         int boxW = (width - pad * 2 - gap * (order.length - 1)) / order.length;
         for (int i = 0; i < order.length; i++) {
             drawAbility(g, me, order[i], x + pad + i * (boxW + gap), boxY, boxW, boxH);

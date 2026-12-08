@@ -133,8 +133,15 @@ final class Ui {
         return b;
     }
 
+    // 버튼을 누를 때 소리(ClientMain 이 정한다). 테스트·기본은 소리 없음.
+    static volatile Runnable clickSound = () -> { };
+
     static <T extends AbstractButton> T styled(T b, Style style, int size) {
         b.setUI(new GameButtonUI(style));
+        if (b.getClientProperty("pixelarena.click") == null) { // 다시 꾸밀 때 소리가 겹치지 않게 한 번만
+            b.putClientProperty("pixelarena.click", Boolean.TRUE);
+            b.addActionListener(e -> clickSound.run());
+        }
         b.setFont(font(Font.BOLD, size));
         b.setFocusable(false);
         b.setRolloverEnabled(true);

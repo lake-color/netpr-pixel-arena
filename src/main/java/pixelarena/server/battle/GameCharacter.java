@@ -60,6 +60,8 @@ public abstract class GameCharacter {
     private int barrier; // 수호 결계 카드 보호막: shield 보다 먼저 깎이고, 시간이 다 되면 사라진다
     private double barrierLeftMs;
     private double barrierTotalMs;
+    private double hasteLeftMs;      // 질풍 카드 남은 시간(화면 표시용, 수치는 MOVE_SPEED_UP)
+    private double hasteTotalMs;
     private int heldMask;
     private int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
     private final double[][] statuses = new double[StatusEffect.values().length][3]; // StatusEffect 순서
@@ -231,6 +233,7 @@ public abstract class GameCharacter {
 
     // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded. 수호 결계 시간도 여기서 줄인다.
     void tickStatuses(double dtMs, Battle battle) {
+        hasteLeftMs = Math.max(0, hasteLeftMs - dtMs);
         if (barrierLeftMs > 0) {
             barrierLeftMs -= dtMs;
             if (barrierLeftMs <= 0 || barrier <= 0) {
@@ -333,6 +336,16 @@ public abstract class GameCharacter {
                 barrierLeftMs = s.param("durationMs");
                 barrierTotalMs = barrierLeftMs;
             }
+            case "heal" -> {
+                int before = hp;
+                hp = Math.min(character.maxHp(), hp + (int) s.param("heal"));
+                battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, x, y, hp - before, 700);
+            }
+            case "haste" -> {
+                apply(StatusEffect.MOVE_SPEED_UP, s.param("durationMs"), s.param("speedPercent") / 100.0);
+                hasteLeftMs = s.param("durationMs");
+                hasteTotalMs = hasteLeftMs;
+            }
             default -> battle.fireProjectile(this, s); // 정면으로 투사체
         }
         cardCooldownMs[i] = s.cooldownMs();
@@ -393,6 +406,9 @@ public abstract class GameCharacter {
         }
         if (has(StatusEffect.SLOW) && visible) {
             out.add(Battle.effect(Game.EffectKind.SLOWED, 1 - slot, x, y, x, y, 0, progress(StatusEffect.SLOW)));
+        }
+        if (hasteLeftMs > 0 && has(StatusEffect.MOVE_SPEED_UP) && visible) { // 질풍(카드)만. 노바 궁극기 이속은 오라로 보인다
+            out.add(Battle.effect(Game.EffectKind.CARD_HASTE, slot, x, y, x, y, 0, 1 - hasteLeftMs / hasteTotalMs));
         }
         if (barrier > 0 && visible) { // 수호 결계는 자기 버프라 owner = 자기
             out.add(Battle.effect(Game.EffectKind.CARD_BARRIER, slot, x, y, x, y, 0,

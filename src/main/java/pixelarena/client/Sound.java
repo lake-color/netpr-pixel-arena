@@ -78,6 +78,9 @@ final class Sound {
             case "win" -> tones(0.35, new double[][]{{523, 110, 0}, {659, 110, 0}, {784, 110, 0}, {1047, 320, 0}});
             case "lose" -> tones(0.35, new double[][]{{392, 160, 0}, {330, 160, 0}, {262, 380, 0}});
             case "click" -> tones(0.25, new double[][]{{900, 25, 0}});
+            case "ready" -> tones(0.3, new double[][]{{440, 140, 0}});
+            case "fight" -> tones(0.4, new double[][]{{660, 60, 0}, {880, 220, 0}});
+            case "heal" -> tones(0.3, new double[][]{{660, 70, 0}, {990, 120, 0}});
             default -> null;
         };
     }

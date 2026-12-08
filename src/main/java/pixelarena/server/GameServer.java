@@ -35,7 +35,7 @@ public final class GameServer implements AutoCloseable {
                 }
             }
         }
-        GameServer server = new GameServer(bind, port);
+        GameServer server = new GameServer(bind, port, Game.INTRO_MS);
         try {
             server.start();
         } catch (IOException e) {
@@ -65,18 +65,19 @@ public final class GameServer implements AutoCloseable {
     // 로비 잠금: PlayerRegistry·Matchmaker 상태를 함께 보호한다. (잠금 순서: 로비 → MatchRunner)
     private final Object lobbyLock = new Object();
     private final PlayerRegistry players = new PlayerRegistry();
-    private final Matchmaker matchmaker = new Matchmaker(GameData.load(), ticker, players);
+    private final Matchmaker matchmaker;
     private ServerSocket serverSocket;
     private volatile boolean running;
 
-    // 이 PC에서만 접속(테스트용).
+    // 이 PC에서만 접속, 시작 연출 없음(테스트용).
     public GameServer(int port) {
-        this(Game.HOST, port);
+        this(Game.HOST, port, 0);
     }
 
-    public GameServer(String bindHost, int port) {
+    public GameServer(String bindHost, int port, int introMs) {
         this.bindHost = bindHost;
         this.requestedPort = port;
+        this.matchmaker = new Matchmaker(GameData.load(), ticker, players, introMs);
     }
 
     // 켜져 있는 네트워크의 IPv4 주소(루프백 제외). 서버를 켠 사람이 친구에게 알려 줄 주소.

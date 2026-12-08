@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "pixelarena"
-version = "0.2.0"
+version = "0.3.0"
 
 repositories {
     mavenCentral()
@@ -102,7 +102,9 @@ val jpackageImage = tasks.register<Exec>("jpackageImage") {
     doFirst {
         delete(out)
         serverProps.parentFile.mkdirs()
-        serverProps.writeText(listOf("main-class=pixelarena.server.GameServer", "win-console=true").joinToString("\n"))
+        val ico = file("packaging/PixelArena.ico").absolutePath.replace('\\', '/')
+        serverProps.writeText(listOf("main-class=pixelarena.server.GameServer", "win-console=true", "icon=$ico")
+            .joinToString("\n"))
     }
     val javaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
         .map { it.metadata.installationPath.asFile.absolutePath }
@@ -116,6 +118,10 @@ val jpackageImage = tasks.register<Exec>("jpackageImage") {
         "--main-jar", "pixel-arena.jar",
         "--main-class", "pixelarena.client.ClientMain",
         "--add-launcher", "PixelArenaServer=" + serverProps.absolutePath,
+        "--icon", file("packaging/PixelArena.ico").absolutePath,
+        // 필요한 모듈만 넣어 크기를 줄인다(jdk.charsets = 한글 Windows 콘솔 인코딩, jdk.unsupported = JNA)
+        "--add-modules", "java.base,java.desktop,java.prefs,java.logging,jdk.unsupported,jdk.charsets",
+        "--jlink-options", "--strip-debug --no-man-pages --no-header-files --compress=zip-6",
         "--dest", out.absolutePath,
     )
 }

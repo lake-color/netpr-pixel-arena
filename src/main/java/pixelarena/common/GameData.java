@@ -43,7 +43,7 @@ public final class GameData {
     // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
     // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막).
     public record Card(String id, String name, String image, String skillId, String kind) {
-        public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier");
+        public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
     }
 
     private final Map<String, Skill> skills = new LinkedHashMap<>();
