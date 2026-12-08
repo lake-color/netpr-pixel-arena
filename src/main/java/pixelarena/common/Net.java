@@ -115,6 +115,10 @@ public final class Net {
         private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter(
                 "maxdepth=10;maxarray=10000;pixelarena.common.**;java.lang.*;java.util.*;!*");
         private static final Msg CLOSE = new Surrender();
+        // 쌓인 메시지가 이만큼 넘고 STALL 동안 하나도 못 보냈으면 받는 쪽이 멈춘 것으로 본다.
+        private static final int MAX_BACKLOG = 1200;
+        private static final long STALL_NANOS = 5_000_000_000L;
+        private volatile long lastWritten = System.nanoTime();
 
         private final Socket socket;
         private final ObjectOutputStream out;
@@ -142,9 +146,24 @@ public final class Net {
         }
 
         public void send(Msg msg) {
-            if (!closing.get()) {
-                outbox.offer(msg);
+            if (closing.get()) {
+                return;
             }
+            if (outbox.size() >= MAX_BACKLOG && System.nanoTime() - lastWritten > STALL_NANOS) {
+                // 받는 쪽이 멈췄다(보내지 못한 채 쌓이기만 함): 메모리가 끝없이 늘지 않게 끊는다.
+                // 여기서 onClosed 를 부르지 않는다(호출한 쪽이 잠금을 쥐고 있을 수 있음). 소켓을 닫으면 수신 스레드가 정리한다.
+                closing.set(true);
+                try {
+                    socket.close();
+                } catch (IOException ignored) {
+                    // 이미 닫힘
+                }
+                return;
+            }
+            if (outbox.isEmpty()) {
+                lastWritten = System.nanoTime(); // 쉬던 연결: 멈춤 시간은 지금부터 잰다
+            }
+            outbox.offer(msg);
         }
 
         // 이미 큐에 넣은 메시지를 모두 보낸 뒤 닫는다.
@@ -179,6 +198,7 @@ public final class Net {
                         break;
                     }
                     out.writeObject(msg);
+                    lastWritten = System.nanoTime();
                     out.reset(); // 이전에 보낸 객체 참조를 쌓아 두지 않는다
                     if (outbox.isEmpty()) {
                         out.flush();

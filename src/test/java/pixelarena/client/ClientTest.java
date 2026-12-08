@@ -89,8 +89,17 @@ class ClientTest {
 
     @Test
     void everySoundNameHasSynthesizedFallback() {
-        for (String name : List.of("hit", "defeated", "match_start", "win", "lose", "click", "ready", "fight", "heal")) {
-            assertTrue(Sound.synth(name).length > 0, name);
+        for (String name : List.of("click", "hit", "hurt", "defeated", "ready", "fight", "match_start", "win", "lose",
+                "draw", "heal", "ult", "cast", "meteor", "blink", "barrier", "haste", "tick")) {
+            float[] s = Sound.synth(name);
+            assertTrue(s.length > 0, name);
+            float peak = 0;
+            for (float v : s) {
+                assertTrue(Float.isFinite(v), name);
+                peak = Math.max(peak, Math.abs(v));
+            }
+            assertTrue(peak > 0.1f && peak <= 1f, name + " 크기 " + peak);
+            assertTrue(Math.abs(s[s.length - 1]) < 0.01f, name + " 끝이 0으로 모인다");
         }
         assertEquals(null, Sound.synth("없는 소리"));
     }

@@ -207,8 +207,37 @@ class CardSkillTest {
         run(fast, 300);
         assertTrue(x0 - fast.character(0).x() > (x0 - slow.character(0).x()) * 1.3, "더 멀리 간다");
         run(fast, data.skill("haste").param("durationMs"));
-        assertFalse(fast.character(0).has(StatusEffect.MOVE_SPEED_UP), "시간이 지나면 끝");
-        assertFalse(hasEffect(fast, EffectKind.CARD_HASTE));
+        assertFalse(hasEffect(fast, EffectKind.CARD_HASTE), "시간이 지나면 끝");
+        slow.input(0, Action.MOVE_RIGHT.bit()); // 왼쪽 벽에 닿았을 수 있으니 반대로 움직여 비교
+        fast.input(0, Action.MOVE_RIGHT.bit());
+        double before = fast.character(0).x();
+        double slowBefore = slow.character(0).x();
+        run(fast, 200);
+        run(slow, 200);
+        assertEquals(slow.character(0).x() - slowBefore, fast.character(0).x() - before, 1e-6, "원래 속도로");
+    }
+
+    @Test
+    void hasteDoesNotCancelNovaUltimateSpeed() {
+        Battle w = new Battle(data, new Loadout("nova", List.of("heal", "haste", "meteor")), target);
+        w.character(0).skipUltimateStartCooldown();
+        press(w, 0, Action.ULTIMATE.bit());
+        run(w, Game.ULT_FREEZE_MS + 100);
+        assertTrue(w.character(0).has(StatusEffect.MOVE_SPEED_UP));
+        press(w, 0, Action.SKILL_2.bit());
+        run(w, data.skill("haste").param("durationMs") + 200);
+        assertTrue(w.character(0).has(StatusEffect.MOVE_SPEED_UP), "질풍이 끝나도 궁극기 이속은 남는다");
+    }
+
+    @Test
+    void hiddenHealIsNotShownToOpponent() {
+        Battle w = new Battle(data, new Loadout("ryuheon", List.of("heal", "haste", "meteor")), target);
+        w.character(0).apply(StatusEffect.HIDDEN, 5000, 0);
+        w.character(0).takeDamage(20);
+        press(w, 0, Action.SKILL_1.bit());
+        assertTrue(w.snapshot(0, 0).effects().stream().anyMatch(e -> e.kind() == EffectKind.CARD_HEAL));
+        assertFalse(w.snapshot(0, 1).effects().stream().anyMatch(e -> e.kind() == EffectKind.CARD_HEAL),
+                "숨은 위치가 새지 않는다");
     }
 
     @Test

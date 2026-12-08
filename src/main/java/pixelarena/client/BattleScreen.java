@@ -76,6 +76,7 @@ final class BattleScreen extends JPanel {
     private final Hud hud;
     final BattleOverlay overlay;
     private int introCue; // 시작 연출 효과음: 0 아직, 1 READY 냄, 2 FIGHT 냄
+    private long lastTickSecond = -1; // 남은 시간 초읽기 효과음을 낸 초
 
     // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
     // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
@@ -120,6 +121,7 @@ final class BattleScreen extends JPanel {
     void start(String arena) {
         overlay.start(app.names, List.of("", ""), 0);
         introCue = 2;
+        lastTickSecond = -1;
         this.arena = arena;
         background = null;
         app.keys.clearHeld();
@@ -179,6 +181,14 @@ final class BattleScreen extends JPanel {
         if (introCue == 1 && !overlay.intro()) {
             introCue = 2;
             app.playSound("fight");
+        }
+        Game.Snapshot snap = app.snapshot;
+        if (snap != null && introCue == 2) { // 마지막 5초 초읽기
+            long sec = (snap.timeLeftMs() + 999) / 1000;
+            if (sec >= 1 && sec <= 5 && sec != lastTickSecond) {
+                app.playSound("tick");
+            }
+            lastTickSecond = sec;
         }
         int mask = app.keys.poll();
         long now = System.nanoTime();
@@ -478,6 +488,10 @@ final class BattleScreen extends JPanel {
         while ((e = app.events.poll()) != null) {
             Motion m = motions[e.slot()];
             if (e.type() == EventType.ABILITY_USED) {
+                String cue = castSound(e.abilityId());
+                if (cue != null) {
+                    app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 조금 작게
+                }
                 if (e.abilityId().equals("nova_basic")) {
                     continue; // 노바 기본 공격 동작은 조준선이 생길 때가 아니라 격발 시점에 맞춘다(EffectRenderer.syncShot)
                 }
@@ -494,9 +508,26 @@ final class BattleScreen extends JPanel {
             }
             flashes.add(new Flash(viewX(me, e.x()), viewY(me, e.y()), e.type() == EventType.DEFEATED,
                     e.slot() == me, now));
-            app.playSound(e.type() == EventType.DEFEATED ? "defeated" : "hit");
+            app.playSound(e.type() == EventType.DEFEATED ? "defeated" : e.slot() == me ? "hurt" : "hit");
         }
         flashes.removeIf(f -> now - f.start() > FLASH_NANOS);
+    }
+
+    // 기술을 쓸 때 소리: 궁극기 → "ult", 카드 → 종류별, 기본 공격은 소리 없음(자주 나서 시끄럽다).
+    private String castSound(String skillId) {
+        if (skillId.endsWith("_ult")) {
+            return "ult";
+        }
+        for (GameData.Card c : app.data.cards()) {
+            if (c.skillId().equals(skillId)) {
+                return switch (c.kind()) {
+                    case "projectile" -> "cast";
+                    case "meteor", "blink", "barrier", "heal", "haste" -> c.kind();
+                    default -> null;
+                };
+            }
+        }
+        return null;
     }
 
     private void drawFlashes(Graphics2D g) {

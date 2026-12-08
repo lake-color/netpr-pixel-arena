@@ -80,7 +80,8 @@ src/main/java/pixelarena/
   client/
     ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결, 그림 폴더 찾기·캐시, 전적, 음소거
     Settings.java        다음 실행에도 남는 설정(닉네임·서버 주소·키·덱·캐릭터·소리)
-    Sound.java           효과음(assets/sounds/*.wav, 없으면 코드로 만든 소리)
+    Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
+    SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
     TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
     MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록)
     CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
@@ -160,7 +161,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
-| 음소거 | 버튼과 상태만 있음. 소리 에셋은 아직 없음 | `ClientMain.playSound` |
+| 효과음 | 코드로 만든 소리 18종(버튼·피격·기술·시작·결과·초읽기). wav 파일을 넣으면 그것으로 바뀜 | `SoundBank`, `ClientMain.playSound` |
 | 후속 기능 | 닉네임·전적 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
 | 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
 

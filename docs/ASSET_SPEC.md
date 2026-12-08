@@ -29,7 +29,7 @@
 | 카드 스킬 이펙트 | `assets/skills/fx/<카드>_<이름>.png` | 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이) | 칸 중심 기준 | 투명 |
 | 카드 그림 | `assets/ui/cards/<card>.png` (12장) | **384 × 480** (4:5, 또는 2배 768 × 960) | 가운데 80% 안에 주제, 가장자리는 잘림 | 불투명 |
 | 결과 화면 | `assets/ui/result_win.png`, `result_lose.png`, `result_draw.png` | 세로 화면 **9:17 권장 (예: 940 × 1672, 타이틀과 같음)** | 화면을 꽉 채움(넘치면 가장자리 잘림). **아래 약 30%는 비워 둔다**: 체력 판(높이 118)과 '메인으로' 버튼이 그 위에 올라간다. 승패 글자는 그림에 넣는다 | 불투명 |
-| 효과음 (선택) | `assets/sounds/<이름>.wav` — `hit`, `defeated`, `match_start`, `win`, `lose` | 짧은 PCM WAV | 없으면 코드로 만든 소리 | — |
+| 효과음 (선택) | `assets/sounds/<이름>.wav` — `click`, `hit`(상대 맞힘), `hurt`(내가 맞음), `defeated`, `ready`, `fight`, `match_start`, `win`, `lose`, `draw`, `heal`, `ult`, `cast`, `meteor`, `blink`, `barrier`, `haste`, `tick` | PCM WAV(모노·스테레오, 아무 샘플 빈도 → 44.1kHz 모노로 바꿔 씀) | 없으면 코드로 만든 소리 | — |
 
 **폴더 한눈에 보기**
 

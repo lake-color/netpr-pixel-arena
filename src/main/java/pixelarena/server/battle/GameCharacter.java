@@ -60,8 +60,10 @@ public abstract class GameCharacter {
     private int barrier; // 수호 결계 카드 보호막: shield 보다 먼저 깎이고, 시간이 다 되면 사라진다
     private double barrierLeftMs;
     private double barrierTotalMs;
-    private double hasteLeftMs;      // 질풍 카드 남은 시간(화면 표시용, 수치는 MOVE_SPEED_UP)
+    // 질풍 카드: 이동 속도 증가를 MOVE_SPEED_UP 과 따로 둔다(노바 궁극기 이속을 덮어쓰지 않고 더해진다).
+    private double hasteLeftMs;
     private double hasteTotalMs;
+    private double hasteBonus;
     private int heldMask;
     private int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
     private final double[][] statuses = new double[StatusEffect.values().length][3]; // StatusEffect 순서
@@ -234,6 +236,9 @@ public abstract class GameCharacter {
     // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded. 수호 결계 시간도 여기서 줄인다.
     void tickStatuses(double dtMs, Battle battle) {
         hasteLeftMs = Math.max(0, hasteLeftMs - dtMs);
+        if (hasteLeftMs <= 0) {
+            hasteBonus = 0;
+        }
         if (barrierLeftMs > 0) {
             barrierLeftMs -= dtMs;
             if (barrierLeftMs <= 0 || barrier <= 0) {
@@ -283,7 +288,7 @@ public abstract class GameCharacter {
         if (d == null || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
             return;
         }
-        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP))
+        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP) + hasteBonus)
                 * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
         push(d[0] * step, d[1] * step); // 자기 진영 안
     }
@@ -342,7 +347,7 @@ public abstract class GameCharacter {
                 battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, x, y, hp - before, 700);
             }
             case "haste" -> {
-                apply(StatusEffect.MOVE_SPEED_UP, s.param("durationMs"), s.param("speedPercent") / 100.0);
+                hasteBonus = s.param("speedPercent") / 100.0;
                 hasteLeftMs = s.param("durationMs");
                 hasteTotalMs = hasteLeftMs;
             }
@@ -407,7 +412,7 @@ public abstract class GameCharacter {
         if (has(StatusEffect.SLOW) && visible) {
             out.add(Battle.effect(Game.EffectKind.SLOWED, 1 - slot, x, y, x, y, 0, progress(StatusEffect.SLOW)));
         }
-        if (hasteLeftMs > 0 && has(StatusEffect.MOVE_SPEED_UP) && visible) { // 질풍(카드)만. 노바 궁극기 이속은 오라로 보인다
+        if (hasteLeftMs > 0 && visible) { // 질풍(카드)만. 노바 궁극기 이속은 오라로 보인다
             out.add(Battle.effect(Game.EffectKind.CARD_HASTE, slot, x, y, x, y, 0, 1 - hasteLeftMs / hasteTotalMs));
         }
         if (barrier > 0 && visible) { // 수호 결계는 자기 버프라 owner = 자기

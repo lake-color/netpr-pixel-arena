@@ -47,6 +47,11 @@ public final class ClientMain implements Connection.Listener {
             }
             app.main.cards.refresh();
             Ui.clickSound = () -> app.playSound("click");
+            Thread warm = new Thread(() -> app.sound.preload("click", "hit", "hurt", "defeated", "ready", "fight",
+                    "match_start", "win", "lose", "draw", "heal", "ult", "cast", "meteor", "blink", "barrier",
+                    "haste", "tick"), "sound-preload"); // 처음 재생 때 멈칫하지 않게 미리 만든다
+            warm.setDaemon(true);
+            warm.start();
             app.showWindow();
         });
     }
@@ -112,6 +117,7 @@ public final class ClientMain implements Connection.Listener {
     volatile Game.Snapshot snapshot;
     volatile int mySlot;
     volatile List<String> names = List.of("", "");
+    volatile List<String> characterIds = List.of("", "");
     final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
 
     // 테스트용: 설정을 저장하지 않는다.
@@ -226,8 +232,12 @@ public final class ClientMain implements Connection.Listener {
 
     // 효과음. 음소거면 재생하지 않는다.
     void playSound(String name) {
+        playSound(name, 1f);
+    }
+
+    void playSound(String name, float gain) {
         if (!muted) {
-            sound.play(name);
+            sound.play(name, gain);
         }
     }
 
@@ -349,6 +359,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.MatchStart m -> {
                 mySlot = m.slot();
                 names = m.nicknames();
+                characterIds = m.characterIds();
                 snapshot = null;
                 events.clear();
                 SwingUtilities.invokeLater(() -> handle(m));
@@ -395,14 +406,13 @@ public final class ClientMain implements Connection.Listener {
                 }
                 main.updateRecord();
                 battle.finish(knockedOut, r, () -> {
-                    Game.Snapshot last = snapshot;
-                    List<Integer> maxHps = null;
-                    if (last != null && last.player(0) != null && last.player(1) != null) {
-                        maxHps = List.of(last.player(0).maxHp(), last.player(1).maxHp());
-                    }
+                    // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
+                    GameData.Character c0 = data.character(characterIds.get(0));
+                    GameData.Character c1 = data.character(characterIds.get(1));
+                    List<Integer> maxHps = c0 == null || c1 == null ? null : List.of(c0.maxHp(), c1.maxHp());
                     result.showResult(r, mySlot, names, maxHps);
                     show(RESULT);
-                    playSound(r.winnerSlot() == mySlot ? "win" : "lose");
+                    playSound(r.winnerSlot() < 0 ? "draw" : r.winnerSlot() == mySlot ? "win" : "lose");
                 });
             }
             default -> {

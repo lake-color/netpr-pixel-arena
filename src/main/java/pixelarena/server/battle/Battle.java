@@ -346,8 +346,9 @@ public final class Battle {
                     1 - m.leftMs / m.totalMs));
         }
         for (TimedEffect f : timedEffects) {
-            if (f.kind == EffectKind.CARD_BLINK && viewer >= 0 && f.owner != viewer && characters[f.owner].hidden()) {
-                continue; // 숨은 채 순간이동한 자리는 상대에게 보내지 않는다
+            boolean onSelf = f.kind == EffectKind.CARD_BLINK || f.kind == EffectKind.CARD_HEAL;
+            if (onSelf && viewer >= 0 && f.owner != viewer && characters[f.owner].hidden()) {
+                continue; // 숨은 채 순간이동·회복한 자리는 상대에게 보내지 않는다
             }
             fx.add(effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
         }

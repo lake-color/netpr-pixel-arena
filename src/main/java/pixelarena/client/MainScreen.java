@@ -64,6 +64,7 @@ final class MainScreen extends JPanel {
     private final Timer queueTimer;
     private long queuedAt;
     private boolean queued;
+    private boolean leaveRequested; // 내가 '나가기'를 눌렀다(경기 시작으로 방이 비워질 때는 알림을 띄우지 않는다)
 
     // 3번 탭: 방 목록 / 방 안
     private final CardLayout roomCards = new CardLayout();
@@ -617,7 +618,10 @@ final class MainScreen extends JPanel {
         leave.setPreferredSize(new Dimension(280, 40));
         leave.setMaximumSize(new Dimension(280, 40));
         leave.setFont(Ui.font(Font.BOLD, 15));
-        leave.addActionListener(e -> app.send(new Net.RoomLeave()));
+        leave.addActionListener(e -> {
+            leaveRequested = true;
+            app.send(new Net.RoomLeave());
+        });
         inside.add(leave);
         inside.add(Box.createVerticalStrut(8));
         JLabel hint = Ui.muted("두 사람이 모두 준비하면 경기가 시작됩니다.");
@@ -817,9 +821,10 @@ final class MainScreen extends JPanel {
         room = state;
         if (state.id() < 0) {
             roomCards.show(roomPanel, "list");
-            if (wasInRoom) {
+            if (wasInRoom && leaveRequested) {
                 info("방에서 나왔습니다.");
             }
+            leaveRequested = false;
         } else {
             roomCards.show(roomPanel, "inside");
             roomTitle.setText("#" + state.id() + "  " + state.name());
