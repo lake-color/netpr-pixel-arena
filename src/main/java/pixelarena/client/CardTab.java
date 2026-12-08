@@ -16,8 +16,8 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import pixelarena.common.Game.Action;
+import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 
 // 1번 탭: 스킬 카드 덱. 위에 장착한 카드 3장, 아래에 전체 카드 목록.
@@ -43,6 +43,10 @@ final class CardTab extends JPanel {
         List<GameData.Card> cards = app.data.cards();
         for (int i = 0; i < 3; i++) {
             deck[i] = cards.get(Math.min(i, cards.size() - 1)).id(); // 기본으로 앞의 3장
+        }
+        String[] saved = app.settings.get("deck", "").split(","); // 지난번 덱(서로 다른 카드 3장일 때만)
+        if (saved.length == 3 && app.data.validate(new Loadout(app.data.characters().get(0).id(), List.of(saved))) == null) {
+            System.arraycopy(saved, 0, deck, 0, 3);
         }
         setOpaque(false);
         setLayout(new BorderLayout(0, 10));
@@ -74,7 +78,20 @@ final class CardTab extends JPanel {
         // ----- 아래: 전체 카드 목록 -----
         JPanel listBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
         listBox.add(Ui.heading("카드 목록  " + cards.size() + "장"), BorderLayout.NORTH);
-        JPanel grid = new JPanel(new GridLayout(0, 4, 8, 8));
+        // 카드 비율(3:4)을 지키도록 칸 너비에 맞춰 높이를 정한다(창이 넓으면 카드도 커진다)
+        JPanel grid = new JPanel(new GridLayout(0, 4, 8, 8)) {
+            @Override
+            public Dimension getPreferredSize() {
+                java.awt.Container parent = getParent();
+                int w = parent == null ? 0 : parent.getWidth() - parent.getInsets().left - parent.getInsets().right;
+                if (w <= 0) {
+                    return super.getPreferredSize();
+                }
+                int rows = (cards.size() + 3) / 4;
+                int cardH = Math.min(160, (int) ((w - 3 * 8) / 4 * 1.3));
+                return new Dimension(w, rows * cardH + (rows - 1) * 8);
+            }
+        };
         grid.setOpaque(false);
         for (GameData.Card c : cards) {
             CardView v = new CardView(false);
@@ -84,15 +101,20 @@ final class CardTab extends JPanel {
             collection.add(v);
             grid.add(v);
         }
-        JPanel top = new JPanel(new BorderLayout()); // 줄 높이가 늘어나지 않게 위로 붙인다
-        top.setOpaque(false);
-        top.add(grid, BorderLayout.NORTH);
-        JScrollPane scroll = Ui.scroll(top);
-        listBox.add(scroll, BorderLayout.CENTER);
-        add(listBox, BorderLayout.CENTER);
+        listBox.add(grid, BorderLayout.CENTER);
+        listBox.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                grid.revalidate(); // 너비가 바뀌면 카드 높이를 다시 정한다
+            }
+        });
 
-        // ----- 아래: 고른(또는 마우스가 올라간) 카드 설명 -----
-        add(Ui.boxed(detail, 10), BorderLayout.SOUTH);
+        // ----- 목록 바로 아래: 고른(또는 마우스가 올라간) 카드 설명. 남는 높이는 설명 칸이 갖는다 -----
+        JPanel rest = new JPanel(new BorderLayout(0, 10));
+        rest.setOpaque(false);
+        rest.add(listBox, BorderLayout.NORTH);
+        rest.add(Ui.boxed(detail, 10), BorderLayout.CENTER);
+        add(rest, BorderLayout.CENTER);
 
         refresh();
     }
@@ -111,6 +133,7 @@ final class CardTab extends JPanel {
 
     // 키 설정이 바뀌면 칸 아래 키 이름을 다시 쓴다.
     void refresh() {
+        app.settings.put("deck", String.join(",", deck));
         for (int i = 0; i < 3; i++) {
             deckViews[i].cardId = deck[i];
             deckViews[i].picked = pickedSlot == i;
@@ -269,7 +292,7 @@ final class CardTab extends JPanel {
                 g.setFont(Ui.font(Font.PLAIN, 13));
                 g.setColor(Ui.MUTED);
                 String t = locked ? "매칭 대기·방 안에서는 덱을 바꿀 수 없습니다." : "카드를 누르거나 마우스를 올리면 설명이 나옵니다.";
-                g.drawString(t, 4, getHeight() / 2 + 5);
+                g.drawString(t, 4, 18);
                 g.dispose();
                 return;
             }
@@ -291,8 +314,9 @@ final class CardTab extends JPanel {
                 ty += fm.getHeight();
             }
             int cx = 4;
+            int chipY = Math.min(getHeight() - 20, ty - fm.getAscent() + 8);
             for (String stat : stats(card, s)) {
-                Ui.paintChip(g, stat, cx, getHeight() - 20, Ui.MUTED, 11);
+                Ui.paintChip(g, stat, cx, chipY, Ui.MUTED, 11);
                 cx += Ui.chipWidth(g, stat, 11) + 6;
             }
             g.dispose();

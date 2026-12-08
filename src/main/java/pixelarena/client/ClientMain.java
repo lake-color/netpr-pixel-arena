@@ -39,11 +39,46 @@ public final class ClientMain implements Connection.Listener {
             } catch (Exception ignored) {
                 // 기본 LAF
             }
-            ClientMain app = new ClientMain(GameData.load(), new File("assets"));
+            ClientMain app = new ClientMain(GameData.load(), findAssets(), Settings.load());
             app.keys.useWindowsKeyState(); // 한 PC에 두 창: 포커스 없어도 대전 키를 받는다(1P/2P 키 자동)
+            app.keys.decode(app.settings.get(app.keysSetting(), null));
+            if (args.length > 0) { // 실행 인자로 서버 주소를 줄 수 있다: client.bat 192.168.0.10:7777
+                app.title.setServer(args[0]);
+            }
+            app.main.cards.refresh();
             app.showWindow();
         });
     }
+
+    // 그림 폴더: -Dpixelarena.assets → 현재 폴더의 assets → 실행 파일(jar) 옆·위 폴더의 assets.
+    // 배포 패키지에서 어디서 실행하든 그림을 찾게 한다.
+    static File findAssets() {
+        String prop = System.getProperty("pixelarena.assets");
+        if (prop != null && !prop.isBlank()) {
+            return new File(prop);
+        }
+        File here = new File("assets");
+        if (here.isDirectory()) {
+            return here;
+        }
+        try {
+            File code = new File(ClientMain.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = code.isFile() ? code.getParentFile() : code;
+            for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
+                File a = new File(dir, "assets");
+                if (a.isDirectory()) {
+                    return a;
+                }
+            }
+        } catch (Exception ignored) {
+            // 아래 기본값
+        }
+        return here;
+    }
+
+    // 실행 파일 버전(jar 의 Implementation-Version). IDE 등에서 바로 돌리면 "dev".
+    static final String VERSION = java.util.Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
+            .orElse("dev");
 
     static final String TITLE = "title";
     static final String MAIN = "main";
@@ -51,7 +86,9 @@ public final class ClientMain implements Connection.Listener {
     static final String RESULT = "result";
 
     final GameData data;
+    final Settings settings;
     final Keys keys = new Keys();
+    private final Sound sound;
     private final File assetDir;
     private final Map<String, Optional<BufferedImage>> images = new HashMap<>();
     private final Map<String, Optional<Sprites>> sprites = new HashMap<>();
@@ -74,9 +111,17 @@ public final class ClientMain implements Connection.Listener {
     volatile List<String> names = List.of("", "");
     final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
 
+    // 테스트용: 설정을 저장하지 않는다.
     ClientMain(GameData data, File assetDir) {
+        this(data, assetDir, Settings.memory());
+    }
+
+    ClientMain(GameData data, File assetDir, Settings settings) {
         this.data = data;
         this.assetDir = assetDir;
+        this.settings = settings;
+        this.sound = new Sound(assetDir);
+        this.muted = settings.getBoolean("muted", false);
         title = new TitleScreen(this);
         main = new MainScreen(this);
         battle = new BattleScreen(this);
@@ -135,11 +180,25 @@ public final class ClientMain implements Connection.Listener {
         System.exit(0);
     }
 
-    // 효과음 자리. 음소거면 재생하지 않는다. (사운드 에셋 추가 후 구현)
+    // 효과음. 음소거면 재생하지 않는다.
     void playSound(String name) {
-        if (muted) {
-            return;
+        if (!muted) {
+            sound.play(name);
         }
+    }
+
+    void setMuted(boolean muted) {
+        this.muted = muted;
+        settings.put("muted", String.valueOf(muted));
+    }
+
+    // 키 설정 저장 이름. 한 PC 두 창(1P/2P)은 따로 저장한다.
+    String keysSetting() {
+        return "keys." + keys.player();
+    }
+
+    void saveKeys() {
+        settings.put(keysSetting(), keys.encode());
     }
 
     BufferedImage image(String path) {
@@ -180,17 +239,39 @@ public final class ClientMain implements Connection.Listener {
     // ===== 서버 연결 =====
 
     // 타이틀에서 '시작'. 처음이면 접속하고, 이미 접속돼 있으면 닉네임만 다시 보낸다.
-    void start(String nick) {
+    void start(String nick, String server) {
         if (conn != null) {
             conn.send(new Net.Hello(nick));
             return;
         }
+        String host = Game.HOST;
+        int port = Game.PORT;
+        String s = server == null ? "" : server.strip();
+        if (!s.isEmpty()) {
+            int colon = s.lastIndexOf(':');
+            host = colon > 0 ? s.substring(0, colon) : s;
+            if (colon > 0) {
+                try {
+                    port = Integer.parseInt(s.substring(colon + 1));
+                } catch (NumberFormatException e) {
+                    port = -1;
+                }
+            }
+        }
+        if (port <= 0 || port > 65535) {
+            title.showError("서버 주소가 올바르지 않습니다. 예: 192.168.0.10 또는 192.168.0.10:7777");
+            return;
+        }
+        settings.put("nickname", nick);
+        settings.put("server", s);
+        String finalHost = host;
+        int finalPort = port;
         title.setBusy(true);
         new SwingWorker<Connection, Void>() {
             @Override
             protected Connection doInBackground() throws IOException {
                 Socket socket = new Socket();
-                socket.connect(new InetSocketAddress(Game.HOST, Game.PORT), 3000);
+                socket.connect(new InetSocketAddress(finalHost, finalPort), 3000);
                 return new Connection(socket);
             }
 
@@ -202,7 +283,8 @@ public final class ClientMain implements Connection.Listener {
                     conn.start(ClientMain.this);
                     conn.send(new Net.Hello(nick));
                 } catch (Exception e) {
-                    title.showError("서버에 접속할 수 없습니다. 서버를 먼저 실행하세요. (" + Game.HOST + ":" + Game.PORT + ")");
+                    title.showError("서버에 접속할 수 없습니다. 서버가 켜져 있는지, 주소가 맞는지 확인하세요. ("
+                            + finalHost + ":" + finalPort + ")");
                 }
             }
         }.execute();
@@ -269,7 +351,12 @@ public final class ClientMain implements Connection.Listener {
                 }
                 main.updateRecord();
                 battle.finish(knockedOut, () -> {
-                    result.showResult(r, mySlot, names);
+                    Game.Snapshot last = snapshot;
+                    List<Integer> maxHps = null;
+                    if (last != null && last.player(0) != null && last.player(1) != null) {
+                        maxHps = List.of(last.player(0).maxHp(), last.player(1).maxHp());
+                    }
+                    result.showResult(r, mySlot, names, maxHps);
                     show(RESULT);
                     playSound(r.winnerSlot() == mySlot ? "win" : "lose");
                 });

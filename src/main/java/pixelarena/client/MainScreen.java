@@ -28,7 +28,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
@@ -153,7 +152,13 @@ final class MainScreen extends JPanel {
         add(bottom, BorderLayout.SOUTH);
 
         queueTimer = new Timer(500, e -> updateQueueStatus());
-        showCharacter(0);
+        int savedCharacter = 0;
+        for (int i = 0; i < characters.size(); i++) {
+            if (characters.get(i).id().equals(app.settings.get("character", ""))) {
+                savedCharacter = i;
+            }
+        }
+        showCharacter(savedCharacter);
         showTab(MATCH);
     }
 
@@ -398,6 +403,7 @@ final class MainScreen extends JPanel {
     private void showCharacter(int index) {
         int n = characters.size();
         characterIndex = (index % n + n) % n;
+        app.settings.put("character", characters.get(characterIndex).id());
         characterInfo.repaint();
         illustration.repaint();
     }
@@ -468,6 +474,11 @@ final class MainScreen extends JPanel {
         refresh.addActionListener(e -> app.send(new Net.RoomListRequest()));
         create.addActionListener(e -> createRoom());
         join.addActionListener(e -> joinRoom());
+        join.setEnabled(false); // 방을 고르면 켜진다(가득 찬 방은 못 들어간다)
+        roomList.addListSelectionListener(e -> {
+            Net.RoomInfo r = roomList.getSelectedValue();
+            join.setEnabled(r != null && r.players() < 2);
+        });
 
         JPanel inside = Ui.framed(new JPanel(), 12);
         inside.setLayout(new BoxLayout(inside, BoxLayout.Y_AXIS));
@@ -667,7 +678,7 @@ final class MainScreen extends JPanel {
         if (l == null) {
             return;
         }
-        String name = JOptionPane.showInputDialog(this, "방 이름 (비우면 기본 이름)", app.nickname + "의 방");
+        String name = Ui.prompt(this, "방 만들기", "방 이름을 정하세요. (20자까지, 비우면 기본 이름)", app.nickname + "의 방");
         if (name != null) {
             app.send(new Net.RoomCreate(name, l));
         }
@@ -689,7 +700,7 @@ final class MainScreen extends JPanel {
         Net.RoomInfo selected = roomList.getSelectedValue();
         roomModel.clear();
         rooms.forEach(roomModel::addElement);
-        roomCount.setText(rooms.size() + "개 열림");
+        roomCount.setText("방 " + rooms.size() + "개");
         if (selected != null) {
             for (int i = 0; i < roomModel.size(); i++) {
                 if (roomModel.get(i).id() == selected.id()) {

@@ -19,14 +19,43 @@ import pixelarena.common.Net.Connection;
 //   battle/         전투 규칙(네트워크를 모른다)
 public final class GameServer implements AutoCloseable {
 
+    // 실행 인자: [포트] [--local]. 기본은 모든 네트워크(같은 공유기·LAN의 다른 PC도 접속), --local 이면 이 PC만.
     public static void main(String[] args) throws Exception {
-        GameServer server = new GameServer(Game.PORT);
-        server.start();
-        log("서버 시작: %s:%d (틱 %dHz) · 종료: Ctrl+C", Game.HOST, server.port(), Game.TICK_RATE);
+        int port = Game.PORT;
+        String bind = ANY;
+        for (String a : args) {
+            if (a.equals("--local")) {
+                bind = Game.HOST;
+            } else {
+                try {
+                    port = Integer.parseInt(a);
+                } catch (NumberFormatException e) {
+                    log("[오류] 알 수 없는 인자: %s (사용법: 포트 [--local])", a);
+                    return;
+                }
+            }
+        }
+        GameServer server = new GameServer(bind, port);
+        try {
+            server.start();
+        } catch (IOException e) {
+            log("[오류] 포트 %d 를 열 수 없습니다(이미 서버가 켜져 있거나 다른 프로그램이 쓰는 중): %s", port, e.getMessage());
+            System.exit(1);
+            return;
+        }
+        log("서버 시작: 포트 %d (틱 %dHz) · 종료: Ctrl+C", server.port(), Game.TICK_RATE);
+        if (bind.equals(ANY)) {
+            for (String ip : lanAddresses()) {
+                log("  다른 PC에서 접속할 주소: %s%s", ip, server.port() == Game.PORT ? "" : ":" + server.port());
+            }
+        }
+        log("  이 PC에서 접속할 주소: %s", Game.HOST);
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
         Thread.currentThread().join();
     }
 
+    private static final String ANY = "0.0.0.0";
+    private final String bindHost;
     private final int requestedPort;
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "game-tick");
@@ -40,13 +69,39 @@ public final class GameServer implements AutoCloseable {
     private ServerSocket serverSocket;
     private volatile boolean running;
 
+    // 이 PC에서만 접속(테스트용).
     public GameServer(int port) {
+        this(Game.HOST, port);
+    }
+
+    public GameServer(String bindHost, int port) {
+        this.bindHost = bindHost;
         this.requestedPort = port;
+    }
+
+    // 켜져 있는 네트워크의 IPv4 주소(루프백 제외). 서버를 켠 사람이 친구에게 알려 줄 주소.
+    static java.util.List<String> lanAddresses() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) {
+                    continue;
+                }
+                for (java.net.InetAddress a : java.util.Collections.list(ni.getInetAddresses())) {
+                    if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress()) {
+                        out.add(a.getHostAddress());
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            // 주소를 못 읽으면 안내만 생략
+        }
+        return out;
     }
 
     public void start() throws IOException {
         serverSocket = new ServerSocket();
-        serverSocket.bind(new InetSocketAddress(Game.HOST, requestedPort));
+        serverSocket.bind(new InetSocketAddress(bindHost, requestedPort));
         running = true;
         Thread acceptor = new Thread(this::acceptLoop, "accept");
         acceptor.setDaemon(true);

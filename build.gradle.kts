@@ -50,4 +50,84 @@ tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(configurations.runtimeClasspath.map { files -> files.map { if (it.isDirectory) it else zipTree(it) } })
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "module-info.class")
+    manifest {
+        // jar 를 더블클릭하면 클라이언트가 뜬다. 버전은 타이틀 화면 오른쪽 아래에 보인다.
+        attributes("Main-Class" to "pixelarena.client.ClientMain", "Implementation-Version" to project.version)
+    }
+}
+
+// ===== 배포 =====
+// 플레이어에게 줄 폴더: 실행 jar + 그림(assets, 원본 raw·견본 제외) + 실행 스크립트 + 안내.
+val distDir = layout.buildDirectory.dir("dist/PixelArena")
+
+val assembleDist = tasks.register<Sync>("assembleDist") {
+    group = "distribution"
+    description = "build/dist/PixelArena 에 배포 폴더를 만든다(Java 21 필요)."
+    from(tasks.jar)
+    from("assets") {
+        into("assets")
+        exclude("raw/**", "arenas/template_*")
+    }
+    from("dist")
+    into(distDir)
+}
+
+tasks.register<Zip>("distZip") {
+    group = "distribution"
+    description = "배포 폴더를 build/distributions/PixelArena-<버전>.zip 으로 묶는다(Java 21 필요)."
+    from(assembleDist)
+    into("PixelArena")
+    archiveFileName.set("PixelArena-${project.version}.zip")
+}
+
+// Windows용: Java 를 함께 넣은 실행 파일(PixelArena.exe, PixelArenaServer.exe). 받는 사람은 Java 설치가 필요 없다.
+// JDK 21 의 jpackage 를 쓴다(Windows 에서 실행).
+val jpackageInput = layout.buildDirectory.dir("jpackage/input")
+val jpackageOut = layout.buildDirectory.dir("jpackage/out")
+
+val prepareJpackage = tasks.register<Sync>("prepareJpackage") {
+    from(tasks.jar)
+    from("assets") {
+        into("assets")
+        exclude("raw/**", "arenas/template_*")
+    }
+    into(jpackageInput)
+}
+
+val jpackageImage = tasks.register<Exec>("jpackageImage") {
+    group = "distribution"
+    dependsOn(prepareJpackage)
+    val out = jpackageOut.get().asFile
+    val serverProps = layout.buildDirectory.file("jpackage/server.properties").get().asFile
+    doFirst {
+        delete(out)
+        serverProps.parentFile.mkdirs()
+        serverProps.writeText(listOf("main-class=pixelarena.server.GameServer", "win-console=true").joinToString("\n"))
+    }
+    val javaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+        .map { it.metadata.installationPath.asFile.absolutePath }
+    executable = File(javaHome.get(), "bin/jpackage").absolutePath
+    args(
+        "--type", "app-image",
+        "--name", "PixelArena",
+        "--app-version", project.version.toString().substringBefore('-'),
+        "--vendor", "Pixel Arena",
+        "--input", jpackageInput.get().asFile.absolutePath,
+        "--main-jar", "pixel-arena.jar",
+        "--main-class", "pixelarena.client.ClientMain",
+        "--add-launcher", "PixelArenaServer=" + serverProps.absolutePath,
+        "--dest", out.absolutePath,
+    )
+}
+
+tasks.register<Zip>("packageWindows") {
+    group = "distribution"
+    description = "Java 를 넣은 Windows 배포본 build/distributions/PixelArena-windows-<버전>.zip 을 만든다."
+    dependsOn(jpackageImage)
+    from(jpackageOut.map { it.dir("PixelArena") })
+    from("dist") {
+        include("*.txt")
+    }
+    into("PixelArena")
+    archiveFileName.set("PixelArena-windows-${project.version}.zip")
 }

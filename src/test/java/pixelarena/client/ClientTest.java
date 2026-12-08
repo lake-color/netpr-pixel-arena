@@ -76,6 +76,26 @@ class ClientTest {
     }
 
     @Test
+    void keyBindingsSurviveEncodeDecodeAndIgnoreGarbage() {
+        Keys keys = new Keys();
+        keys.set(Action.SKILL_1, Keys.Key.numpad(KeyEvent.VK_NUMPAD1));
+        String saved = keys.encode();
+        Keys other = new Keys();
+        other.decode(saved + ",NOT_AN_ACTION=1:1,SKILL_2=x");
+        assertEquals(Keys.Key.numpad(KeyEvent.VK_NUMPAD1), other.get(Action.SKILL_1));
+        assertEquals(Keys.Key.of(KeyEvent.VK_K), other.get(Action.SKILL_2), "잘못된 항목은 건너뛴다");
+        assertEquals("Num1", other.shortLabel(Action.SKILL_1));
+    }
+
+    @Test
+    void everySoundNameHasSynthesizedFallback() {
+        for (String name : List.of("hit", "defeated", "match_start", "win", "lose", "click")) {
+            assertTrue(Sound.synth(name).length > 0, name);
+        }
+        assertEquals(null, Sound.synth("없는 소리"));
+    }
+
+    @Test
     void screensBuildAndReactToServerMessages() {
         ClientMain app = new ClientMain(GameData.load(), new File("no-assets"));
         app.nickname = "alice";

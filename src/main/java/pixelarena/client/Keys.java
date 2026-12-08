@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import pixelarena.common.Game.Action;
 
-// 키 설정과 키보드 상태. 설정은 실행 중에만 유지한다(저장은 후속 기능).
+// 키 설정과 키보드 상태. 설정은 1P/2P 별로 저장한다(Settings, encode/decode).
 // 한 PC에 클라이언트 둘을 띄워 같이 조작할 수 있게, 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다
 // (useWindowsKeyState). 그러면 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다.
 final class Keys implements KeyEventDispatcher {
@@ -59,8 +59,24 @@ final class Keys implements KeyEventDispatcher {
             return of(code);
         }
 
+        // 좁은 칸(HUD)용 짧은 이름: 넘버패드 1 → Num1, 왼쪽 Shift → Shift
+        String shortLabel() {
+            String base = base();
+            return location == KeyEvent.KEY_LOCATION_NUMPAD ? "Num" + base : base;
+        }
+
         String label() {
-            String base = switch (code) {
+            String base = base();
+            return switch (location) {
+                case KeyEvent.KEY_LOCATION_NUMPAD -> "넘버패드 " + base;
+                case KeyEvent.KEY_LOCATION_LEFT -> "왼쪽 " + base;
+                case KeyEvent.KEY_LOCATION_RIGHT -> "오른쪽 " + base;
+                default -> base;
+            };
+        }
+
+        private String base() {
+            return switch (code) {
                 case KeyEvent.VK_UP -> "↑";
                 case KeyEvent.VK_DOWN -> "↓";
                 case KeyEvent.VK_LEFT -> "←";
@@ -70,12 +86,6 @@ final class Keys implements KeyEventDispatcher {
                 case KeyEvent.VK_SPACE -> "Space";
                 default -> code >= KeyEvent.VK_NUMPAD0 && code <= KeyEvent.VK_NUMPAD9
                         ? String.valueOf(code - KeyEvent.VK_NUMPAD0) : KeyEvent.getKeyText(code);
-            };
-            return switch (location) {
-                case KeyEvent.KEY_LOCATION_NUMPAD -> "넘버패드 " + base;
-                case KeyEvent.KEY_LOCATION_LEFT -> "왼쪽 " + base;
-                case KeyEvent.KEY_LOCATION_RIGHT -> "오른쪽 " + base;
-                default -> base;
             };
         }
     }
@@ -123,6 +133,11 @@ final class Keys implements KeyEventDispatcher {
         return k == null ? "없음" : k.label();
     }
 
+    String shortLabel(Action a) {
+        Key k = bindings.get(a);
+        return k == null ? "-" : k.shortLabel();
+    }
+
     void set(Action a, Key k) {
         bindings.put(a, k);
     }
@@ -134,6 +149,35 @@ final class Keys implements KeyEventDispatcher {
 
     int player() {
         return player;
+    }
+
+    // 저장용 문자열: "MOVE_UP=87:1,MOVE_LEFT=65:1,…"
+    String encode() {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<Action, Key> e : bindings.entrySet()) {
+            if (!sb.isEmpty()) {
+                sb.append(',');
+            }
+            sb.append(e.getKey().name()).append('=').append(e.getValue().code()).append(':')
+                    .append(e.getValue().location());
+        }
+        return sb.toString();
+    }
+
+    // encode() 로 만든 문자열을 읽는다. 잘못된 항목은 건너뛴다(그 행동은 지금 키 그대로).
+    void decode(String s) {
+        if (s == null || s.isBlank()) {
+            return;
+        }
+        for (String part : s.split(",")) {
+            try {
+                String[] kv = part.split("=", 2);
+                String[] cl = kv[1].split(":", 2);
+                bindings.put(Action.valueOf(kv[0]), new Key(Integer.parseInt(cl[0]), Integer.parseInt(cl[1])));
+            } catch (RuntimeException ignored) {
+                // 건너뜀
+            }
+        }
     }
 
     // 다른 행동과 같은 키를 쓰는 행동들.

@@ -25,11 +25,23 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 .\client.bat
 ```
 
-- 서버를 먼저 켠다. 클라이언트는 `시작`을 누를 때 `127.0.0.1:7777`로 접속한다.
+- 서버를 먼저 켠다. 클라이언트는 타이틀의 `서버` 칸 주소(기본 `127.0.0.1`, 포트 7777)로 접속한다.
+- 다른 PC와 할 때: 서버 터미널에 나오는 `다른 PC에서 접속할 주소`(예: 192.168.0.10)를 `서버` 칸에 넣는다. 서버 인자: `server.bat [포트] [--local]`.
+- 닉네임·서버 주소·키·덱·캐릭터·소리 설정은 다음 실행에도 남는다.
 - 한 PC에서 두 창을 같이 조작할 수 있다. 대전 중 키는 창 포커스와 관계없이 읽고(Windows), 먼저 뜬 창이 **1P**(WASD 이동, J·K·L 스킬, H 궁극기), 다음 창이 **2P**(방향키 이동, 넘버패드 1·2·3 스킬, 넘버패드 0 궁극기)다. 창 제목에 1P/2P가 표시된다. 넘버패드는 Num Lock을 켠다.
 - 두 스크립트는 실행 전에 자동으로 빌드한다(`gradlew jar`).
 - macOS/Linux 또는 스크립트 없이: `./gradlew -q runServer`, `./gradlew -q runClient`
 - 테스트: `.\gradlew.bat test`
+- 개발 확인용 판정 사각형: `java -Dpixelarena.debug=true -jar build\libs\pixel-arena.jar`
+
+### 배포본 만들기
+
+| 명령 | 결과 | 받는 사람 |
+|---|---|---|
+| `.\gradlew.bat packageWindows` | `build/distributions/PixelArena-windows-<버전>.zip` — `PixelArena.exe`(게임), `PixelArenaServer.exe`(서버), Java 포함 | Java 설치 불필요 (Windows) |
+| `.\gradlew.bat distZip` | `build/distributions/PixelArena-<버전>.zip` — jar, 그림, `PixelArena.bat`, `PixelArena-Server.bat` | Java 21 필요 |
+
+압축을 풀고 실행하면 된다. 플레이어용 안내는 `dist/README.txt`(배포본에 같이 들어감). 버전은 `build.gradle.kts`의 `version`이고 타이틀 화면 오른쪽 아래에 보인다.
 
 ### 플레이 순서
 
@@ -39,7 +51,7 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
    - `캐릭터 · 매칭`: 캐릭터 1개 고르기 + 빠른 매칭(대기열에 먼저 온 두 명이 바로 경기)
    - `방 목록`: 방 만들기 / 입장 → 둘 다 `준비`하면 경기
 3. **대전**: 이동 `W A S D`, 스킬 `J K L`, 궁극기 `H`. 기본 공격은 쿨타임마다 자동 발사. `Esc` 기권
-4. **결과**: 승패, 양쪽의 남은 체력과 준 피해량 → `메인으로`
+4. **결과**: 결과 그림(`assets/ui/result_*.png`, 없으면 승패 글자) 위에 양쪽 남은 체력 → `메인으로`
 
 ## 구조
 
@@ -66,13 +78,15 @@ src/main/java/pixelarena/
       Hitbox.java          충돌 계산(원, 띠, 선분 띠, 세로 기둥)
       character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
-    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결, 이미지 캐시, 전적, 음소거
+    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결, 그림 폴더 찾기·캐시, 전적, 음소거
+    Settings.java        다음 실행에도 남는 설정(닉네임·서버 주소·키·덱·캐릭터·소리)
+    Sound.java           효과음(assets/sounds/*.wav, 없으면 코드로 만든 소리)
     TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
     MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록)
     CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
     CardArt.java         카드 앞면·카드 문양 그리기(카드 탭, 그림 없는 HUD 칸)
     KeyPanel.java        키 설정 창
-    ResultScreen.java    결과: 승패, 이유, 남은 체력, 준 피해량
+    ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
     BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
     Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
     CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기

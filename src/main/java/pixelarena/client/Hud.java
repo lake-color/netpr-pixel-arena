@@ -7,6 +7,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
@@ -56,80 +57,100 @@ final class Hud {
         }
     }
 
+    // 기술 칸 하나: 그림(아이콘 → 카드 문양 → 캐릭터 얼굴) 위에 왼쪽 위 키, 아래 이름.
+    // 쿨타임 중에는 이름 대신 가운데에 남은 초만 크게(글자가 겹치지 않게).
     private void drawAbility(Graphics2D g, Game.PlayerView me, Ability a, int x, int y, int w, int h) {
         GameData.Skill skill = app.data.findSkill(me.abilityIds().get(a.ordinal()));
         boolean ult = a == Ability.ULTIMATE;
-        g.setColor(ult ? new Color(70, 50, 20) : new Color(40, 44, 56));
-        g.fillRoundRect(x, y, w, h, 10, 10);
-        BufferedImage icon = skill != null ? app.image(skill.icon()) : null;
-        if (icon != null) {
-            g.drawImage(icon, x + 4, y + 4, w - 8, h - 8, null);
-        } else if (skill != null && app.data.card(skill.id()) != null) { // 아이콘이 없는 카드: 카드 문양을 옅게
-            Graphics2D e = (Graphics2D) g.create();
-            e.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            e.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
-            CardArt.emblem(e, skill.id(), x + w / 2.0, y + h / 2.0 - 2, Math.min(w, h) * 0.55);
-            e.dispose();
-        }
+        boolean card = skill != null && app.data.card(skill.id()) != null;
         int left = me.cooldownLeftMs().get(a.ordinal());
         int total = Math.max(1, me.cooldownTotalMs().get(a.ordinal()));
-        if (left > 0) {
-            g.setColor(new Color(0, 0, 0, 170));
-            Graphics2D clip = (Graphics2D) g.create(x, y, w, h);
-            clip.fill(new Arc2D.Double(-w * 0.2, -h * 0.2, w * 1.4, h * 1.4, 90, Math.min(1.0, left / (double) total) * 360,
-                    Arc2D.PIE));
+        boolean ready = left == 0;
+        Color accent = ult ? Ui.GOLD : card ? CardArt.color(skill.id()) : new Color(150, 170, 210);
+
+        java.awt.Polygon box = Ui.chamfer(x, y, w, h, 5);
+        g.setColor(ult ? new Color(58, 42, 20) : new Color(30, 33, 46));
+        g.fill(box);
+        Graphics2D art = (Graphics2D) g.create();
+        art.clip(box);
+        art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
+        int artH = h - 13; // 아래 이름 줄을 뺀 높이
+        BufferedImage icon = skill != null ? app.image(skill.icon()) : null;
+        if (icon != null) {
+            Ui.drawImage(art, icon, x + 2, y + 2, w - 4, artH - 2, false);
+        } else if (card) {
+            art.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            CardArt.emblem(art, skill.id(), x + w / 2.0, y + artH / 2.0 + 1, Math.min(w, artH) * 0.72);
+        } else {
+            portrait(art, me.characterId(), x + w / 2, y + artH / 2 + 1, artH - 2, accent);
+        }
+        art.dispose();
+
+        if (!ready) { // 시계 방향으로 걷히는 그림자 + 남은 초
+            Graphics2D clip = (Graphics2D) g.create();
+            clip.clip(box);
+            clip.setColor(new Color(0, 0, 0, 120));
+            clip.fill(new Arc2D.Double(x - w * 0.2, y - h * 0.2, w * 1.4, h * 1.4, 90,
+                    Math.min(1.0, left / (double) total) * 360, Arc2D.PIE));
             clip.dispose();
-            text(g, String.format("%.1f", left / 1000.0), x + w / 2, y + h / 2 + 6, Color.WHITE, 15);
+            String sec = left >= 10_000 ? String.valueOf(left / 1000) : String.format("%.1f", left / 1000.0);
+            text(g, sec, x + w / 2, y + h / 2 + 6, Color.WHITE, 16);
+        } else if (skill != null) {
+            g.setColor(new Color(0, 0, 0, 150)); // 이름 줄 바탕
+            g.fillRect(x + 1, y + h - 13, w - 2, 12);
+            drawSkillName(g, skill.name(), x + w / 2, y + h - 3, w - 6);
         }
-        g.setColor(left == 0 ? (ult ? new Color(255, 200, 80) : new Color(140, 220, 255)) : Color.GRAY);
-        g.drawRoundRect(x, y, w, h, 10, 10);
-        text(g, a.label, x + w / 2, y + 13, Color.WHITE, 11);
-        if (skill != null) {
-            drawSkillName(g, skill.name(), x + w / 2, y + h - 18, w - 6);
-        }
-        String key = a.action == null ? "자동" : app.keys.label(a.action);
-        text(g, "[" + key + "]", x + w / 2, y + h - 5, new Color(170, 170, 170), 10);
+        g.setColor(ready ? accent : new Color(90, 94, 110));
+        g.setStroke(new java.awt.BasicStroke(ready ? 1.5f : 1f));
+        g.draw(Ui.chamfer(x, y, w - 1, h - 1, 5));
+        g.setStroke(new java.awt.BasicStroke(1f));
+
+        // 키(왼쪽 위 작은 표). 기본 공격은 자동이라 표 대신 'AUTO'
+        String key = a.action == null ? "AUTO" : app.keys.shortLabel(a.action);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
+        FontMetrics fm = g.getFontMetrics();
+        int kw = Math.max(13, fm.stringWidth(key) + 6);
+        g.setColor(new Color(10, 12, 18, 220));
+        g.fillRect(x + 2, y + 2, kw, 12);
+        g.setColor(ult ? Ui.GOLD : new Color(225, 228, 240));
+        g.drawString(key, x + 2 + (kw - fm.stringWidth(key)) / 2, y + 11);
     }
 
-    // 기술 이름을 칸 너비(maxW) 안에 맞춘다. 한 줄로 들어가면 글자를 조금까지만 줄이고,
-    // 그래도 넘치면 가운데에 가까운 띄어쓰기에서 두 줄로 나눈다(두 번째 줄 기준선 = baseline).
+    // 아이콘이 없는 캐릭터 기술(기본 공격·궁극기): 캐릭터 정면 그림의 얼굴 쪽을 잘라 원 안에.
+    private void portrait(Graphics2D g, String characterId, int cx, int cy, int size, Color ring) {
+        Sprites sprites = app.sprites(characterId);
+        Ellipse2D circle = new Ellipse2D.Double(cx - size / 2.0, cy - size / 2.0, size, size);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(Ui.alpha(ring, 50));
+        g.fill(circle);
+        if (sprites != null) {
+            Graphics2D c = (Graphics2D) g.create();
+            c.clip(circle);
+            c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            BufferedImage f = sprites.frame("front_idle", 0, true);
+            // 64칸의 위쪽 가운데(머리) 36×36 을 원 크기로
+            int s = size * 64 / 36;
+            c.drawImage(f, cx - s / 2, cy - size / 2 - s * 6 / 64, s, s, null);
+            c.dispose();
+        }
+        g.setColor(ring);
+        g.draw(circle);
+    }
+
+    // 기술 이름을 한 줄로 칸 너비(maxW) 안에: 글자를 9 → 7까지 줄이고, 그래도 넘치면 뒤를 '…'로 자른다.
     private static void drawSkillName(Graphics2D g, String name, int cx, int baseline, int maxW) {
-        Color color = new Color(220, 220, 220);
-        for (int size = 10; size >= 8; size--) {
+        Color color = new Color(230, 230, 236);
+        for (int size = 9; size >= 7; size--) {
             if (width(g, name, size) <= maxW) {
                 text(g, name, cx, baseline, color, size);
                 return;
             }
         }
-        int split = name.indexOf(' ');
-        for (int i = name.indexOf(' '); i >= 0; i = name.indexOf(' ', i + 1)) {
-            if (Math.abs(i - name.length() / 2) < Math.abs(split - name.length() / 2)) {
-                split = i;
-            }
+        String s = name;
+        while (s.length() > 1 && width(g, s + "…", 7) > maxW) {
+            s = s.substring(0, s.length() - 1);
         }
-        if (split < 0) { // 띄어쓰기가 없으면 한 줄로 최대한 줄인다
-            text(g, name, cx, baseline, color, fitSize(g, maxW, 10, name));
-            return;
-        }
-        String first = name.substring(0, split);
-        String second = name.substring(split + 1);
-        int size = fitSize(g, maxW, 9, first, second);
-        text(g, first, cx, baseline - size - 1, color, size);
-        text(g, second, cx, baseline, color, size);
-    }
-
-    // lines 가 모두 maxW 안에 들어가는 가장 큰 글자 크기(start 이하, 최소 6).
-    private static int fitSize(Graphics2D g, int maxW, int start, String... lines) {
-        for (int size = start; size > 6; size--) {
-            boolean fits = true;
-            for (String l : lines) {
-                fits &= width(g, l, size) <= maxW;
-            }
-            if (fits) {
-                return size;
-            }
-        }
-        return 6;
+        text(g, s.strip() + "…", cx, baseline, color, 7);
     }
 
     private static int width(Graphics2D g, String s, int size) {

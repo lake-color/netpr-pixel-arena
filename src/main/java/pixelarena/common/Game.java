@@ -10,7 +10,7 @@ public final class Game {
     private Game() {
     }
 
-    public static final String HOST = "127.0.0.1"; // 우선 로컬에서만
+    public static final String HOST = "127.0.0.1"; // 클라이언트 기본 접속 주소(타이틀 화면에서 바꾼다)
     public static final int PORT = 7777;
     public static final int TICK_RATE = 60;        // 120은 테스트 후 결정
 

@@ -65,6 +65,7 @@ final class KeyPanel extends JPanel {
         reset.addActionListener(e -> {
             cancelCapture();
             app.keys.reset();
+            app.saveKeys();
             refresh();
         });
         editors.add(reset);
@@ -128,6 +129,7 @@ final class KeyPanel extends JPanel {
             if (e.getID() == KeyEvent.KEY_PRESSED) {
                 if (e.getKeyCode() != KeyEvent.VK_ESCAPE) {
                     app.keys.set(a, Keys.Key.from(e));
+                    app.saveKeys();
                 }
                 cancelCapture();
             }

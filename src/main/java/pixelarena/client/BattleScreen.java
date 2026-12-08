@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
@@ -43,6 +42,7 @@ final class BattleScreen extends JPanel {
     private String arena = "";      // 이번 경기 전장 id (MatchStart)
     private BufferedImage background; // 전장 그림. 경기마다 다시 고른다
     private static final long FLASH_NANOS = 350_000_000L;
+    static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
     }
@@ -99,9 +99,8 @@ final class BattleScreen extends JPanel {
                     return;
                 }
                 app.keys.clearHeld();
-                int answer = JOptionPane.showConfirmDialog(BattleScreen.this, "기권하면 패배합니다. 나갈까요?",
-                        "기권", JOptionPane.YES_NO_OPTION);
-                if (answer == JOptionPane.YES_OPTION) {
+                if (Ui.confirm(BattleScreen.this, "기권", "기권하면 패배로 기록됩니다. 경기를 나갈까요?", "기권",
+                        Ui.Style.DANGER) && onEnded == null) {
                     app.send(new Net.Surrender());
                 }
             }
@@ -327,8 +326,10 @@ final class BattleScreen extends JPanel {
                 g.drawImage(aura, left, top, null);
             }
             g.setComposite(saved);
-            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150)); // 판정 사각형(확인용)
-            g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
+            if (DEBUG) { // 판정 사각형(개발 확인용: -Dpixelarena.debug=true)
+                g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150));
+                g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
+            }
             r = 50 - hh; // 이름·체력바를 머리 위로 (64칸 캐릭터 키 50)
         } else {
             // 그림이 없으면 판정 사각형을 그대로 그린다.

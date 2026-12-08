@@ -236,13 +236,92 @@ final class Ui {
             b.setText(app.muted ? "소리 꺼짐" : "소리 켜짐");
         };
         b.addActionListener(e -> {
-            app.muted = b.isSelected();
+            app.setMuted(b.isSelected());
             sync.run();
         });
         // 다른 화면에서 바꾼 상태를 보일 때마다 맞춘다.
         b.addHierarchyListener(e -> sync.run());
         sync.run();
         return b;
+    }
+
+    // ===== 대화상자: Swing 기본 창 대신 게임 판 모양(제목줄 없음, 창 가운데). Esc = 취소, Enter = 확인 =====
+
+    // 예/아니요. 확인을 누르면 true.
+    static boolean confirm(Component near, String title, String message, String ok, Style okStyle) {
+        return dialog(near, title, message, null, ok, okStyle) != null;
+    }
+
+    // 글 한 줄 입력. 취소하면 null.
+    static String prompt(Component near, String title, String message, String initial) {
+        JTextField f = field(new JTextField(initial, 18));
+        f.selectAll();
+        return dialog(near, title, message, f, "확인", Style.PRIMARY);
+    }
+
+    private static String dialog(Component near, String title, String message, JTextField input, String ok,
+                                 Style okStyle) {
+        java.awt.Window owner = near == null ? null : javax.swing.SwingUtilities.getWindowAncestor(near);
+        javax.swing.JDialog d = new javax.swing.JDialog(owner, title, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        d.setUndecorated(true);
+        d.setBackground(new Color(0, 0, 0, 0));
+        JPanel p = framed(new JPanel(new BorderLayout(0, 12)), 18);
+        p.setBackground(new Color(0, 0, 0, 0));
+        p.add(heading(title), BorderLayout.NORTH);
+        JPanel body = new JPanel(new BorderLayout(0, 10));
+        body.setOpaque(false);
+        JLabel msg = text("<html><div style='width:230px'>" + escape(message) + "</div></html>");
+        msg.setFont(font(Font.PLAIN, 14));
+        body.add(msg, BorderLayout.NORTH);
+        if (input != null) {
+            body.add(input, BorderLayout.CENTER);
+        }
+        p.add(body, BorderLayout.CENTER);
+        String[] result = {null};
+        JButton yes = styled(new JButton(ok), okStyle, 14);
+        JButton no = styled(new JButton("취소"), Style.NORMAL, 14);
+        Runnable accept = () -> {
+            result[0] = input == null ? "" : input.getText();
+            d.dispose();
+        };
+        yes.addActionListener(e -> accept.run());
+        no.addActionListener(e -> d.dispose());
+        if (input != null) {
+            input.addActionListener(e -> accept.run());
+        }
+        JPanel buttons = new JPanel(new java.awt.GridLayout(1, 2, 8, 0));
+        buttons.setOpaque(false);
+        buttons.add(no);
+        buttons.add(yes);
+        p.add(buttons, BorderLayout.SOUTH);
+        p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "cancel");
+        p.getActionMap().put("cancel", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                d.dispose();
+            }
+        });
+        if (input == null) {
+            p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "ok");
+            p.getActionMap().put("ok", new javax.swing.AbstractAction() {
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    accept.run();
+                }
+            });
+        }
+        d.setContentPane(p);
+        p.setFocusable(true); // 입력 칸이 없어도 Enter·Esc 를 받는다
+        d.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) {
+                (input != null ? input : p).requestFocusInWindow();
+            }
+        });
+        d.pack();
+        d.setLocationRelativeTo(owner);
+        d.setVisible(true); // 닫힐 때까지 기다린다(그동안 화면 타이머는 계속 돈다)
+        return result[0];
     }
 
     // 글 입력 칸: 어두운 오목한 칸 + 얇은 테두리.
