@@ -22,6 +22,7 @@
 | 캐릭터 이펙트 | `assets/characters/<id>/fx/<이름>.png` | 64칸 프레임을 가로로 이은 한 줄 | 칸 중심 기준 | 투명 |
 | 궁극기 컷신 | `assets/characters/<id>/cutin/1.png`, `2.png` … (또는 `sheet.png` 2×2 / `cutin.png` 한 장) | 16:9 (1920 × 1080) | 얼굴 중심 = 가로 50%, 세로 420/1080 | 투명 또는 #00FF00 |
 | 캐릭터 기술 아이콘 | `assets/characters/<id>/icon/basic.png`, `ult.png` | 32 × 32 권장 | HUD 기술 칸 | 투명 |
+| 캐릭터 소개 일러스트 | `assets/characters/<id>/illust.png` | **4:5** (832 × 1040 권장) | 칸 안에 전부 보이게 줄여 가운데(잘리지 않음, 남는 곳은 여백) | 불투명(배경까지 그림) |
 | 카드 스킬 아이콘 | `assets/skills/icon/<skill>.png` | 32 × 32 | HUD 기술 칸 | 투명 |
 | 카드 스킬 투사체 | `assets/skills/projectile/<skill>.png` | 16 × 16 / 32 × 32 | 중심 = 투사체 위치, **위쪽 = 진행 방향** | 투명 |
 | 캐릭터 시트 (원본, 게임이 읽지 않음) | `assets/raw/<id>/<id>_64.png` + `<id>_64.json` | 64칸 **12열** × 필요한 행 (가로 768) | 칸마다 발바닥 (32, 60) | 투명 |
@@ -39,6 +40,7 @@ assets/
     fx/                   기술 이펙트(이름별)                                                ← 내보냄
     cutin/                궁극기 컷신 1.png ~ N.png                                          ← 손으로 넣음
     icon/                 basic.png, ult.png (HUD 기술 칸)                                   ← 손으로 넣음
+    illust.png            캐릭터 탭 소개 일러스트(4:5). 없으면 정면 대기 동작을 크게 그림       ← 손으로 넣음
   skills/icon/            카드 스킬 아이콘
   skills/projectile/      카드 스킬 투사체
   skills/fx/              카드 스킬 이펙트(폭발, 메테오, 블링크, 결계, 둔화, 적중)
