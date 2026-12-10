@@ -88,7 +88,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 
 카드 하나에 **카드 그림 · 아이콘 · 투사체/이펙트**를 따로 뽑는다. 아이콘·투사체·이펙트도 1단계에서는 크기 조건 없이 "큰 그림 한 장"으로 받는다.
 
-### 2.1 파이어볼 `fireball` — 투사체, 닿거나 벽에서 폭발(반경 30)
+### 2.1 파이어볼 `fireball` — 투사체, 닿거나 벽에서 폭발(반경 46)
 
 | 그림 | 1단계 프롬프트 |
 |---|---|
@@ -134,7 +134,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 투사체 | `Pixel art sprite of a large round ball of violet lightning: white core, small electric arcs sticking out in all directions. Plain background, no text.` |
 | 이펙트 `spark_hit` | `Pixel art electric impact idea, 4 stages: bright violet burst, lightning arcs shooting outward like a shockwave, crackling ring, fading sparks. Plain background, no text.` |
 
-### 2.6 메테오 `meteor` — 상대가 선 자리에 0.8초 뒤 낙하(반경 38, 24 피해)
+### 2.6 메테오 `meteor` — 상대가 선 자리에 0.8초 뒤 낙하(반경 56, 24 피해)
 
 | 그림 | 1단계 프롬프트 |
 |---|---|
