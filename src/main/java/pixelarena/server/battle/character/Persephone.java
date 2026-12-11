@@ -1,7 +1,6 @@
 package pixelarena.server.battle.character;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import pixelarena.common.Game;
@@ -26,51 +25,39 @@ public final class Persephone extends GameCharacter {
     private static final double SLASH_MARGIN = 10;      // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리, 임시값
     private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도), 임시값
 
-    // 궁극기 진행(밤). elapsedMs 기준으로 참격·마지막 참격 시각을 정한다.
+    // 궁극기 진행(밤). nightMs 기준으로 참격·마지막 참격 시각을 정한다. 밤(약 5초)이 쿨타임보다 짧아 한 번에 하나뿐이다.
     // 궁극기 정지(컷신)가 끝난 뒤 firstSlashDelayMs 가 지나야 첫 참격 예고가 뜬다.
-    private static final class Night {
-        double elapsedMs;
-        int issued; // 예고를 시작한 참격 수
-
-        Night(double firstDelayMs) {
-            this.elapsedMs = -firstDelayMs; // 0이 되면 첫 참격 예고
-        }
-    }
-
-    private final List<Night> nights = new ArrayList<>();
+    private boolean night;
+    private double nightMs;     // 0이 되면 첫 참격 예고
+    private int slashesIssued;  // 예고를 시작한 참격 수
     private final List<Battle.Mark> slashes = new ArrayList<>(); // 참격 예고: 좌우 벽을 잇는 선
 
     public Persephone(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
     }
 
-    @Override
-    protected boolean basicAttack(Battle battle) {
-        beam(battle);
-        return true;
-    }
 
     @Override
     protected void ultimateAttack(Battle battle) {
         apply(StatusEffect.CHANNELING);
         setShield((int) ultimateSkill().param("shield"));
-        nights.add(new Night(ultimateSkill().param("firstSlashDelayMs")));
+        night = true;
+        nightMs = -ultimateSkill().param("firstSlashDelayMs");
+        slashesIssued = 0;
     }
 
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
         GameData.Skill ult = ultimateSkill();
-        Iterator<Night> ni = nights.iterator();
-        while (ni.hasNext()) {
-            Night n = ni.next();
-            n.elapsedMs += dtMs;
+        if (night) {
+            nightMs += dtMs;
             int count = (int) ult.param("slashCount");
-            while (n.issued < count && n.elapsedMs >= n.issued * ult.param("slashIntervalMs")) {
-                n.issued++;
+            while (slashesIssued < count && nightMs >= slashesIssued * ult.param("slashIntervalMs")) {
+                slashesIssued++;
                 issueSlash(battle);
             }
-            if (n.elapsedMs >= finalAt(ult)) {
-                ni.remove();
+            if (nightMs >= finalAt(ult)) {
+                night = false;
                 remove(StatusEffect.CHANNELING);
                 setShield(0); // 남은 보호막은 궁극기와 함께 사라진다
                 finalSlash(battle);
@@ -92,16 +79,12 @@ public final class Persephone extends GameCharacter {
     }
 
     // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
-    private void beam(Battle battle) {
-        if (hp() <= 0) {
-            return;
-        }
+    @Override
+    protected boolean basicAttack(Battle battle) {
         GameData.Skill basic = basicSkill();
-        int dir = Game.forwardY(slot());
-        // 판정선 = 손끝 줄: 내 화면 기준 오른쪽 beamOffsetX (슬롯 1은 화면이 돌아가 월드에서는 왼쪽).
-        double bx = x() + Game.viewSign(slot()) * basic.param("beamOffsetX");
-        double y0 = y() + dir * Game.BODY_HALF_H;
-        double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
+        double bx = handX(basic.param("beamOffsetX")); // 판정선 = 손끝 줄
+        double y0 = y() + Game.forwardY(slot()) * Game.BODY_HALF_H;
+        double wall = enemyWallY();
         double width = basic.param("beamWidth");
         battle.addTimedEffect(EffectKind.PERSEPHONE_BEAM, slot(), bx, y0, bx, wall, width, BEAM_MS);
         GameCharacter target = battle.opponent(this);
@@ -111,6 +94,7 @@ public final class Persephone extends GameCharacter {
                     target.y(), 0, BURST_MS);
             target.apply(StatusEffect.ROOT, basic.param("rootMs"), 0);
         }
+        return true;
     }
 
     // 마지막 큰 참격 시각(밤이 시작된 뒤 ms): 마지막 참격이 벤 뒤 finalDelayMs + 밝아지는 finalWarnMs.
@@ -174,12 +158,12 @@ public final class Persephone extends GameCharacter {
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         GameData.Skill ult = ultimateSkill();
-        for (Night n : nights) {
+        if (night) {
             double warn = ult.param("finalWarnMs");
-            double bright = warn > 0 ? (n.elapsedMs - (finalAt(ult) - warn)) / warn : 0;
+            double bright = warn > 0 ? (nightMs - (finalAt(ult) - warn)) / warn : 0;
             out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
                     Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Hitbox.clamp(bright, 0, 1),
-                    n.elapsedMs / finalAt(ult)));
+                    nightMs / finalAt(ult)));
             out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
         }
         for (Battle.Mark sl : slashes) {

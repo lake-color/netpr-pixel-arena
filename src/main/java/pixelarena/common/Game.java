@@ -43,6 +43,12 @@ public final class Game {
         return null;
     }
 
+    // 화면·로그에 쓰는 전장 이름. 무작위(또는 모르는 id)면 "무작위".
+    public static String arenaName(String id) {
+        Arena a = arena(id);
+        return a == null ? "무작위" : a.name();
+    }
+
     // 캐릭터 판정: 몸통 사각형 24×38. 캐릭터 위치 = 사각형 중심, 발바닥 = 사각형 아래 변.
     public static final int BODY_HALF_W = 12;
     public static final int BODY_HALF_H = 19;

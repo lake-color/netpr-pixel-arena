@@ -29,6 +29,11 @@ public final class GameData {
             }
             return v;
         }
+
+        // 없어도 되는 항목: 없으면 fallback.
+        public double param(String key, double fallback) {
+            return params.getOrDefault(key, fallback);
+        }
     }
 
     // 이 밖의 키는 기술별 추가 수치(params). image 는 카드 그림(cards.properties).

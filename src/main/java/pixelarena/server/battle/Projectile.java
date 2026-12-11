@@ -27,7 +27,7 @@ final class Projectile {
     boolean tick(double dt, Battle battle) {
         GameCharacter shooter = battle.character(owner);
         GameCharacter target = battle.opponent(shooter);
-        double homing = skill.params().getOrDefault("homing", 0.0);
+        double homing = skill.param("homing", 0);
         if (homing > 0 && !target.hidden()) { // 상대 쪽으로 초당 homing 도까지 꺾는다(숨은 상대는 쫓지 않음)
             double want = Math.atan2(target.y() - y, target.x() - x);
             double now = Math.atan2(vy, vx);
@@ -41,7 +41,7 @@ final class Projectile {
         x += vx * dt;
         y += vy * dt;
         traveled += skill.speed() * dt;
-        double explode = skill.params().getOrDefault("explodeRadius", 0.0);
+        double explode = skill.param("explodeRadius", 0);
         if (Hitbox.circle(x, y, skill.radius(), target)) {
             if (explode > 0) {
                 battle.explode(shooter, skill, x, y, explode);
@@ -62,15 +62,15 @@ final class Projectile {
 
     // 맞힌 뒤 덧붙는 효과(카드 수치에 있을 때만): 둔화(아이스 샤드), 속박(속박 덩굴), 밀쳐내기(스파크).
     private void onHit(GameCharacter target) {
-        double slowMs = skill.params().getOrDefault("slowMs", 0.0);
+        double slowMs = skill.param("slowMs", 0);
         if (slowMs > 0) {
             target.apply(StatusEffect.SLOW, slowMs, skill.param("slowPercent") / 100.0);
         }
-        double rootMs = skill.params().getOrDefault("rootMs", 0.0);
+        double rootMs = skill.param("rootMs", 0);
         if (rootMs > 0) {
             target.apply(StatusEffect.ROOT, rootMs, 0);
         }
-        double push = skill.params().getOrDefault("knockback", 0.0);
+        double push = skill.param("knockback", 0);
         if (push > 0) {
             double len = Math.hypot(vx, vy);
             target.push(vx / len * push, vy / len * push);

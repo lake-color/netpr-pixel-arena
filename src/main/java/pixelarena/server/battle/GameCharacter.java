@@ -75,7 +75,7 @@ public abstract class GameCharacter {
         y = slot == 0 ? Game.FIELD_HEIGHT - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
         hp = character.maxHp();
         ultimateCooldownTotalMs = (int) Math.max(MIN_ULTIMATE_START_COOLDOWN_MS,
-                ultimate.params().getOrDefault("startCooldownMs", 0.0));
+                ultimate.param("startCooldownMs", 0));
         ultimateCooldownMs = ultimateCooldownTotalMs;
     }
 
@@ -143,6 +143,16 @@ public abstract class GameCharacter {
 
     public GameData.Skill ultimateSkill() {
         return ultimate;
+    }
+
+    // 상대 진영 쪽 벽(전장 끝) y.
+    protected double enemyWallY() {
+        return Game.forwardY(slot) < 0 ? 0 : Game.FIELD_HEIGHT;
+    }
+
+    // 손·총구 줄 x: 캐릭터 중심에서 내 화면 기준 오른쪽으로 offset (슬롯 1은 화면이 돌아가 월드에서는 반대).
+    protected double handX(double offset) {
+        return x + Game.viewSign(slot) * offset;
     }
 
     // ===== 버프/디버프 =====
@@ -301,7 +311,7 @@ public abstract class GameCharacter {
         if (hp <= 0 || basicCooldownMs > 0 || basicCastLeftMs >= 0 || hidden() || has(StatusEffect.CHANNELING)) {
             return;
         }
-        double castMs = basic.params().getOrDefault("castMs", 0.0);
+        double castMs = basic.param("castMs", 0);
         if (castMs > 0) {
             basicCastLeftMs = castMs;
         } else if (!basicAttack(battle)) {

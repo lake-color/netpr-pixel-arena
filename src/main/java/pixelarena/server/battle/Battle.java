@@ -290,12 +290,18 @@ public final class Battle {
         addTimedEffect(EffectKind.CARD_METEOR, m.owner().slot(), at.x, at.y, at.x, at.y, m.skill().radius(), 450);
     }
 
+    // 부채꼴로 count 개를 낼 때 k번째의 정면 기준 각도(라디안). 양 끝 사이 각 = skill.spreadDegrees.
+    public static double fanAngle(GameData.Skill skill, int k) {
+        int count = Math.max(1, skill.count());
+        double spread = Math.toRadians(skill.spreadDegrees());
+        return count == 1 ? 0 : -spread / 2 + spread * k / (count - 1);
+    }
+
     public void fireProjectile(GameCharacter c, GameData.Skill skill) {
         double base = Math.atan2(Game.forwardY(c.slot()), 0);
         int count = Math.max(1, skill.count());
-        double spread = Math.toRadians(skill.spreadDegrees());
         for (int k = 0; k < count; k++) {
-            double angle = base + (count == 1 ? 0 : -spread / 2 + spread * k / (count - 1));
+            double angle = base + fanAngle(skill, k);
             double dx = Math.cos(angle);
             double dy = Math.sin(angle);
             double r = Game.BODY_HALF_H; // 몸통 앞쪽 끝에서 나간다

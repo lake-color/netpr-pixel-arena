@@ -4,9 +4,11 @@ import static pixelarena.server.ServerLog.log;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import pixelarena.common.Game;
@@ -23,26 +25,13 @@ final class Matchmaker {
         final String name;
         ClientSession host;
         ClientSession guest;
-        boolean hostReady;
-        boolean guestReady;
+        final Set<ClientSession> ready = new HashSet<>();
         String arena = Game.RANDOM_ARENA; // 방장이 고른 전장
 
         Room(int id, String name, ClientSession host) {
             this.id = id;
             this.name = name;
             this.host = host;
-        }
-
-        boolean ready(ClientSession c) {
-            return c == host ? hostReady : guestReady;
-        }
-
-        void setReady(ClientSession c, boolean ready) {
-            if (c == host) {
-                hostReady = ready;
-            } else {
-                guestReady = ready;
-            }
         }
     }
 
@@ -151,8 +140,7 @@ final class Matchmaker {
         }
         room.guest = c;
         roomOf.put(c, room);
-        room.guestReady = false;
-        room.hostReady = false;
+        room.ready.clear();
         log("[방] %s 입장 #%d \"%s\"", c.nickname(), room.id, room.name);
         sendRoomState(room);
         broadcastRoomList();
@@ -168,8 +156,7 @@ final class Matchmaker {
             room.host = room.guest; // 방장이 나가면 남은 사람이 방장
         }
         room.guest = null;
-        room.hostReady = false;
-        room.guestReady = false;
+        room.ready.clear();
         log("[방] %s 퇴장 #%d", c.nickname(), room.id);
         if (room.host == null) {
             rooms.remove(room.id);
@@ -187,14 +174,16 @@ final class Matchmaker {
             c.send(new Net.Error("방에 있지 않습니다."));
             return;
         }
-        room.setReady(c, ready);
+        if (ready) {
+            room.ready.add(c);
+        } else {
+            room.ready.remove(c);
+        }
         sendRoomState(room);
-        if (room.guest != null && room.hostReady && room.guestReady) {
+        if (room.guest != null && room.ready.size() == 2) {
             rooms.remove(room.id);
-            roomOf.remove(room.host);
-            roomOf.remove(room.guest);
             broadcastRoomList();
-            startMatch(room.host, room.guest, room.arena);
+            startMatch(room.host, room.guest, room.arena); // 두 사람을 roomOf 에서 뺀다
         }
     }
 
@@ -211,16 +200,10 @@ final class Matchmaker {
         }
         if (!arena.equals(room.arena)) {
             room.arena = arena;
-            room.hostReady = false;
-            room.guestReady = false;
-            log("[방] #%d 전장: %s", room.id, arenaName(arena));
+            room.ready.clear();
+            log("[방] #%d 전장: %s", room.id, Game.arenaName(arena));
         }
         sendRoomState(room);
-    }
-
-    private static String arenaName(String arena) {
-        Game.Arena a = Game.arena(arena);
-        return a == null ? "무작위" : a.name();
     }
 
     // 접속이 끊긴 사람을 대기열과 방에서 뺀다.
@@ -231,18 +214,17 @@ final class Matchmaker {
         }
     }
 
-    // arena 가 무작위면 여기서 하나를 고른다.
+    // 대기열·방에서 이미 뺀 두 사람으로 경기를 시작한다. arena 가 무작위면 여기서 하나를 고른다.
     private void startMatch(ClientSession a, ClientSession b, String arena) {
         if (Game.arena(arena) == null) {
             arena = Game.ARENAS.get(ThreadLocalRandom.current().nextInt(Game.ARENAS.size())).id();
         }
         for (ClientSession c : List.of(a, b)) {
-            queue.remove(c);
             roomOf.remove(c);
             c.send(new Net.QueueState(false));
             c.send(Net.RoomState.NONE);
         }
-        MatchRunner.begin(nextMatchId++, data, ticker, a, b, arena, introMs);
+        new MatchRunner(nextMatchId++, data, ticker, a, b, arena, introMs);
     }
 
     // ===== 방 목록 / 방 상태 전송 =====
@@ -251,7 +233,7 @@ final class Matchmaker {
         List<Net.RoomMember> members = new ArrayList<>();
         for (ClientSession c : new ClientSession[]{room.host, room.guest}) {
             if (c != null) {
-                members.add(new Net.RoomMember(c.nickname(), c.loadout().characterId(), room.ready(c)));
+                members.add(new Net.RoomMember(c.nickname(), c.loadout().characterId(), room.ready.contains(c)));
             }
         }
         Net.RoomState state = new Net.RoomState(room.id, room.name, members, room.arena);

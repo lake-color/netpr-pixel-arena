@@ -16,41 +16,27 @@ import pixelarena.server.battle.Battle;
 final class MatchRunner {
     private final int id;
     private final GameData data;
-    private final ScheduledExecutorService ticker;
     private final ClientSession[] players;
-    private final String arena;
     private final Battle world;
     private final int[] lastMask = new int[2];
     private final int[] damageDealt = new int[2];
-    private final int introMs;
     private ScheduledFuture<?> task;
     private long tick;
     private boolean over;
 
-    private MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0,
-                         ClientSession slot1, String arena, int introMs) {
+    // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
+    MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0, ClientSession slot1,
+                String arena, int introMs) {
         this.id = id;
-        this.introMs = introMs;
-        this.arena = arena;
         this.data = data;
-        this.ticker = ticker;
         this.players = new ClientSession[]{slot0, slot1};
         this.world = new Battle(data, slot0.loadout(), slot1.loadout());
+        slot0.joinMatch(this, 0);
+        slot1.joinMatch(this, 1);
+        start(ticker, arena, introMs);
     }
 
-    // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
-    static MatchRunner begin(int id, GameData data, ScheduledExecutorService ticker, ClientSession a,
-                             ClientSession b, String arena, int introMs) {
-        MatchRunner match = new MatchRunner(id, data, ticker, a, b, arena, introMs);
-        a.slot = 0;
-        b.slot = 1;
-        a.match = match;
-        b.match = match;
-        match.start();
-        return match;
-    }
-
-    private synchronized void start() {
+    private synchronized void start(ScheduledExecutorService ticker, String arena, int introMs) {
         List<String> names = List.of(players[0].nickname(), players[1].nickname());
         List<String> chars = List.of(players[0].loadout().characterId(), players[1].loadout().characterId());
         for (int slot = 0; slot < 2; slot++) {
@@ -138,11 +124,11 @@ final class MatchRunner {
         if (task != null) {
             task.cancel(false);
         }
-        List<Integer> hpLeft = List.of(Math.max(0, world.character(0).hp()), Math.max(0, world.character(1).hp()));
+        List<Integer> hpLeft = List.of(world.character(0).hp(), world.character(1).hp());
         Net.Result result = new Net.Result(winner, reason, List.of(damageDealt[0], damageDealt[1]), hpLeft);
         for (ClientSession c : players) {
             c.send(result);
-            c.match = null;
+            c.leaveMatch();
         }
         log("[매치#%d 종료] %s · %s (남은 체력 %s %d / %s %d, 피해량 %s %d / %s %d)", id,
                 winner < 0 ? "무승부" : players[winner].nickname() + " 승리", reason,

@@ -32,9 +32,8 @@ public final class OscarCrucia extends GameCharacter {
     protected boolean basicAttack(Battle battle) {
         int dir = Game.forwardY(slot());
         double y0 = y() + dir * Game.BODY_HALF_H;
-        double wall = dir < 0 ? 0 : Game.FIELD_HEIGHT;
-        // 지팡이 줄: 내 화면 기준 오른쪽 muzzleX (슬롯 1은 화면이 돌아가 월드에서는 반대)
-        double bx = Hitbox.clamp(x() + Game.viewSign(slot()) * basicSkill().param("muzzleX"), 0, Game.FIELD_WIDTH);
+        double wall = enemyWallY();
+        double bx = Hitbox.clamp(handX(basicSkill().param("muzzleX")), 0, Game.FIELD_WIDTH); // 지팡이 줄
         beam(battle, bx, y0, bx, wall);
         // 벽에서 벽을 벗어나는 양쪽 45도로 한 줄기씩, 옆벽(또는 반대쪽 벽)까지
         for (int side = -1; side <= 1; side += 2) {

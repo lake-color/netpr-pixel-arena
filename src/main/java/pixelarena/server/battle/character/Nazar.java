@@ -56,11 +56,6 @@ public final class Nazar extends GameCharacter {
         return reduced <= ult.param("ignoreBelow") ? 0 : reduced;
     }
 
-    // 상대 진영 벽 y.
-    private double enemyWall() {
-        return Game.forwardY(slot()) < 0 ? 0 : Game.FIELD_HEIGHT;
-    }
-
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
         if (linkLeftMs > 0) {
@@ -68,7 +63,7 @@ public final class Nazar extends GameCharacter {
         }
         GameData.Skill basic = basicSkill();
         double width = basic.param("tentacleWidth");
-        double wall = enemyWall();
+        double wall = enemyWallY();
         tentacles.removeIf(tc -> {
             if (!tc.due(dtMs)) {
                 return false;
@@ -100,7 +95,7 @@ public final class Nazar extends GameCharacter {
         }
         double width = basicSkill().param("tentacleWidth");
         for (Battle.Mark tc : tentacles) {
-            out.add(Battle.effect(EffectKind.NAZAR_TENTACLE_WARN, slot(), tc.x, enemyWall(), tc.x, tc.y, width,
+            out.add(Battle.effect(EffectKind.NAZAR_TENTACLE_WARN, slot(), tc.x, enemyWallY(), tc.x, tc.y, width,
                     tc.progress()));
         }
     }

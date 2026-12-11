@@ -16,8 +16,8 @@ final class ClientSession implements Connection.Listener {
     private final Matchmaker matchmaker;
     private volatile String nickname;      // Hello 전에는 null
     private volatile Loadout loadout;      // 마지막으로 검증을 통과한 설정
-    volatile MatchRunner match;           // 경기 중이면 not null. MatchRunner가 끝날 때 직접 비운다.
-    volatile int slot;
+    private volatile MatchRunner match;   // 경기 중이면 not null. MatchRunner가 시작·끝날 때 정한다.
+    private volatile int slot;
 
     ClientSession(Connection conn, Object lobbyLock, PlayerRegistry players, Matchmaker matchmaker) {
         this.conn = conn;
@@ -44,6 +44,15 @@ final class ClientSession implements Connection.Listener {
 
     MatchRunner match() {
         return match;
+    }
+
+    void joinMatch(MatchRunner match, int slot) {
+        this.slot = slot;
+        this.match = match;
+    }
+
+    void leaveMatch() {
+        match = null;
     }
 
     String remote() {
