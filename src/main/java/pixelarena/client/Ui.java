@@ -636,21 +636,56 @@ final class Ui {
 
     // 굵은 테두리 글자(가운데 정렬, 글자 세로 가운데 = cy). 연출 문구·결과 숫자.
     static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
-        if (size <= 0 || s.isEmpty()) {
+        if (size > 0) {
+            outlinedText(g, s, cx, cy, font(Font.BOLD, size), 0, fill, null, edge, stroke, null);
+        }
+    }
+
+    // 기울어진 굵은 글자(K.O. 문구): 위→아래 그라데이션 채움, 두꺼운 어두운 테두리 + 얇은 밝은 안쪽 선.
+    // stroke 0 이면 테두리·안쪽 선 없이 채우기만.
+    static void slanted(Graphics2D g, String s, double cx, double cy, double size, Color top, Color bottom,
+                        Color edge, float stroke) {
+        if (size > 0) {
+            outlinedText(g, s, cx, cy, font(Font.BOLD | Font.ITALIC, (float) size), -0.12, top, bottom,
+                    stroke > 0 ? edge : null, stroke, stroke > 0 ? white(150) : null);
+        }
+    }
+
+    // outlined·slanted 공통: 글자 모양을 만들어 테두리(edge, 없으면 null) → 채우기 → 안쪽 선(inner, 없으면 null).
+    // 채우기: bottom 이 null 이면 top 단색, 아니면 위(top)→아래(bottom) 그라데이션.
+    private static void outlinedText(Graphics2D g, String s, double cx, double cy, Font font, double shear, Color top,
+                                     Color bottom, Color edge, float stroke, Color inner) {
+        if (s.isEmpty()) {
             return;
         }
-        TextLayout tl = new TextLayout(s, font(Font.BOLD, size), g.getFontRenderContext());
-        double tw = tl.getAdvance();
-        Shape shape = tl.getOutline(AffineTransform.getTranslateInstance(cx - tw / 2,
-                cy + (tl.getAscent() - tl.getDescent()) / 2));
+        TextLayout tl = new TextLayout(s, font, g.getFontRenderContext());
+        double asc = tl.getAscent() - tl.getDescent();
+        AffineTransform at = AffineTransform.getTranslateInstance(cx - tl.getAdvance() / 2, cy + asc / 2);
+        if (shear != 0) {
+            at.shear(shear, 0);
+        }
+        Shape shape = tl.getOutline(at);
         Graphics2D o = (Graphics2D) g.create();
         o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        o.setColor(edge);
-        o.draw(shape);
-        o.setColor(fill);
+        if (edge != null) {
+            o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            o.setColor(edge);
+            o.draw(shape);
+        }
+        o.setPaint(bottom == null ? top
+                : new GradientPaint(0, (float) (cy - asc / 2), top, 0, (float) (cy + asc / 2), bottom));
         o.fill(shape);
+        if (inner != null) {
+            o.setStroke(new BasicStroke(1.2f));
+            o.setColor(inner);
+            o.draw(shape);
+        }
         o.dispose();
+    }
+
+    // 단조 시계(ms). 경과 시간 = 지금 millis() - 시작 때 millis().
+    static long millis() {
+        return System.nanoTime() / 1_000_000L;
     }
 
     // 그림자 한 칸을 깐 굵은 글자(가운데 정렬). HUD·피해 숫자.

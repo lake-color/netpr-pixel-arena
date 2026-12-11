@@ -8,9 +8,6 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
-import java.awt.Shape;
-import java.awt.font.TextLayout;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +31,7 @@ final class BattleOverlay {
 
     private final ClientMain app;
     private final List<Number> numbers = new ArrayList<>();
-    private long startNanos;
+    private long startMs; // Ui.millis()
     private int introMs;
     private long lastTick = -1;
     private final int[] lastHealth = {-1, -1}; // 체력 + 보호막
@@ -56,7 +53,7 @@ final class BattleOverlay {
     // 닉네임·캐릭터는 ClientMain(names, characterIds)에서 읽는다.
     void start(int introMs) {
         this.introMs = introMs;
-        startNanos = System.nanoTime();
+        startMs = Ui.millis();
         numbers.clear();
         lastTick = -1;
         lastHealth[0] = lastHealth[1] = -1;
@@ -78,7 +75,7 @@ final class BattleOverlay {
     }
 
     private long ms() {
-        return (System.nanoTime() - startNanos) / 1_000_000L;
+        return Ui.millis() - startMs;
     }
 
     boolean readyShown() {
@@ -368,11 +365,11 @@ final class BattleOverlay {
         if (t >= 200 && t < 650) {
             double p = (t - 200) / 450.0;
             Graphics2D echo = Ui.layer(g, 0.55 * (1 - p));
-            slanted(echo, endBig, w / 2.0, cy, size * (1 + 0.7 * p), Ui.alpha(c, 255), Ui.alpha(c, 255), deep, 0f);
+            Ui.slanted(echo, endBig, w / 2.0, cy, size * (1 + 0.7 * p), Ui.alpha(c, 255), Ui.alpha(c, 255), deep, 0f);
             echo.dispose();
         }
         Graphics2D big = Ui.layer(g, slam * 1.6);
-        slanted(big, endBig, w / 2.0, cy, size * scale, Ui.mix(c, Color.WHITE, 0.75), Ui.mix(c, Color.BLACK, 0.15),
+        Ui.slanted(big, endBig, w / 2.0, cy, size * scale, Ui.mix(c, Color.WHITE, 0.75), Ui.mix(c, Color.BLACK, 0.15),
                 new Color(20, 8, 4), 9f);
         big.dispose();
 
@@ -404,34 +401,5 @@ final class BattleOverlay {
             Ui.outlined(text, endSmall, w / 2.0, ry, 17, Color.WHITE, new Color(10, 10, 20), 3f);
             text.dispose();
         }
-    }
-
-    // 기울어진 굵은 글자: 위→아래 그라데이션 채움, 두꺼운 어두운 테두리 + 얇은 밝은 안쪽 선.
-    private static void slanted(Graphics2D g, String s, double cx, double cy, double size, Color top, Color bottom,
-                                Color edge, float stroke) {
-        if (size <= 0 || s.isEmpty()) {
-            return;
-        }
-        TextLayout tl = new TextLayout(s, Ui.font(Font.BOLD | Font.ITALIC, (float) size), g.getFontRenderContext());
-        double tw = tl.getAdvance();
-        double asc = tl.getAscent() - tl.getDescent();
-        AffineTransform at = AffineTransform.getTranslateInstance(cx - tw / 2, cy + asc / 2);
-        at.shear(-0.12, 0);
-        Shape shape = tl.getOutline(at);
-        Graphics2D o = (Graphics2D) g.create();
-        o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        if (stroke > 0) {
-            o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            o.setColor(edge);
-            o.draw(shape);
-        }
-        o.setPaint(new GradientPaint(0, (float) (cy - asc / 2), top, 0, (float) (cy + asc / 2), bottom));
-        o.fill(shape);
-        if (stroke > 0) {
-            o.setStroke(new BasicStroke(1.2f));
-            o.setColor(Ui.white(150));
-            o.draw(shape);
-        }
-        o.dispose();
     }
 }

@@ -254,14 +254,10 @@ public final class ClientMain implements Connection.Listener {
         }
     }
 
-    // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null.
+    // 캐릭터 그림(<캐릭터 그림 폴더>의 동작·이펙트). 그림 폴더가 없으면 null.
     Sprites sprites(String characterId) {
-        GameData.Character ch = data.character(characterId);
-        if (ch == null) {
-            return null;
-        }
         return sprites.computeIfAbsent(characterId,
-                id -> Optional.ofNullable(Sprites.load(assetDir, ch.art()))).orElse(null);
+                id -> Optional.ofNullable(Sprites.load(assetDir, data.character(id).art()))).orElse(null);
     }
 
     // 데이터(common data/*.properties)에 적힌 색. id 는 데이터에 있는 캐릭터만 온다(서버가 검증).

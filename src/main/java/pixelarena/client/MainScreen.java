@@ -1,6 +1,5 @@
 package pixelarena.client;
 
-import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -332,12 +331,10 @@ final class MainScreen extends JPanel {
                 for (int i = 0; i < n; i++) { // 캐릭터 얼굴 줄: 눌러서 바로 고른다
                     int px = stripX(w, n) + i * (STRIP_D + STRIP_GAP);
                     boolean sel = i == characterIndex;
-                    if (!sel) {
-                        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
-                    }
-                    portrait(g, characters.get(i).id(), px, 2, STRIP_D,
+                    Graphics2D face = Ui.layer(g, sel ? 1 : 0.55); // 고르지 않은 얼굴은 흐리게
+                    portrait(face, characters.get(i).id(), px, 2, STRIP_D,
                             sel ? Ui.GOLD : Ui.mix(app.characterColor(characters.get(i).id()), Ui.BG, 0.3));
-                    g.setComposite(AlphaComposite.SrcOver);
+                    face.dispose();
                 }
                 g.translate(0, STRIP_H); // 아래 내용은 얼굴 줄 밑으로
                 g.setFont(Ui.font(Font.BOLD, 24));

@@ -3,7 +3,6 @@ package pixelarena.client;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -92,13 +91,9 @@ final class ResultScreen extends JPanel {
             characters[i] = characterIds.get(slot);
             maxHp[i] = app.data.character(characters[i]).maxHp();
         }
-        shownAt = System.nanoTime();
+        shownAt = Ui.millis();
         anim.restart();
         repaint();
-    }
-
-    private long elapsedMs() {
-        return (System.nanoTime() - shownAt) / 1_000_000L;
     }
 
     @Override
@@ -112,7 +107,7 @@ final class ResultScreen extends JPanel {
         } else {
             Ui.paintBackdrop(g, w, h);
         }
-        long t = elapsedMs();
+        long t = Ui.millis() - shownAt;
         if (t > ANIM_MS + 200) {
             anim.stop();
         }
@@ -131,11 +126,10 @@ final class ResultScreen extends JPanel {
     }
 
     // 체력 판: 머리말(남은 체력) + 두 사람 줄. 처음에 아래에서 올라오며 나타나고, 체력 막대·숫자가 0에서 차오른다.
-    private void paintPanel(Graphics2D g, double top, long t) {
+    private void paintPanel(Graphics2D g0, double top, long t) {
         double in = Ui.easeOut(Ui.clamp01(t / 320.0));
         double fill = Ui.easeOut(Ui.clamp01((t - 260) / (double) (ANIM_MS - 260)));
-        Composite saved = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) in));
+        Graphics2D g = Ui.layer(g0, in);
         g.translate(0, (1 - in) * 24);
 
         // 머리말: ◆── 남은 체력 ──◆
@@ -156,8 +150,7 @@ final class ResultScreen extends JPanel {
         for (int i = 0; i < 2; i++) {
             paintRow(g, i, PANEL_X, (int) top + 24 + i * (ROW_H + ROW_GAP), fill, t);
         }
-        g.translate(0, -(1 - in) * 24);
-        g.setComposite(saved);
+        g.dispose();
     }
 
     // 한 사람 줄: 얼굴 | 나·상대, 닉네임, 캐릭터 이름 | 남은 체력(큰 숫자) / 막대. 이긴 쪽은 밝게, 쓰러진 쪽은 K.O. 도장.

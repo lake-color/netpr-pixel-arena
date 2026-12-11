@@ -95,7 +95,7 @@ final class BattleScreen extends JPanel {
     static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
     static final long END_FADE_MS = 800;
     private Runnable onEnded;   // null 이 아니면 종료 연출 중
-    private long endingAt;      // System.nanoTime()
+    private long endingAt;      // Ui.millis()
     private long endHoldMs;
 
     BattleScreen(ClientMain app) {
@@ -156,7 +156,7 @@ final class BattleScreen extends JPanel {
             overlay.finish(outcome, r.reason(), color, false);
         }
         app.keys.clearHeld();
-        endingAt = System.nanoTime();
+        endingAt = Ui.millis();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
         onEnded = then;
         if (!timer.isRunning()) {
@@ -165,7 +165,7 @@ final class BattleScreen extends JPanel {
     }
 
     private long endingMs() {
-        return (System.nanoTime() - endingAt) / 1_000_000;
+        return Ui.millis() - endingAt;
     }
 
     private void frame() {
@@ -413,7 +413,7 @@ final class BattleScreen extends JPanel {
     }
 
     private void tickClock(boolean frozen) {
-        long real = System.nanoTime() / 1_000_000L;
+        long real = Ui.millis();
         if (lastRealMs >= 0 && !frozen) {
             animClock += real - lastRealMs;
         }

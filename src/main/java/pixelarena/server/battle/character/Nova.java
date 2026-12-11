@@ -27,9 +27,6 @@ public final class Nova extends GameCharacter {
 
     @Override
     protected boolean basicAttack(Battle battle) {
-        if (battle.opponent(this).hp() <= 0) {
-            return false;
-        }
         aims.add(battle.markOpponent(this, basicSkill().param("aimDelayMs"))); // 숨었으면 상대 진영 아무 데
         return true;
     }

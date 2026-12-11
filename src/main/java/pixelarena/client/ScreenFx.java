@@ -30,19 +30,15 @@ final class ScreenFx extends JComponent {
         timer.setCoalesce(true);
     }
 
-    private static long now() {
-        return System.nanoTime() / 1_000_000L;
-    }
-
     // 새 화면이 검은색에서 밝아지며 나타난다.
     void fadeIn() {
-        fadeAt = now();
+        fadeAt = Ui.millis();
         start();
     }
 
     void toast(String text, Color color) {
         toasts.removeIf(t -> t.text().equals(text)); // 같은 알림은 하나만(새로 띄움)
-        toasts.add(new Toast(text, color, now()));
+        toasts.add(new Toast(text, color, Ui.millis()));
         if (toasts.size() > 3) {
             toasts.remove(0);
         }
@@ -58,7 +54,7 @@ final class ScreenFx extends JComponent {
     }
 
     private void tick() {
-        long now = now();
+        long now = Ui.millis();
         toasts.removeIf(t -> now - t.at() > TOAST_MS);
         if (toasts.isEmpty() && now - fadeAt > FADE_MS) {
             timer.stop();
@@ -71,7 +67,7 @@ final class ScreenFx extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Ui.smooth(g0);
-        long now = now();
+        long now = Ui.millis();
         long f = now - fadeAt;
         if (f < FADE_MS) {
             g.setColor(Ui.black((int) (255 * (1 - f / (double) FADE_MS))));

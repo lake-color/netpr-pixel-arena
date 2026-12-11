@@ -29,9 +29,6 @@ public final class Nazar extends GameCharacter {
 
     @Override
     protected boolean basicAttack(Battle battle) {
-        if (battle.opponent(this).hp() <= 0) {
-            return false;
-        }
         tentacles.add(battle.markOpponent(this, basicSkill().param("delayMs")));
         return true;
     }
