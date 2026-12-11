@@ -102,7 +102,7 @@ src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
   character_skills.properties  캐릭터 기술 수치(임시값). 기술별 키 설명은 파일 안 주석
   cards.properties             스킬 카드 12장 수치(kind = 쓰는 방식)
-assets/              이미지 에셋 (없으면 임시 도형으로 그림). raw/ = 원본 시트·초안(게임이 읽지 않음)
+assets/              이미지 에셋. raw/ = 원본 시트·초안(게임이 읽지 않음)
 tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·fx 내보내기(이펙트 이름 ↔ 시트 칸 표 FX)
 ```
 

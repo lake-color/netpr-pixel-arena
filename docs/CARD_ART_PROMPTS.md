@@ -254,7 +254,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `*_hit` | 그림 원래 크기 | 맞은 자리 중심, 0.32초 |
 | `slowed` | 40 | 캐릭터 발밑 |
 
-지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 임시 그림이 들어 있고, 투사체·이펙트는 그림이 없는 동안 코드가 임시 도형으로 그린다. 파일을 넣으면 다시 빌드할 필요 없이 다음 실행부터 보인다.
+지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 임시 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 임시 그림이 들어 있다. 같은 이름으로 덮어쓴다. 파일을 넣으면 다시 빌드할 필요 없이 다음 실행부터 보인다.
 
 ---
 

@@ -18,7 +18,7 @@ import java.util.Set;
 public final class GameData {
 
     // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌 등)의 추가 수치는 params.
-    // icon = HUD 기술 칸 그림, projectile = 날아가는 투사체 그림(assets 기준 경로. 없으면 HUD는 얼굴·카드 문양, 투사체는 코드 도형).
+    // icon = HUD 기술 칸 그림, projectile = 날아가는 투사체 그림(assets 기준 경로. 없으면 HUD는 얼굴, 투사체는 안 그림).
     public record Skill(String id, String name, String description, String icon, String projectile,
                         double speed, int damage, int cooldownMs, double radius, double range,
                         int count, double spreadDegrees, Map<String, Double> params) {
