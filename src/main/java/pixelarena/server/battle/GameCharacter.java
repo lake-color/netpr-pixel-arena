@@ -56,14 +56,7 @@ public abstract class GameCharacter {
     private double x;
     private double y;
     private int hp;
-    private int shield; // 체력보다 먼저 깎이는 보호막
-    private int barrier; // 수호 결계 카드 보호막: shield 보다 먼저 깎이고, 시간이 다 되면 사라진다
-    private double barrierLeftMs;
-    private double barrierTotalMs;
-    // 질풍 카드: 이동 속도 증가를 MOVE_SPEED_UP 과 따로 둔다(노바 궁극기 이속을 덮어쓰지 않고 더해진다).
-    private double hasteLeftMs;
-    private double hasteTotalMs;
-    private double hasteBonus;
+    private int shield; // 궁극기 보호막(페르세포네). 체력보다 먼저 깎인다. 수호 결계는 StatusEffect.BARRIER
     private int heldMask;
     private int pressedLatch; // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않도록
     private final double[][] statuses = new double[StatusEffect.values().length][3]; // StatusEffect 순서
@@ -134,9 +127,9 @@ public abstract class GameCharacter {
         return hp;
     }
 
-    // 남은 보호막 전부(궁극기 보호막 + 수호 결계).
+    // 남은 보호막 전부(수호 결계 + 궁극기 보호막).
     public int shield() {
-        return shield + barrier;
+        return (int) value(StatusEffect.BARRIER) + shield;
     }
 
     // 보호막을 이 값으로 정한다(0 = 없앰).
@@ -233,19 +226,8 @@ public abstract class GameCharacter {
         pressedLatch = 0;
     }
 
-    // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded. 수호 결계 시간도 여기서 줄인다.
+    // 버프/디버프 시간 줄이기. 시간이 다 된 효과는 onStatusEnded.
     void tickStatuses(double dtMs, Battle battle) {
-        hasteLeftMs = Math.max(0, hasteLeftMs - dtMs);
-        if (hasteLeftMs <= 0) {
-            hasteBonus = 0;
-        }
-        if (barrierLeftMs > 0) {
-            barrierLeftMs -= dtMs;
-            if (barrierLeftMs <= 0 || barrier <= 0) {
-                barrierLeftMs = 0;
-                barrier = 0;
-            }
-        }
         boolean[] ended = new boolean[statuses.length];
         for (StatusEffect e : StatusEffect.values()) {
             double[] s = statuses[e.ordinal()];
@@ -263,9 +245,15 @@ public abstract class GameCharacter {
 
     // 수호 결계 → 보호막 순서로 먼저 막고, 남은 만큼 체력이 깎인다.
     void takeDamage(int amount) {
-        int byBarrier = Math.min(barrier, amount);
-        barrier -= byBarrier;
-        amount -= byBarrier;
+        double[] barrier = statuses[StatusEffect.BARRIER.ordinal()];
+        if (has(StatusEffect.BARRIER)) {
+            int byBarrier = (int) Math.min(barrier[StatusEffect.VALUE], amount);
+            barrier[StatusEffect.VALUE] -= byBarrier;
+            amount -= byBarrier;
+            if (barrier[StatusEffect.VALUE] <= 0) {
+                remove(StatusEffect.BARRIER);
+            }
+        }
         int absorbed = Math.min(shield, amount);
         shield -= absorbed;
         hp = Math.max(0, hp - (amount - absorbed));
@@ -288,7 +276,7 @@ public abstract class GameCharacter {
         if (d == null || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
             return;
         }
-        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP) + hasteBonus)
+        double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP) + value(StatusEffect.HASTE))
                 * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
         push(d[0] * step, d[1] * step); // 자기 진영 안
     }
@@ -336,21 +324,13 @@ public abstract class GameCharacter {
                     return; // 속박·왕좌 중에는 못 쓴다(쿨타임도 돌지 않음)
                 }
             }
-            case "barrier" -> {
-                barrier = (int) s.param("shield"); // 다시 쓰면 새로 채운다(겹치지 않음)
-                barrierLeftMs = s.param("durationMs");
-                barrierTotalMs = barrierLeftMs;
-            }
+            case "barrier" -> apply(StatusEffect.BARRIER, s.param("durationMs"), s.param("shield")); // 다시 쓰면 새로 채움
             case "heal" -> {
                 int before = hp;
                 hp = Math.min(character.maxHp(), hp + (int) s.param("heal"));
                 battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, x, y, hp - before, 700);
             }
-            case "haste" -> {
-                hasteBonus = s.param("speedPercent") / 100.0;
-                hasteLeftMs = s.param("durationMs");
-                hasteTotalMs = hasteLeftMs;
-            }
+            case "haste" -> apply(StatusEffect.HASTE, s.param("durationMs"), s.param("speedPercent") / 100.0);
             default -> battle.fireProjectile(this, s); // 정면으로 투사체
         }
         cardCooldownMs[i] = s.cooldownMs();
@@ -396,28 +376,22 @@ public abstract class GameCharacter {
 
     // ===== 화면 정보 =====
 
-    // 이 캐릭터에게 걸린 상태의 표시: 속박(ROOT), 받는 피해 증가(VULNERABLE), 둔화(SLOW), 수호 결계.
-    // 효과 종류 이름(PERSEPHONE_ROOT)은 클라이언트 그림 이름이라 그대로 둔다. owner = 건 쪽(1:1이므로 상대).
-    // 숨은 캐릭터는 상대 화면에 위치가 새지 않도록 넣지 않는다.
+    // 이 캐릭터에게 걸린 상태의 표시. owner = 건 쪽: 디버프는 상대, 카드 버프(질풍·결계)는 자기.
+    // 이름(PERSEPHONE_ROOT 등)은 클라이언트 그림 이름이라 그대로 둔다. 숨은 캐릭터는 상대 화면에 넣지 않는다.
     void addStatusEffects(List<Game.EffectView> out, int viewer) {
-        boolean visible = !(viewer >= 0 && slot != viewer && hidden());
-        if (has(StatusEffect.ROOT) && visible) {
-            out.add(Battle.effect(Game.EffectKind.PERSEPHONE_ROOT, 1 - slot, x, y, x, y, 0,
-                    progress(StatusEffect.ROOT)));
+        if (viewer >= 0 && slot != viewer && hidden()) {
+            return;
         }
-        if (has(StatusEffect.VULNERABLE) && visible) {
-            out.add(Battle.effect(Game.EffectKind.NAZAR_MARK, 1 - slot, x, y, x, y, 0,
-                    progress(StatusEffect.VULNERABLE)));
-        }
-        if (has(StatusEffect.SLOW) && visible) {
-            out.add(Battle.effect(Game.EffectKind.SLOWED, 1 - slot, x, y, x, y, 0, progress(StatusEffect.SLOW)));
-        }
-        if (hasteLeftMs > 0 && visible) { // 질풍(카드)만. 노바 궁극기 이속은 오라로 보인다
-            out.add(Battle.effect(Game.EffectKind.CARD_HASTE, slot, x, y, x, y, 0, 1 - hasteLeftMs / hasteTotalMs));
-        }
-        if (barrier > 0 && visible) { // 수호 결계는 자기 버프라 owner = 자기
-            out.add(Battle.effect(Game.EffectKind.CARD_BARRIER, slot, x, y, x, y, 0,
-                    1 - barrierLeftMs / barrierTotalMs));
+        statusEffect(out, StatusEffect.ROOT, Game.EffectKind.PERSEPHONE_ROOT, 1 - slot);
+        statusEffect(out, StatusEffect.VULNERABLE, Game.EffectKind.NAZAR_MARK, 1 - slot);
+        statusEffect(out, StatusEffect.SLOW, Game.EffectKind.SLOWED, 1 - slot);
+        statusEffect(out, StatusEffect.HASTE, Game.EffectKind.CARD_HASTE, slot); // 노바 궁극기 이속은 오라로 보인다
+        statusEffect(out, StatusEffect.BARRIER, Game.EffectKind.CARD_BARRIER, slot);
+    }
+
+    private void statusEffect(List<Game.EffectView> out, StatusEffect e, Game.EffectKind kind, int owner) {
+        if (has(e)) {
+            out.add(Battle.effect(kind, owner, x, y, x, y, 0, progress(e)));
         }
     }
 
@@ -438,6 +412,6 @@ public abstract class GameCharacter {
         left.add((int) Math.ceil(ultimateCooldownMs));
         total.add(ultimateCooldownTotalMs);
         return new Game.PlayerView(slot, character.id(), (float) x, (float) y, 0, Game.forwardY(slot), hp,
-                character.maxHp(), shield, ids, left, total, empowered(), hidden());
+                character.maxHp(), shield(), ids, left, total, empowered(), hidden());
     }
 }

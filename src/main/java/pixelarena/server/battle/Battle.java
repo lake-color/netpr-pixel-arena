@@ -44,23 +44,38 @@ public final class Battle {
         }
     }
 
-    // 떨어지기를 기다리는 메테오(카드). 시간이 다 되면 그 자리에 피해.
-    private static final class Meteor {
-        final GameCharacter owner;
-        final GameData.Skill skill;
-        final double x;
-        final double y;
-        final double totalMs;
-        double leftMs;
+    // 자리에 고정된 예고 표시: delayMs 뒤에 그 자리를 때린다.
+    // 점 (x, y): 노바 조준선, 나자르 촉수, 메테오. 선 (x, y) → (x2, y2): 페르세포네 참격.
+    public static final class Mark {
+        public final double x;
+        public final double y;
+        public final double x2;
+        public final double y2;
+        private final double totalMs;
+        private double leftMs;
 
-        Meteor(GameCharacter owner, GameData.Skill skill, double x, double y) {
-            this.owner = owner;
-            this.skill = skill;
+        public Mark(double x, double y, double x2, double y2, double delayMs) {
             this.x = x;
             this.y = y;
-            this.totalMs = skill.param("delayMs");
-            this.leftMs = totalMs;
+            this.x2 = x2;
+            this.y2 = y2;
+            this.totalMs = delayMs;
+            this.leftMs = delayMs;
         }
+
+        // 시간을 흘리고, 때릴 때가 됐으면 true.
+        public boolean due(double dtMs) {
+            leftMs -= dtMs;
+            return leftMs <= 0;
+        }
+
+        public double progress() {
+            return 1 - leftMs / totalMs;
+        }
+    }
+
+    // 떨어지기를 기다리는 메테오(카드).
+    private record Meteor(GameCharacter owner, GameData.Skill skill, Mark at) {
     }
 
     private final GameCharacter[] characters;
@@ -155,7 +170,13 @@ public final class Battle {
         }
         // 5. 투사체, 떨어지는 메테오(카드)
         projectiles.removeIf(p -> !p.tick(dt, this));
-        meteors.removeIf(m -> !tickMeteor(m, dtMs));
+        meteors.removeIf(m -> {
+            boolean land = m.at().due(dtMs);
+            if (land) {
+                landMeteor(m);
+            }
+            return land;
+        });
         // 6. 승패
         checkFinish();
         return events;
@@ -248,24 +269,25 @@ public final class Battle {
         addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, x, y, radius, 350);
     }
 
-    // 메테오 카드: 지금 상대가 선 자리(숨었으면 상대 진영 아무 데)에 예고를 깔고, delayMs 뒤 떨어진다.
-    void dropMeteor(GameCharacter c, GameData.Skill skill) {
+    // c 의 상대가 지금 선 자리에 예고 표시(숨었으면 상대 진영 아무 데). delayMs 뒤에 때린다.
+    public Mark markOpponent(GameCharacter c, double delayMs) {
         GameCharacter target = opponent(c);
         double[] at = target.hidden() ? randomEnemyPoint(c) : new double[]{target.x(), target.y()};
-        meteors.add(new Meteor(c, skill, at[0], at[1]));
+        return new Mark(at[0], at[1], at[0], at[1], delayMs);
     }
 
-    private boolean tickMeteor(Meteor m, double dtMs) {
-        m.leftMs -= dtMs;
-        if (m.leftMs > 0) {
-            return true;
+    // 메테오 카드: 예고를 깔고 delayMs 뒤 떨어진다.
+    void dropMeteor(GameCharacter c, GameData.Skill skill) {
+        meteors.add(new Meteor(c, skill, markOpponent(c, skill.param("delayMs"))));
+    }
+
+    private void landMeteor(Meteor m) {
+        Mark at = m.at();
+        GameCharacter target = opponent(m.owner());
+        if (Hitbox.circle(at.x, at.y, m.skill().radius(), target)) {
+            damage(m.owner(), target, m.skill().id(), m.skill().damage(), at.x, at.y);
         }
-        GameCharacter target = opponent(m.owner);
-        if (Hitbox.circle(m.x, m.y, m.skill.radius(), target)) {
-            damage(m.owner, target, m.skill.id(), m.skill.damage(), m.x, m.y);
-        }
-        addTimedEffect(EffectKind.CARD_METEOR, m.owner.slot(), m.x, m.y, m.x, m.y, m.skill.radius(), 450);
-        return false;
+        addTimedEffect(EffectKind.CARD_METEOR, m.owner().slot(), at.x, at.y, at.x, at.y, m.skill().radius(), 450);
     }
 
     public void fireProjectile(GameCharacter c, GameData.Skill skill) {
@@ -288,7 +310,7 @@ public final class Battle {
     }
 
     // c 의 상대 진영 안 무작위 위치 {x, y} (몸통이 전장 안에 들어가는 범위). 숨은 상대를 노릴 때 쓴다.
-    public double[] randomEnemyPoint(GameCharacter c) {
+    private double[] randomEnemyPoint(GameCharacter c) {
         Random r = random();
         double top = Game.enemyHalfTop(c.slot()) + Game.BODY_HALF_H;
         double bottom = Game.enemyHalfBottom(c.slot()) - Game.BODY_HALF_H;
@@ -342,8 +364,8 @@ public final class Battle {
             opponent(c).addStatusEffects(fx, viewer);
         }
         for (Meteor m : meteors) { // 예고는 바닥에 깔리므로 잠깐 이펙트보다 먼저
-            fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner.slot(), m.x, m.y, m.x, m.y, m.skill.radius(),
-                    1 - m.leftMs / m.totalMs));
+            fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner().slot(), m.at().x, m.at().y, m.at().x, m.at().y,
+                    m.skill().radius(), m.at().progress()));
         }
         for (TimedEffect f : timedEffects) {
             boolean onSelf = f.kind == EffectKind.CARD_BLINK || f.kind == EffectKind.CARD_HEAL;

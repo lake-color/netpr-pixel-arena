@@ -1,7 +1,6 @@
 package pixelarena.server.battle.character;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
@@ -21,22 +20,7 @@ public final class Nazar extends GameCharacter {
 
     private static final double TENTACLE_MS = 350; // 촉수 타격 이펙트, 임시값
 
-    // 고정된 위치 하나. leftMs 뒤에 촉수가 때린다.
-    private static final class Tentacle {
-        final double x;
-        final double y;
-        final double totalMs;
-        double leftMs;
-
-        Tentacle(double x, double y, double delayMs) {
-            this.x = x;
-            this.y = y;
-            this.totalMs = delayMs;
-            this.leftMs = delayMs;
-        }
-    }
-
-    private final List<Tentacle> tentacles = new ArrayList<>();
+    private final List<Battle.Mark> tentacles = new ArrayList<>(); // 고정한 위치. 시간이 되면 촉수가 때린다
     private double linkLeftMs; // 궁극기 실 남은 시간
 
     public Nazar(int slot, GameData data, Loadout loadout) {
@@ -45,12 +29,10 @@ public final class Nazar extends GameCharacter {
 
     @Override
     protected boolean basicAttack(Battle battle) {
-        GameCharacter target = battle.opponent(this);
-        if (target.hp() <= 0) {
+        if (battle.opponent(this).hp() <= 0) {
             return false;
         }
-        double[] at = target.hidden() ? battle.randomEnemyPoint(this) : new double[]{target.x(), target.y()};
-        tentacles.add(new Tentacle(at[0], at[1], basicSkill().param("delayMs")));
+        tentacles.add(battle.markOpponent(this, basicSkill().param("delayMs")));
         return true;
     }
 
@@ -87,16 +69,12 @@ public final class Nazar extends GameCharacter {
         GameData.Skill basic = basicSkill();
         double width = basic.param("tentacleWidth");
         double wall = enemyWall();
-        Iterator<Tentacle> it = tentacles.iterator();
-        while (it.hasNext()) {
-            Tentacle tc = it.next();
-            tc.leftMs -= dtMs;
-            if (tc.leftMs > 0) {
-                continue;
+        tentacles.removeIf(tc -> {
+            if (!tc.due(dtMs)) {
+                return false;
             }
-            it.remove();
             if (hp() <= 0) {
-                continue;
+                return true;
             }
             battle.addTimedEffect(EffectKind.NAZAR_TENTACLE, slot(), tc.x, wall, tc.x, tc.y, width, TENTACLE_MS);
             GameCharacter target = battle.opponent(this);
@@ -105,7 +83,8 @@ public final class Nazar extends GameCharacter {
                 target.apply(StatusEffect.VULNERABLE, basic.param("vulnerableMs"),
                         basic.param("vulnerablePercent") / 100.0);
             }
-        }
+            return true;
+        });
     }
 
     // 실(나자르 → 상대) → 촉수 예고. 숨은 상대에게 이어진 실은 상대 위치가 드러나므로 상대 본인 화면에만 보낸다.
@@ -120,9 +99,9 @@ public final class Nazar extends GameCharacter {
             }
         }
         double width = basicSkill().param("tentacleWidth");
-        for (Tentacle tc : tentacles) {
+        for (Battle.Mark tc : tentacles) {
             out.add(Battle.effect(EffectKind.NAZAR_TENTACLE_WARN, slot(), tc.x, enemyWall(), tc.x, tc.y, width,
-                    1 - tc.leftMs / tc.totalMs));
+                    tc.progress()));
         }
     }
 }

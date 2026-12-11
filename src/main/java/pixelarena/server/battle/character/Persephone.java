@@ -37,27 +37,8 @@ public final class Persephone extends GameCharacter {
         }
     }
 
-    // 참격 하나: 좌우 벽을 잇는 선 (x1, y1) → (x2, y2). 예고 leftMs 뒤에 벤다.
-    private static final class Slash {
-        final double x1;
-        final double y1;
-        final double x2;
-        final double y2;
-        final double totalMs;
-        double leftMs;
-
-        Slash(double x1, double y1, double x2, double y2, double ms) {
-            this.x1 = x1;
-            this.y1 = y1;
-            this.x2 = x2;
-            this.y2 = y2;
-            this.totalMs = ms;
-            this.leftMs = ms;
-        }
-    }
-
     private final List<Night> nights = new ArrayList<>();
-    private final List<Slash> slashes = new ArrayList<>();
+    private final List<Battle.Mark> slashes = new ArrayList<>(); // 참격 예고: 좌우 벽을 잇는 선
 
     public Persephone(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
@@ -95,22 +76,19 @@ public final class Persephone extends GameCharacter {
                 finalSlash(battle);
             }
         }
-        Iterator<Slash> si = slashes.iterator();
-        while (si.hasNext()) {
-            Slash sl = si.next();
-            sl.leftMs -= dtMs;
-            if (sl.leftMs > 0) {
-                continue;
+        slashes.removeIf(sl -> {
+            if (!sl.due(dtMs)) {
+                return false;
             }
-            si.remove();
             double width = ult.param("slashWidth");
-            battle.addTimedEffect(EffectKind.PERSEPHONE_SLASH, slot(), sl.x1, sl.y1, sl.x2, sl.y2, width, SLASH_MS);
+            battle.addTimedEffect(EffectKind.PERSEPHONE_SLASH, slot(), sl.x, sl.y, sl.x2, sl.y2, width, SLASH_MS);
             GameCharacter target = battle.opponent(this);
-            if (Hitbox.line(sl.x1, sl.y1, sl.x2, sl.y2, width, target)) {
+            if (Hitbox.line(sl.x, sl.y, sl.x2, sl.y2, width, target)) {
                 battle.damage(this, target, ult.id(), (int) ult.param("slashDamage"), target.x(), target.y());
                 target.apply(StatusEffect.SLOW, ult.param("slowMs"), ult.param("slowPercent") / 100.0); // 둔화는 이 참격에만
             }
-        }
+            return true;
+        });
     }
 
     // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
@@ -161,7 +139,7 @@ public final class Persephone extends GameCharacter {
         tx = Hitbox.clamp(tx, 1, w - 1);
         ty = Hitbox.clamp(ty, top, bottom); // 상대가 내 진영에 들어와 있어도 선은 상대 진영 안에
         double slope = slashSlope(tx, ty, top, bottom, w, random);
-        slashes.add(new Slash(0, ty - slope * tx, w, ty + slope * (w - tx), ultimateSkill().param("slashWarnMs")));
+        slashes.add(new Battle.Mark(0, ty - slope * tx, w, ty + slope * (w - tx), ultimateSkill().param("slashWarnMs")));
     }
 
     // (tx, ty)를 지나는 선의 좌우 끝(x = 0, x = w)이 [top, bottom] 안에 들도록 하는 기울기 중 무작위.
@@ -200,13 +178,13 @@ public final class Persephone extends GameCharacter {
             double warn = ult.param("finalWarnMs");
             double bright = warn > 0 ? (n.elapsedMs - (finalAt(ult) - warn)) / warn : 0;
             out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
-                    Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Math.max(0, Math.min(1, bright)),
+                    Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Hitbox.clamp(bright, 0, 1),
                     n.elapsedMs / finalAt(ult)));
             out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
         }
-        for (Slash sl : slashes) {
-            out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x1, sl.y1, sl.x2, sl.y2,
-                    ult.param("slashWidth"), 1 - sl.leftMs / sl.totalMs));
+        for (Battle.Mark sl : slashes) {
+            out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x, sl.y, sl.x2, sl.y2,
+                    ult.param("slashWidth"), sl.progress()));
         }
         // 상대에게 건 속박(ROOT) 표시는 공통(GameCharacter.addStatusEffects)이 이 바로 뒤에 넣는다.
     }

@@ -1,24 +1,18 @@
 package pixelarena.server.battle;
 
-// 캐릭터에게 걸리는 버프/디버프. 거는 쪽은 GameCharacter.apply, 확인은 has / value.
-// 값(value)은 효과마다 뜻이 다르다(비율 0~1 등). 캐릭터 이름은 지금 쓰는 곳의 예시일 뿐이다.
+// 캐릭터에게 걸리는 버프·디버프. 걸기는 GameCharacter.apply, 확인은 has / value.
+// value 의 뜻은 효과마다 다르다(대부분 비율 0~1). 괄호 안은 지금 쓰는 기술.
 public enum StatusEffect {
-
-    // ===== 디버프 =====
-
-    // 이동 불가. 더 길거나 같은 속박만 덮어쓴다. (예: 페르세포네 빔)
-    ROOT(Kind.DEBUFF) {
+    // ----- 디버프 -----
+    ROOT {          // 이동 불가 (페르세포네 빔, 속박 덩굴). 더 길거나 같은 속박만 덮어쓴다.
         @Override
         void stack(double[] s, double ms, double value) {
             if (ms >= s[LEFT]) {
-                s[LEFT] = ms;
-                s[TOTAL] = ms;
+                set(s, ms, value);
             }
-            s[VALUE] = value;
         }
     },
-    // 이동 속도 감소, 값 = 줄어드는 비율. 시간은 긴 쪽, 비율은 새 값. (예: 페르세포네 참격)
-    SLOW(Kind.DEBUFF) {
+    SLOW {          // 이동 속도 감소 비율 (참격, 아이스 샤드, 오스카 역장). 시간은 긴 쪽, 비율은 새 값.
         @Override
         void stack(double[] s, double ms, double value) {
             s[LEFT] = Math.max(s[LEFT], ms);
@@ -26,52 +20,43 @@ public enum StatusEffect {
             s[VALUE] = value;
         }
     },
-    // 받는 피해 증가, 값 = 늘어나는 비율. 중첩 없음: 다시 걸면 시간과 값을 새로 덮어쓴다. (예: 나자르 촉수)
-    VULNERABLE(Kind.DEBUFF),
+    VULNERABLE,     // 받는 피해 증가 비율 (나자르 촉수)
 
-    // ===== 버프 =====
+    // ----- 버프 -----
+    HIDDEN,              // 상대에게 안 보이고 기본 공격이 멈춘다. 끝나는 순간 onStatusEnded (류헌 궁극기)
+    MOVE_SPEED_UP,       // 이동 속도 증가 비율 (노바 궁극기)
+    HASTE,               // 이동 속도 증가 비율 (질풍 카드). MOVE_SPEED_UP 과 더해진다
+    BARRIER,             // 남은 보호막 양 (수호 결계 카드). 다른 보호막보다 먼저 깎이고, 다 깎이면 끝난다
+    BASIC_COOLDOWN_DOWN, // 기본 공격 쿨타임 감소 비율 (노바 궁극기)
+    BASIC_DAMAGE_UP,     // 기본 공격 피해 증가 비율 (노바 궁극기)
+    BASIC_RADIUS_UP,     // 기본 공격 범위 증가 비율 (노바 궁극기)
+    EMPOWERED,           // 강화 오라 표시만 (노바 궁극기). 수치 버프와 따로 둬서 질풍 등에는 오라가 안 뜨게 한다
 
-    // 상대에게 위치가 보이지 않고 기본 공격이 멈춘다. 끝나는 순간 onStatusEnded. (예: 류헌 궁극기)
-    HIDDEN(Kind.BUFF),
-    // 이동 속도 증가, 값 = 늘어나는 비율. (예: 노바 궁극기)
-    MOVE_SPEED_UP(Kind.BUFF),
-    // 기본 공격 쿨타임 감소, 값 = 줄어드는 비율. (예: 노바 궁극기)
-    BASIC_COOLDOWN_DOWN(Kind.BUFF),
-    // 기본 공격 피해 증가, 값 = 늘어나는 비율. (예: 노바 궁극기)
-    BASIC_DAMAGE_UP(Kind.BUFF),
-    // 기본 공격 범위 증가, 값 = 늘어나는 비율. (예: 노바 궁극기)
-    BASIC_RADIUS_UP(Kind.BUFF),
-    // 궁극기 강화 상태 표시(화면 오라, PlayerView.empowered). 수치 효과는 없다.
-    // 이속·쿨타임 같은 수치 버프만 받은 캐릭터에는 오라가 뜨지 않도록 따로 둔다. (예: 노바 궁극기)
-    EMPOWERED(Kind.BUFF),
+    // ----- 기술이 직접 켜고 끄는 상태(시간이 흐르지 않음) -----
+    CHANNELING {    // 이동·기본 공격 멈춤 (페르세포네 왕좌)
+        @Override
+        boolean timed() {
+            return false;
+        }
+    };
 
-    // ===== 기술 중 상태 (시간 없이 기술이 켜고 끈다) =====
-
-    // 이동·기본 공격 멈춤. (예: 페르세포네 궁극기 왕좌)
-    CHANNELING(Kind.SELF);
-
-    public enum Kind { BUFF, DEBUFF, SELF }
-
-    // 효과 하나의 저장 칸: {남은 시간, 걸 때 시간(진행도용), 값}
+    // 효과 하나의 칸: {남은 시간, 걸 때 시간(진행도용), 값}
     static final int LEFT = 0;
     static final int TOTAL = 1;
     static final int VALUE = 2;
 
-    public final Kind kind;
-
-    StatusEffect(Kind kind) {
-        this.kind = kind;
+    // 다시 걸 때: 기본은 시간·값을 새로 덮어쓴다.
+    void stack(double[] s, double ms, double value) {
+        set(s, ms, value);
     }
 
-    // 걸기. 기본: 시간·값을 새로 덮어쓴다. 이미 걸려 있을 때 다르게 처리하는 효과만 바꾼다.
-    void stack(double[] s, double ms, double value) {
+    boolean timed() {
+        return true;
+    }
+
+    private static void set(double[] s, double ms, double value) {
         s[LEFT] = ms;
         s[TOTAL] = ms;
         s[VALUE] = value;
-    }
-
-    // 시간이 흐르는 효과인가. CHANNELING처럼 기술이 직접 끄는 효과는 false.
-    boolean timed() {
-        return kind != Kind.SELF;
     }
 }

@@ -64,18 +64,15 @@ final class Matchmaker {
         this.players = players;
     }
 
-    // 매칭 대기·방·경기 중이 아니면 null, 아니면 오류 문장.
-    private String busy(ClientSession c) {
-        if (c.match() != null) {
-            return "경기 중입니다.";
+    // 이미 경기·매칭 대기·방 안이면 오류를 보내고 true.
+    private boolean rejectBusy(ClientSession c) {
+        String busy = c.match() != null ? "경기 중입니다."
+                : queue.contains(c) ? "빠른 매칭 대기 중입니다. 먼저 취소하세요."
+                : roomOf.containsKey(c) ? "이미 방에 있습니다. 먼저 나가세요." : null;
+        if (busy != null) {
+            c.send(new Net.Error(busy));
         }
-        if (queue.contains(c)) {
-            return "빠른 매칭 대기 중입니다. 먼저 취소하세요.";
-        }
-        if (roomOf.containsKey(c)) {
-            return "이미 방에 있습니다. 먼저 나가세요.";
-        }
-        return null;
+        return busy != null;
     }
 
     private boolean checkLoadout(ClientSession c, Loadout loadout) {
@@ -91,9 +88,7 @@ final class Matchmaker {
     // ===== 빠른 매칭 =====
 
     void queueJoin(ClientSession c, Loadout loadout) {
-        String busy = busy(c);
-        if (busy != null) {
-            c.send(new Net.Error(busy));
+        if (rejectBusy(c)) {
             return;
         }
         if (!checkLoadout(c, loadout)) {
@@ -119,9 +114,7 @@ final class Matchmaker {
     // ===== 방 =====
 
     void roomCreate(ClientSession c, String name, Loadout loadout) {
-        String busy = busy(c);
-        if (busy != null) {
-            c.send(new Net.Error(busy));
+        if (rejectBusy(c)) {
             return;
         }
         if (!checkLoadout(c, loadout)) {
@@ -140,9 +133,7 @@ final class Matchmaker {
     }
 
     void roomJoin(ClientSession c, int roomId, Loadout loadout) {
-        String busy = busy(c);
-        if (busy != null) {
-            c.send(new Net.Error(busy));
+        if (rejectBusy(c)) {
             return;
         }
         Room room = rooms.get(roomId);
