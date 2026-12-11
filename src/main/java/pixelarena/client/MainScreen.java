@@ -1,8 +1,11 @@
 package pixelarena.client;
 
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -12,7 +15,6 @@ import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -175,8 +177,6 @@ final class MainScreen extends JPanel {
     }
 
     void reset() {
-        queued = false;
-        queueTimer.stop();
         onQueue(false);
         onRoomState(Net.RoomState.NONE);
     }
@@ -217,7 +217,7 @@ final class MainScreen extends JPanel {
                 int h = getHeight();
                 int d = Math.min(40, h - 4);
                 GameData.Character ch = characters.get(characterIndex);
-                portrait(g, ch.id(), 4, (h - d) / 2, d, characterColor(ch.id()));
+                portrait(g, ch.id(), 4, (h - d) / 2, d, app.characterColor(ch.id()));
                 int tx = 4 + d + 10;
                 g.setFont(Ui.font(Font.BOLD, 16));
                 g.setColor(Ui.GOLD);
@@ -240,43 +240,19 @@ final class MainScreen extends JPanel {
         return c;
     }
 
-    // 캐릭터 정면 그림의 얼굴 쪽을 원 안에(테두리 = 캐릭터 색). 그림이 없으면 이름 첫 글자.
+    // 캐릭터 얼굴을 원 안에(테두리 = 캐릭터 색).
     void portrait(Graphics2D g, String characterId, int x, int y, int d, Color ring) {
         Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
         g.setColor(Ui.mix(ring, Ui.BG, 0.7));
         g.fill(circle);
         Sprites sprites = app.sprites(characterId);
         if (sprites != null) {
-            Graphics2D c = (Graphics2D) g.create();
-            c.clip(circle);
-            c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            int s = d * 64 / 34;
-            c.drawImage(sprites.frame("front_idle", 0, true), x + d / 2 - s / 2, y - s * 7 / 64, s, s, null);
-            c.dispose();
-        } else {
-            GameData.Character ch = app.data.character(characterId);
-            String t = ch == null ? "?" : ch.name().substring(0, 1);
-            g.setFont(Ui.font(Font.BOLD, d / 2));
-            FontMetrics fm = g.getFontMetrics();
-            g.setColor(Ui.TEXT);
-            g.drawString(t, x + (d - fm.stringWidth(t)) / 2, y + (d - fm.getHeight()) / 2 + fm.getAscent());
+            sprites.drawFace(g, x, y, d);
         }
-        g.setStroke(new java.awt.BasicStroke(2f));
+        g.setStroke(new BasicStroke(2f));
         g.setColor(ring);
         g.draw(circle);
-        g.setStroke(new java.awt.BasicStroke(1f));
-    }
-
-    // 캐릭터마다 테마 색(일러스트 뒤 빛, 얼굴 테두리).
-    static Color characterColor(String id) {
-        return switch (id) {
-            case "nova" -> new Color(235, 80, 125);
-            case "ryuheon" -> new Color(80, 205, 200);
-            case "oscar_crucia" -> new Color(240, 190, 90);
-            case "persephone" -> new Color(210, 60, 85);
-            case "nazar" -> new Color(150, 115, 235);
-            default -> Ui.GOLD;
-        };
+        g.setStroke(new BasicStroke(1f));
     }
 
     // ===== 2번 탭: 캐릭터 · 빠른 매칭 =====
@@ -330,7 +306,7 @@ final class MainScreen extends JPanel {
         return p;
     }
 
-    // 캐릭터 보기: 일러스트(assets/<art>/illust.png)가 있으면 그것, 없으면 정면 대기 동작을 크게 키워 받침대 위에.
+    // 캐릭터 보기: 일러스트(assets/<art>/illust.png).
     private JComponent illustrationView() {
         JComponent v = new JComponent() {
             @Override
@@ -342,40 +318,6 @@ final class MainScreen extends JPanel {
                 BufferedImage art = app.image(ch.art() + "/illust.png");
                 if (art != null) {
                     Ui.drawImage(g, art, 0, 0, w, h, false);
-                    g.dispose();
-                    return;
-                }
-                // 뒤쪽 빛 + 받침대
-                Color theme = characterColor(ch.id());
-                g.setPaint(new RadialGradientPaint(w / 2f, h * 0.55f, Math.max(w, h) * 0.55f,
-                        new float[]{0f, 1f}, new Color[]{Ui.alpha(theme, 70), Ui.alpha(Ui.PANEL, 0)}));
-                g.fillRect(0, 0, w, h);
-                if (queued) { // 매칭 중: 받침대에서 퍼지는 고리(레이더)
-                    long t = System.currentTimeMillis();
-                    for (int k = 0; k < 3; k++) {
-                        double p = ((t / 1600.0) + k / 3.0) % 1.0;
-                        double rr = 40 + p * Math.min(w, h) * 0.55;
-                        g.setColor(Ui.alpha(Ui.GOLD, (int) (150 * (1 - p))));
-                        g.setStroke(new java.awt.BasicStroke(2f));
-                        g.draw(new Ellipse2D.Double(w / 2.0 - rr, h - 26 - rr * 0.35, rr * 2, rr * 0.7));
-                    }
-                    g.setStroke(new java.awt.BasicStroke(1f));
-                }
-                Sprites sprites = app.sprites(ch.id());
-                int scale = Math.max(2, Math.min(5, Math.min(w / 64, (h - 20) / 64)));
-                int size = Sprites.CELL * scale;
-                int feetY = h - 26;
-                g.setColor(new Color(0, 0, 0, 90));
-                g.fill(new Ellipse2D.Double(w / 2.0 - size * 0.34, feetY - 10, size * 0.68, 22));
-                g.setColor(Ui.alpha(theme, 150));
-                g.draw(new Ellipse2D.Double(w / 2.0 - size * 0.4, feetY - 12, size * 0.8, 26));
-                if (sprites == null) {
-                    Ui.drawPlaceholder(g, w / 2 - 80, h / 2 - 90, 160, 180, Ui.LINE, ch.name());
-                } else {
-                    BufferedImage frame = sprites.frame("front_idle", System.currentTimeMillis(), true);
-                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                            RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                    g.drawImage(frame, w / 2 - size / 2, feetY - Sprites.FOOT_Y * scale, size, size, null);
                 }
                 g.dispose();
             }
@@ -388,15 +330,6 @@ final class MainScreen extends JPanel {
                 if (prevCharacter.isEnabled()) {
                     showCharacter(characterIndex + (e.getX() < v.getWidth() / 2 ? -1 : 1));
                 }
-            }
-        });
-        // 대기 동작 재생: 보일 때만 돈다.
-        Timer anim = new Timer(80, e -> v.repaint());
-        v.addHierarchyListener(e -> {
-            if (v.isShowing()) {
-                anim.start();
-            } else {
-                anim.stop();
             }
         });
         return v;
@@ -415,11 +348,11 @@ final class MainScreen extends JPanel {
                     int px = stripX(w, n) + i * (STRIP_D + STRIP_GAP);
                     boolean sel = i == characterIndex;
                     if (!sel) {
-                        g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.55f));
+                        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
                     }
                     portrait(g, characters.get(i).id(), px, 2, STRIP_D,
-                            sel ? Ui.GOLD : Ui.mix(characterColor(characters.get(i).id()), Ui.BG, 0.3));
-                    g.setComposite(java.awt.AlphaComposite.SrcOver);
+                            sel ? Ui.GOLD : Ui.mix(app.characterColor(characters.get(i).id()), Ui.BG, 0.3));
+                    g.setComposite(AlphaComposite.SrcOver);
                 }
                 g.translate(0, STRIP_H); // 아래 내용은 얼굴 줄 밑으로
                 g.setFont(Ui.font(Font.BOLD, 24));
@@ -449,7 +382,7 @@ final class MainScreen extends JPanel {
         c.setPreferredSize(new Dimension(300, 140 + STRIP_H));
         c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140 + STRIP_H));
         c.setAlignmentX(CENTER_ALIGNMENT);
-        c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         c.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -485,7 +418,7 @@ final class MainScreen extends JPanel {
         g.setColor(Ui.PANEL_DEEP);
         g.fillRect(barX, y, barW, 10);
         g.setColor(color);
-        g.fillRect(barX, y, (int) (barW * Math.max(0, Math.min(1, ratio))), 10);
+        g.fillRect(barX, y, (int) (barW * Ui.clamp01(ratio)), 10);
         g.setColor(Ui.alpha(Color.WHITE, 60));
         g.drawLine(barX, y, barX + (int) (barW * ratio) - 1, y);
         g.setColor(Ui.TEXT);
@@ -755,18 +688,15 @@ final class MainScreen extends JPanel {
         return ids;
     }
 
-    // 고른 전장의 작은 미리보기(캔버스 384×624 의 1/4). 무작위면 자리 표시.
+    // 고른 전장의 작은 미리보기(캔버스 384×624 의 1/4).
     private JComponent arenaPreview() {
         JComponent c = new JComponent() {
             @Override
             protected void paintComponent(Graphics g0) {
                 Graphics2D g = (Graphics2D) g0.create();
-                Game.Arena a = Game.arena(room.arena());
-                BufferedImage img = a == null ? null : app.image("arenas/" + a.id() + ".png");
+                BufferedImage img = app.image("arenas/" + room.arena() + ".png"); // 무작위 = arenas/random.png
                 if (img != null) {
                     Ui.drawImage(g, img, 0, 0, getWidth(), getHeight(), false);
-                } else {
-                    Ui.drawPlaceholder(g, 0, 0, getWidth(), getHeight(), Ui.LINE, a == null ? "무작위" : a.name());
                 }
                 g.dispose();
             }
@@ -850,12 +780,7 @@ final class MainScreen extends JPanel {
     }
 
     void onMatchStart() {
-        queued = false;
-        queueTimer.stop();
-        queueButton.setText("빠른 매칭 시작");
-        Ui.styled(queueButton, Ui.Style.PRIMARY, 18);
-        queueStatus.setText(" ");
-        updateLock();
+        onQueue(false);
     }
 
     // 매칭 대기·방에 있는 동안은 들고 들어간 캐릭터·덱·키가 바뀌지 않게 잠근다.

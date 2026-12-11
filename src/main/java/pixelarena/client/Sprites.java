@@ -1,10 +1,14 @@
 package pixelarena.client;
 
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +21,7 @@ import javax.imageio.ImageIO;
 //   motion/<facing>_<motion>.png  동작 한 줄(64칸 프레임을 가로로 이어 붙임), facing = back(나) / front(상대)
 //   motion/motion.json            동작별 durations_ms, fire_frame
 //   fx/<name>.png                 기술 이펙트 한 줄(64칸)
-// 파일이 없거나 못 읽으면 기본 시간·null(호출자가 임시 도형으로 그린다).
+// 파일이 없거나 못 읽으면 기본 시간·null(호출자는 그리지 않는다).
 final class Sprites {
     static final int CELL = 64;
     static final int FOOT_Y = 60; // 칸 안 발바닥 y
@@ -79,7 +83,7 @@ final class Sprites {
                 int[] durations = durations(text, file, frames.length);
                 if (durations == null) {
                     durations = new int[frames.length];
-                    java.util.Arrays.fill(durations, e.getValue());
+                    Arrays.fill(durations, e.getValue());
                 }
                 s.anims.put(name, new Anim(frames, durations, fireFrame(text, file)));
             }
@@ -182,5 +186,16 @@ final class Sprites {
 
     BufferedImage fx(String name) {
         return fx(name, 0);
+    }
+
+    // 얼굴 아이콘: 정면 대기 그림의 머리 부분을 (x, y) 지름 d 원 안에 그린다.
+    void drawFace(Graphics2D g, double x, double y, double d) {
+        Graphics2D c = (Graphics2D) g.create();
+        c.clip(new Ellipse2D.Double(x, y, d, d));
+        c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        double s = d * CELL / 35.0; // 64칸 위쪽 가운데 35×35(머리)가 원을 채우게
+        c.drawImage(frame("front_idle", 0, true), (int) Math.round(x + d / 2 - s / 2), (int) Math.round(y - s * 6.5 / CELL),
+                (int) Math.round(s), (int) Math.round(s), null);
+        c.dispose();
     }
 }

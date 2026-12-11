@@ -4,8 +4,12 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Composite;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -13,9 +17,11 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -27,12 +33,12 @@ import pixelarena.common.Game.EventType;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 대전 화면: 내가 항상 아래쪽에 보이는 탑다운 화면 하나.
-// 서버 상태(월드 좌표)를 받아 그리기만 한다. 슬롯 1은 전장을 180도 돌려서 본다.
-// 매 프레임 키 상태를 서버로 보낸다(바뀌었을 때, 그리고 0.1초마다 한 번).
-// 기술 이펙트는 effect/, 궁극기 컷인은 CutinRenderer, 아래 HUD는 Hud 가 그린다.
+// 대전 화면. 서버가 보낸 상태를 그리기만 하고, 매 프레임 누른 키를 서버로 보낸다(바뀌었을 때 + 0.1초마다).
+// 내 캐릭터가 항상 아래에 보이도록 슬롯 1은 전장을 180도 돌려서 본다(viewX / viewY).
+// 그리는 순서: 전장 → 바닥 이펙트 → 투사체 → 캐릭터 → 위 이펙트 → HUD → 컷인 → 연출(BattleOverlay).
+//   이펙트 = EffectRenderer, 컷인 = CutinRenderer, HUD = Hud.
 final class BattleScreen extends JPanel {
-    // 화면 명세(임시): 384×720 게임 px 캔버스 = 전장 384×624(벽 포함) + HUD 96. 화면에 맞게 확대해서 띄운다(pixelScale).
+    // 캔버스 384×720 = 전장 384×624(벽 포함) + HUD 96. 창 크기에 맞춰 키운다(pixelScale).
     static final int VIEW_W = 384;
     static final int VIEW_H = 720;
     static final int HUD_HEIGHT = 96;
@@ -70,7 +76,7 @@ final class BattleScreen extends JPanel {
     private final Motion[] motions = {new Motion(), new Motion()};
     private int lastMask = -1;
     private long lastSentAt;
-    private final java.util.Set<Integer> thronedSlots = new java.util.HashSet<>();
+    private final Set<Integer> thronedSlots = new HashSet<>();
     private final EffectRenderer effects;
     private final CutinRenderer cutins;
     private final Hud hud;
@@ -144,11 +150,11 @@ final class BattleScreen extends JPanel {
         boolean draw = r.winnerSlot() < 0;
         boolean won = r.winnerSlot() == app.mySlot;
         String outcome = draw ? "무승부" : won ? "승리" : "패배";
-        Color color = draw ? new Color(210, 210, 220) : won ? Ui.GOLD : Ui.ENEMY;
+        Color color = draw ? new Color(214, 204, 236) : won ? Ui.GOLD : new Color(124, 134, 255); // 결과 그림 색(금·남·은보라)
         if (knockedOut) {
-            overlay.finish("K.O.", outcome, color);
+            overlay.finish("K.O.", outcome, color, true);
         } else {
-            overlay.finish(outcome, r.reason(), color);
+            overlay.finish(outcome, r.reason(), color, false);
         }
         app.keys.clearHeld();
         endingAt = System.nanoTime();
@@ -219,14 +225,12 @@ final class BattleScreen extends JPanel {
         Game.Snapshot snap = app.snapshot;
         int me = app.mySlot;
         if (snap == null) {
-            Hud.text(g, "서버 상태를 기다리는 중...", getWidth() / 2, getHeight() / 2, Color.LIGHT_GRAY, 16);
+            Ui.shadowText(g, "서버 상태를 기다리는 중...", getWidth() / 2, getHeight() / 2, Color.LIGHT_GRAY, 16);
             g.dispose();
             return;
         }
         if (background == null) {
-            BufferedImage skin = app.image("arenas/" + arena + ".png"); // 있으면 전장 그림, 없으면 임시 도트 배경
-            background = skin != null ? skin
-                    : ArenaArt.render(VIEW_W, ARENA_H, WALL_X, WALL_Y, Game.FIELD_WIDTH, Game.FIELD_HEIGHT);
+            background = app.image("arenas/" + arena + ".png");
         }
         tickClock(snap.freezeLeftMs() > 0);
         // 물리 픽셀 기준 배율과 위치(Windows 배율 무시).
@@ -239,23 +243,17 @@ final class BattleScreen extends JPanel {
         int arenaH = (int) Math.round(ARENA_H * s);
         int px = (physW - w) / 2;
         int py = (physH - (int) Math.round(VIEW_H * s)) / 2;
-        cutins.prepare(snap, me, s); // 컷신 그림은 미리 백그라운드에서 준비(새 캐릭터·새 배율일 때만)
-        // 1) 전장: 1배 캔버스를 키우면(소수배) 흐려지므로, 화면 배율 그대로 직접 그린다.
-        //    그림은 nearest(도트 유지), 선·면은 화면 픽셀 단위로 그려져 선명하다.
-        Graphics2D f = (Graphics2D) g0.create();
+        cutins.prepare(snap, me, s); // 컷인 그림은 백그라운드에서 미리 준비(새 캐릭터·새 배율일 때만)
         overlay.observe(snap, me);
-        f.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
-        f.scale(s, s);
+        // 캔버스를 키운 그림이 아니라 화면 배율 그대로 직접 그린다(소수배여도 흐려지지 않게). 도트는 최근접.
+        Graphics2D f = canvas(g0, t, px, py, s);
         f.clipRect(0, 0, VIEW_W, ARENA_H);
         f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 전장이 흔들린다
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        f.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        if (background.getWidth() > VIEW_W) {
-            Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 큰 그림(그린 그림, 2배): 화면 크기로 곱게 줄임
-        } else {
-            f.drawImage(background, 0, 0, VIEW_W, ARENA_H, null); // 1배 도트 그림
+        if (background != null) {
+            Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 2배 크기 그림을 곱게 줄여 그린다
         }
-        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 활동 영역
+        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 바닥
         collectFlashes(me);
         int sign = Game.viewSign(me);
         effects.draw(f, snap, me, true); // 바닥: 피격선, 박힌 비도
@@ -270,8 +268,7 @@ final class BattleScreen extends JPanel {
             }
         }
         for (Game.PlayerView p : snap.players()) {
-            drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.facingX() * sign, p.facingY() * sign,
-                    p.slot() == me);
+            drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.slot() == me);
         }
         effects.draw(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
         effects.drawCardHits(f);
@@ -279,46 +276,40 @@ final class BattleScreen extends JPanel {
         overlay.drawWorld(f);
         f.dispose();
 
-        Graphics2D p = (Graphics2D) g0.create();
-        p.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX(), t.getTranslateY()));
-
-        // 3) HUD는 글자가 선명하도록 확대 이미지가 아니라 같은 배율로 직접 그린다.
         Game.PlayerView mine = snap.player(me);
-        if (mine != null) {
-            p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            p.translate(px, py + arenaH);
-            p.scale(s, s);
-            hud.draw(p, mine, snap.timeLeftMs(), 0, 0, VIEW_W, overlay.trail(me, Hud.hpRatio(mine)));
+        if (mine != null) { // HUD: 전장 아래 96px
+            Graphics2D h = canvas(g0, t, px, py + arenaH, s);
+            hud.draw(h, mine, snap.timeLeftMs(), 0, 0, VIEW_W, overlay.trail(me, Hud.hpRatio(mine)));
+            h.dispose();
         }
-        p.dispose();
-
-        // 4) 궁극기 컷신: 캔버스 전체(384×720) 기준으로 위에 덮어 그린다.
-        if (!snap.cutins().isEmpty()) {
-            Graphics2D c = (Graphics2D) g0.create();
-            c.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
-            c.scale(s, s);
-            c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            c.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        if (!snap.cutins().isEmpty()) { // 궁극기 컷인: 캔버스 전체 위에
+            Graphics2D c = canvas(g0, t, px, py, s);
             cutins.draw(c, snap, me);
             c.dispose();
         }
-        // 5) 연출: 상대 체력 막대, 붉은 가장자리, 시작(VS·READY·FIGHT)·끝(K.O.) 문구
-        Graphics2D o = (Graphics2D) g0.create();
-        o.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
-        o.scale(s, s);
-        overlay.drawCanvas(o, snap, me);
+        Graphics2D o = canvas(g0, t, px, py, s);
+        overlay.drawCanvas(o, snap, me); // 상대 체력 막대, 붉은 가장자리, 시작·끝 문구
         o.dispose();
         if (onEnded != null) { // 종료 연출: 잠시 뒤 화면 전체가 어두워진다
-            double fade = Math.max(0, Math.min(1, (endingMs() - endHoldMs) / (double) END_FADE_MS));
+            double fade = Ui.clamp01((endingMs() - endHoldMs) / (double) END_FADE_MS);
             if (fade > 0) {
-                g.setColor(new Color(0, 0, 0, (int) Math.round(255 * fade)));
+                g.setColor(Ui.black((int) Math.round(255 * fade)));
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
         }
         g.dispose();
     }
 
+
+    // 캔버스 좌표로 그리는 Graphics: 물리 픽셀 (px, py)에서 시작해 배율 s. 호출자가 dispose.
+    private static Graphics2D canvas(Graphics g0, AffineTransform t, int px, int py, double s) {
+        Graphics2D c = (Graphics2D) g0.create();
+        c.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
+        c.scale(s, s);
+        c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        c.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        return c;
+    }
 
     // 캔버스 VIEW_W×VIEW_H를 물리 픽셀 영역에 맞추는 배율.
     // 정수배로 화면의 90% 이상을 채우면 정수배(가장 선명), 아니면 꽉 차는 소수배. 1배보다 작아지면 작은 소수배 그대로.
@@ -329,14 +320,14 @@ final class BattleScreen extends JPanel {
     }
 
     // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 맞춘 배율로 캔버스를 띄우는 크기.
-    static java.awt.Dimension preferredWindowContent(java.awt.GraphicsConfiguration gc) {
+    static Dimension preferredWindowContent(GraphicsConfiguration gc) {
         double dpi = gc.getDefaultTransform().getScaleX();
-        java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
-        return new java.awt.Dimension((int) Math.ceil(VIEW_W * s / dpi), (int) Math.ceil(VIEW_H * s / dpi));
+        return new Dimension((int) Math.ceil(VIEW_W * s / dpi), (int) Math.ceil(VIEW_H * s / dpi));
     }
 
-    private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, double fx, double fy, boolean mine) {
+    private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, boolean mine) {
         GameData.Character ch = app.data.character(p.characterId());
         int hw = Game.BODY_HALF_W;
         int hh = Game.BODY_HALF_H;
@@ -375,31 +366,25 @@ final class BattleScreen extends JPanel {
             }
             g.setComposite(saved);
             if (DEBUG) { // 판정 사각형(개발 확인용: -Dpixelarena.debug=true)
-                g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 150));
+                g.setColor(Ui.alpha(color, 150));
                 g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
             }
             r = 50 - hh; // 이름·체력바를 머리 위로 (64칸 캐릭터 키 50)
-        } else {
-            // 그림이 없으면 판정 사각형을 그대로 그린다.
+        } else { // 그림이 없으면 판정 사각형만
             g.setColor(color);
             g.fillRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2, hh * 2);
-            g.setColor(Color.WHITE);
-            g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
-            g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.drawLine((int) x, (int) y, (int) (x + fx * (r + 10)), (int) (y + fy * (r + 10)));
-            g.setStroke(new BasicStroke(1f));
         }
-        Hud.text(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
+        Ui.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
             int bx = (int) (x - bw / 2.0);
             int by = (int) (y - r - 6);
-            g.setColor(new Color(0, 0, 0, 160));
+            g.setColor(Ui.black(160));
             g.fillRect(bx, by, bw, 3);
             g.setColor(Ui.ENEMY);
             g.fillRect(bx, by, (int) (bw * Hud.hpRatio(p)), 3);
             if (p.shield() > 0) { // 보호막: 체력바 위에 흰 막대
-                g.setColor(new Color(240, 240, 255));
+                g.setColor(Ui.PALE);
                 g.fillRect(bx, by - 2, (int) (bw * Hud.shieldRatio(p)), 2);
             }
         }
@@ -537,7 +522,7 @@ final class BattleScreen extends JPanel {
             double t = (now - f.start()) / (double) FLASH_NANOS;
             double r = (f.big() ? 60 : 24) * (0.4 + t);
             Color base = f.onMe() ? Ui.ENEMY : Color.WHITE; // 내가 맞으면 붉게
-            g.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), (int) (220 * Math.max(0, 1 - t))));
+            g.setColor(Ui.alpha(base, (int) (220 * Math.max(0, 1 - t))));
             g.draw(new Ellipse2D.Double(f.x() - r, f.y() - r, r * 2, r * 2));
         }
         g.setStroke(new BasicStroke(1f));

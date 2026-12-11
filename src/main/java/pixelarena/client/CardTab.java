@@ -2,6 +2,7 @@ package pixelarena.client;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -9,6 +10,8 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -84,7 +87,7 @@ final class CardTab extends JPanel {
         JPanel grid = new JPanel(new GridLayout(0, 4, 8, 8)) {
             @Override
             public Dimension getPreferredSize() {
-                java.awt.Container parent = getParent();
+                Container parent = getParent();
                 int w = parent == null ? 0 : parent.getWidth() - parent.getInsets().left - parent.getInsets().right;
                 if (w <= 0) {
                     return super.getPreferredSize();
@@ -109,16 +112,16 @@ final class CardTab extends JPanel {
             grid.add(v);
         }
         listBox.add(grid, BorderLayout.CENTER);
-        java.awt.event.ComponentAdapter relayout = new java.awt.event.ComponentAdapter() {
+        ComponentAdapter relayout = new ComponentAdapter() {
             @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
+            public void componentResized(ComponentEvent e) {
                 grid.revalidate(); // 탭 크기가 바뀌면 카드 크기를 다시 정한다
             }
         };
         addComponentListener(relayout);
-        listBox.addComponentListener(new java.awt.event.ComponentAdapter() {
+        listBox.addComponentListener(new ComponentAdapter() {
             @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
+            public void componentResized(ComponentEvent e) {
                 grid.revalidate(); // 너비가 바뀌면 카드 높이를 다시 정한다
             }
         });
@@ -192,7 +195,7 @@ final class CardTab extends JPanel {
                 g.setColor(Ui.MUTED);
                 g.drawString(label, x, cy + fm.getAscent() / 2 - 1);
                 int kx = x + fm.stringWidth(label) + 6;
-                g.setColor(new Color(12, 14, 22));
+                g.setColor(Ui.INK);
                 g.fill(Ui.chamfer(kx, cy - 10, kw, 21, 3));
                 g.setColor(Ui.mix(Ui.LINE, Ui.TEXT, 0.25));
                 g.draw(Ui.chamfer(kx, cy - 11, kw - 1, 20, 3));
@@ -312,7 +315,7 @@ final class CardTab extends JPanel {
             }
             GameData.Card card = app.data.card(id);
             GameData.Skill s = app.data.skill(card.skillId());
-            Color c = CardArt.color(id);
+            Color c = app.cardColor(id);
             g.setFont(Ui.font(Font.BOLD, 16));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(c);

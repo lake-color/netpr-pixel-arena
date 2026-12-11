@@ -1,8 +1,11 @@
 package pixelarena.client;
 
 import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
@@ -47,9 +50,7 @@ public final class ClientMain implements Connection.Listener {
             }
             app.main.cards.refresh();
             Ui.clickSound = () -> app.playSound("click");
-            Thread warm = new Thread(() -> app.sound.preload("click", "hit", "hurt", "defeated", "ready", "fight",
-                    "match_start", "win", "lose", "draw", "heal", "ult", "cast", "meteor", "blink", "barrier",
-                    "haste", "tick"), "sound-preload"); // 처음 재생 때 멈칫하지 않게 미리 만든다
+            Thread warm = new Thread(() -> app.sound.preload(SoundBank.NAMES), "sound-preload"); // 첫 재생 때 멈칫하지 않게
             warm.setDaemon(true);
             warm.start();
             app.showWindow();
@@ -83,7 +84,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 실행 파일 버전(jar 의 Implementation-Version). IDE 등에서 바로 돌리면 "dev".
-    static final String VERSION = java.util.Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
+    static final String VERSION = Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
             .orElse("dev");
 
     static final String TITLE = "title";
@@ -158,10 +159,9 @@ public final class ClientMain implements Connection.Listener {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
         frame.setGlassPane(fx);
-        try { // 창·작업표시줄 아이콘
-            frame.setIconImages(java.util.List.of(appIcon(16), appIcon(32), appIcon(64)));
-        } catch (RuntimeException ignored) {
-            // 아이콘 없이
+        BufferedImage icon = image("ui/app_icon.png"); // 창·작업표시줄 아이콘
+        if (icon != null) {
+            frame.setIconImage(icon);
         }
         frame.setMinimumSize(new Dimension(400, 600));
         // 캔버스를 화면(작업표시줄 제외)에 맞춘 배율로 띄우는 크기
@@ -170,8 +170,8 @@ public final class ClientMain implements Connection.Listener {
         frame.setLocationByPlatform(true);
         frame.setVisible(true);
         // 창이 작업표시줄에 가리면 위로 올린다.
-        java.awt.Rectangle usable = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        java.awt.Rectangle b = frame.getBounds();
+        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        Rectangle b = frame.getBounds();
         if (b.y + b.height > usable.y + usable.height) {
             frame.setLocation(b.x, Math.max(usable.y, usable.y + usable.height - b.height));
         }
@@ -206,30 +206,6 @@ public final class ClientMain implements Connection.Listener {
         }
     }
 
-    // 앱 아이콘: 진한 판 위 금색 마름모와 칼(코드로 그림, 그림 파일 없이도 같은 모양).
-    static BufferedImage appIcon(int size) {
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        java.awt.Graphics2D g = img.createGraphics();
-        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        double k = size / 64.0;
-        g.scale(k, k);
-        g.setColor(new java.awt.Color(24, 22, 40));
-        g.fill(Ui.chamfer(2, 2, 60, 60, 12));
-        g.setColor(Ui.GOLD);
-        g.setStroke(new java.awt.BasicStroke(3f));
-        g.draw(Ui.chamfer(4, 4, 56, 56, 11));
-        g.setColor(new java.awt.Color(70, 150, 255));
-        g.fill(new java.awt.Polygon(new int[]{32, 50, 32, 14}, new int[]{12, 32, 52, 32}, 4));
-        g.setColor(new java.awt.Color(240, 90, 80));
-        g.fill(new java.awt.Polygon(new int[]{32, 50, 32}, new int[]{12, 32, 52}, 3));
-        g.setColor(java.awt.Color.WHITE);
-        g.setStroke(new java.awt.BasicStroke(4f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
-        g.drawLine(22, 42, 42, 22); // 칼
-        g.drawLine(20, 34, 30, 44);
-        g.dispose();
-        return img;
-    }
-
     // 효과음. 음소거면 재생하지 않는다.
     void playSound(String name) {
         playSound(name, 1f);
@@ -259,15 +235,8 @@ public final class ClientMain implements Connection.Listener {
         if (path == null || path.isBlank()) {
             return null;
         }
-        // 없는 파일도 캐시해서 매 프레임 디스크를 다시 보지 않는다. 없으면 호출자가 임시 도형으로 그린다.
-        return images.computeIfAbsent(path, p -> {
-            File f = new File(assetDir, p);
-            try {
-                return Optional.ofNullable(f.isFile() ? ImageIO.read(f) : null);
-            } catch (IOException e) {
-                return Optional.empty();
-            }
-        }).orElse(null);
+        // 없는 파일도 캐시해서 매 프레임 디스크를 다시 보지 않는다. 없으면 null.
+        return images.computeIfAbsent(path, p -> Optional.ofNullable(readImage(p))).orElse(null);
     }
 
     // 캐시 없이 파일만 읽는다(백그라운드 스레드용: image()의 캐시는 화면 스레드 전용). 없거나 못 읽으면 null.
@@ -280,7 +249,7 @@ public final class ClientMain implements Connection.Listener {
         }
     }
 
-    // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null → 호출자가 임시 도형으로 그린다.
+    // 캐릭터 그림(characters/<id>/ 의 동작·이펙트). 없으면 null.
     Sprites sprites(String characterId) {
         GameData.Character ch = data.character(characterId);
         if (ch == null) {
@@ -288,6 +257,22 @@ public final class ClientMain implements Connection.Listener {
         }
         return sprites.computeIfAbsent(characterId,
                 id -> Optional.ofNullable(Sprites.load(assetDir, ch.art()))).orElse(null);
+    }
+
+    // 데이터(common data/*.properties)에 적힌 색. 모르는 id면 기본 색.
+    Color characterColor(String id) {
+        GameData.Character c = data.character(id);
+        return c == null ? Ui.GOLD : new Color(c.color());
+    }
+
+    Color cutinColor(String id, boolean mine) {
+        GameData.Character c = data.character(id);
+        return c != null ? new Color(c.cutinColor()) : mine ? Ui.MINE : Ui.ENEMY;
+    }
+
+    Color cardColor(String id) {
+        GameData.Card c = data.card(id);
+        return c == null ? Ui.MUTED : new Color(c.color());
     }
 
     // ===== 서버 연결 =====
@@ -406,11 +391,7 @@ public final class ClientMain implements Connection.Listener {
                 }
                 main.updateRecord();
                 battle.finish(knockedOut, r, () -> {
-                    // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
-                    GameData.Character c0 = data.character(characterIds.get(0));
-                    GameData.Character c1 = data.character(characterIds.get(1));
-                    List<Integer> maxHps = c0 == null || c1 == null ? null : List.of(c0.maxHp(), c1.maxHp());
-                    result.showResult(r, mySlot, names, maxHps);
+                    result.showResult(r, mySlot, names, characterIds);
                     show(RESULT);
                     playSound(r.winnerSlot() < 0 ? "draw" : r.winnerSlot() == mySlot ? "win" : "lose");
                 });

@@ -89,8 +89,7 @@ class ClientTest {
 
     @Test
     void everySoundNameHasSynthesizedFallback() {
-        for (String name : List.of("click", "hit", "hurt", "defeated", "ready", "fight", "match_start", "win", "lose",
-                "draw", "heal", "ult", "cast", "meteor", "blink", "barrier", "haste", "tick")) {
+        for (String name : SoundBank.NAMES) {
             float[] s = Sound.synth(name);
             assertTrue(s.length > 0, name);
             float peak = 0;
@@ -125,8 +124,8 @@ class ClientTest {
         }
         app.main.keySettings.cancelCapture();
         app.title.showError("오류");
-        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(100, 30), List.of(70, 0)), 0, List.of("alice", "bob"));
-        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"));
+        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(100, 30), List.of(70, 0)), 0, List.of("alice", "bob"), List.of("nova", "ryuheon"));
+        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"), List.of("nova", "ryuheon"));
     }
 
     // 두 플레이어 모두 자기 캐릭터는 화면 아래쪽, 상대는 위쪽에 보여야 한다.

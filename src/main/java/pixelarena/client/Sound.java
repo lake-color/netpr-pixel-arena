@@ -3,6 +3,7 @@ package pixelarena.client;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -108,7 +109,7 @@ final class Sound {
             } else {
                 idle = 0;
             }
-            java.util.Arrays.fill(mix, 0f);
+            Arrays.fill(mix, 0f);
             for (int k = voices.size() - 1; k >= 0; k--) {
                 Voice voice = voices.get(k);
                 int p = voice.pos()[0];

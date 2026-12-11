@@ -1,49 +1,64 @@
 package pixelarena.client;
 
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 
-// 화면 공통 색과 위젯, 그림 그리기.
+// 화면 공통 색(팔레트)과 위젯, 그림 그리기 도구.
 // 모양: 모서리를 깎은 어두운 판(chamfer) + 위쪽 밝은 선, 버튼은 아래쪽 두께(눌리면 내려감). Swing 기본 모양은 쓰지 않는다.
+// 캐릭터·카드 색은 데이터(common data/*.properties)에 있다 → ClientMain.characterColor / cardColor.
 final class Ui {
+    // ----- 팔레트: 여러 화면에서 같이 쓰는 색 -----
     static final Color BG = new Color(17, 19, 29);
     static final Color BG_TOP = new Color(30, 27, 48);    // 화면 배경 위쪽(아래로 갈수록 BG)
     static final Color PANEL = new Color(30, 33, 48);
     static final Color PANEL_DEEP = new Color(22, 24, 36); // 판 안의 오목한 칸(목록, 미리보기)
     static final Color LINE = new Color(66, 72, 102);
-    static final Color HILITE = new Color(255, 255, 255, 28); // 판 위쪽 밝은 선
+    static final Color HILITE = white(28); // 판 위쪽 밝은 선
     static final Color TEXT = new Color(236, 232, 222);
     static final Color MUTED = new Color(146, 148, 168);
     static final Color ACCENT = new Color(120, 190, 255);
@@ -52,6 +67,9 @@ final class Ui {
     static final Color GOOD = new Color(110, 210, 130);
     static final Color MINE = new Color(70, 150, 255);
     static final Color ENEMY = new Color(240, 90, 80);
+    static final Color INK = new Color(12, 14, 22);       // 글자 뒤 어두운 띠
+    static final Color PALE = new Color(240, 240, 255);   // 밝은 글자·막대
+    static final Color KO_RED = new Color(255, 70, 60);   // K.O. 도장, 경고 점선
 
     static final String FONT = Font.SANS_SERIF;
     private static final int CUT = 6; // 판 모서리를 깎는 길이
@@ -221,7 +239,7 @@ final class Ui {
                 g.fill(chamfer(0, sink, w, h - sink - lip, 5));
                 g.setColor(face);
                 g.fill(chamfer(1, sink + 1, w - 2, h - sink - lip - 2, 4));
-                g.setColor(new Color(255, 255, 255, style == Style.PRIMARY ? 90 : 34)); // 위쪽 반사광
+                g.setColor(white(style == Style.PRIMARY ? 90 : 34)); // 위쪽 반사광
                 g.fillRect(5, sink + 2, w - 10, 1);
             }
             g.setFont(b.getFont());
@@ -268,12 +286,12 @@ final class Ui {
 
     private static String dialog(Component near, String title, String message, JTextField input, String ok,
                                  Style okStyle) {
-        java.awt.Window owner = near == null ? null : javax.swing.SwingUtilities.getWindowAncestor(near);
-        javax.swing.JDialog d = new javax.swing.JDialog(owner, title, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        Window owner = near == null ? null : SwingUtilities.getWindowAncestor(near);
+        JDialog d = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
         d.setUndecorated(true);
-        d.setBackground(new Color(0, 0, 0, 0));
+        d.setBackground(black(0));
         JPanel p = framed(new JPanel(new BorderLayout(0, 12)), 18);
-        p.setBackground(new Color(0, 0, 0, 0));
+        p.setBackground(black(0));
         p.add(heading(title), BorderLayout.NORTH);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setOpaque(false);
@@ -296,32 +314,32 @@ final class Ui {
         if (input != null) {
             input.addActionListener(e -> accept.run());
         }
-        JPanel buttons = new JPanel(new java.awt.GridLayout(1, 2, 8, 0));
+        JPanel buttons = new JPanel(new GridLayout(1, 2, 8, 0));
         buttons.setOpaque(false);
         buttons.add(no);
         buttons.add(yes);
         p.add(buttons, BorderLayout.SOUTH);
-        p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "cancel");
-        p.getActionMap().put("cancel", new javax.swing.AbstractAction() {
+        p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "cancel");
+        p.getActionMap().put("cancel", new AbstractAction() {
             @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 d.dispose();
             }
         });
         if (input == null) {
-            p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "ok");
-            p.getActionMap().put("ok", new javax.swing.AbstractAction() {
+            p.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "ok");
+            p.getActionMap().put("ok", new AbstractAction() {
                 @Override
-                public void actionPerformed(java.awt.event.ActionEvent e) {
+                public void actionPerformed(ActionEvent e) {
                     accept.run();
                 }
             });
         }
         d.setContentPane(p);
         p.setFocusable(true); // 입력 칸이 없어도 Enter·Esc 를 받는다
-        d.addWindowListener(new java.awt.event.WindowAdapter() {
+        d.addWindowListener(new WindowAdapter() {
             @Override
-            public void windowOpened(java.awt.event.WindowEvent e) {
+            public void windowOpened(WindowEvent e) {
                 (input != null ? input : p).requestFocusInWindow();
             }
         });
@@ -431,7 +449,7 @@ final class Ui {
 
     // 깎은 모서리 판 하나를 그린다(판, 카드 칸 등 공용).
     static void paintFrame(Graphics2D g, int x, int y, int w, int h, Color fill) {
-        g.setColor(new Color(0, 0, 0, 90)); // 아래 그림자
+        g.setColor(black(90)); // 아래 그림자
         g.fill(chamfer(x, y + 2, w, h - 2, CUT));
         g.setColor(fill);
         g.fill(chamfer(x, y, w, h - 2, CUT));
@@ -453,7 +471,7 @@ final class Ui {
         FontMetrics fm = g.getFontMetrics();
         int w = fm.stringWidth(text) + 12;
         int h = fm.getHeight() + 2;
-        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 50));
+        g.setColor(alpha(color, 50));
         g.fill(chamfer(x, y, w, h, 3));
         g.setColor(color);
         g.draw(chamfer(x, y, w - 1, h - 1, 3));
@@ -468,7 +486,7 @@ final class Ui {
     static void paintBackdrop(Graphics2D g, int w, int h) {
         g.setPaint(new GradientPaint(0, 0, BG_TOP, 0, h, BG));
         g.fillRect(0, 0, w, h);
-        g.setColor(new Color(255, 255, 255, 6));
+        g.setColor(white(6));
         for (int i = -h; i < w; i += 14) {
             g.drawLine(i, h, i + h, 0);
         }
@@ -489,7 +507,15 @@ final class Ui {
     }
 
     static Color alpha(Color c, int a) {
-        return new Color(c.getRed(), c.getGreen(), c.getBlue(), a);
+        return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.max(0, Math.min(255, a)));
+    }
+
+    static Color black(int a) {
+        return new Color(0, 0, 0, a);
+    }
+
+    static Color white(int a) {
+        return new Color(255, 255, 255, a);
     }
 
     static String escape(String s) {
@@ -555,31 +581,42 @@ final class Ui {
         return out;
     }
 
-    // 그림이 아직 없을 때의 자리 표시: 어두운 칸 + 옅은 빗금 + 가운데 글자.
-    static void drawPlaceholder(Graphics2D g, int x, int y, int w, int h, Color tint, String text) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        Polygon box = chamfer(x, y, w, h, 5);
-        g.setColor(mix(tint, BG, 0.78));
-        g.fill(box);
-        Graphics2D c = (Graphics2D) g.create();
-        c.clip(box);
-        c.setColor(alpha(tint, 22));
-        for (int i = -h; i < w; i += 9) {
-            c.drawLine(x + i, y + h, x + i + h, y);
+    // ----- 작은 계산·글자 도구 -----
+    static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    // 빨리 시작해 천천히 멈춤(0~1).
+    static double easeOut(double t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    // 굵은 테두리 글자(가운데 정렬, 글자 세로 가운데 = cy). 연출 문구·결과 숫자.
+    static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
+        if (size <= 0 || s.isEmpty()) {
+            return;
         }
-        c.dispose();
-        g.setColor(alpha(tint, 150));
-        g.draw(chamfer(x, y, w - 1, h - 1, 5));
-        g.setColor(TEXT);
-        int size = Math.max(10, Math.min(16, w / 7));
+        TextLayout tl = new TextLayout(s, font(Font.BOLD, size), g.getFontRenderContext());
+        double tw = tl.getAdvance();
+        Shape shape = tl.getOutline(AffineTransform.getTranslateInstance(cx - tw / 2,
+                cy + (tl.getAscent() - tl.getDescent()) / 2));
+        Graphics2D o = (Graphics2D) g.create();
+        o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        o.setColor(edge);
+        o.draw(shape);
+        o.setColor(fill);
+        o.fill(shape);
+        o.dispose();
+    }
+
+    // 그림자 한 칸을 깐 굵은 글자(가운데 정렬). HUD·피해 숫자.
+    static void shadowText(Graphics2D g, String s, int cx, int baseline, Color color, int size) {
         g.setFont(font(Font.BOLD, size));
         FontMetrics fm = g.getFontMetrics();
-        String[] lines = text.split("\n");
-        int ty = y + h / 2 - fm.getHeight() * lines.length / 2 + fm.getAscent();
-        for (String line : lines) {
-            g.drawString(line, x + (w - fm.stringWidth(line)) / 2, ty);
-            ty += fm.getHeight();
-        }
+        g.setColor(black(160));
+        g.drawString(s, cx - fm.stringWidth(s) / 2 + 1, baseline + 1);
+        g.setColor(color);
+        g.drawString(s, cx - fm.stringWidth(s) / 2, baseline);
     }
 }

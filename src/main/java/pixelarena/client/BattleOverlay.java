@@ -50,6 +50,7 @@ final class BattleOverlay {
     private String endBig;   // null 이면 끝나지 않음
     private String endSmall;
     private Color endColor;
+    private boolean endKo;   // 쓰러져서 끝남(K.O.): 번쩍임·흔들림·방사선이 더해진다
     private long endAt;
 
     BattleOverlay(ClientMain app) {
@@ -69,11 +70,16 @@ final class BattleOverlay {
         hurtAt = shakeAt = Long.MIN_VALUE / 2;
     }
 
-    void finish(String big, String small, Color color) {
+    void finish(String big, String small, Color color, boolean ko) {
         endBig = big;
         endSmall = small;
         endColor = color;
+        endKo = ko;
         endAt = ms();
+        if (ko) { // 쓰러지는 순간 화면이 크게 흔들린다
+            shakeAt = endAt;
+            shakePower = 9;
+        }
     }
 
     private long ms() {
@@ -145,11 +151,11 @@ final class BattleOverlay {
             double t = (now - n.at()) / (double) NUMBER_MS;
             double pop = t < 0.15 ? 0.7 + t / 0.15 * 0.5 : 1.2 - Math.min(0.2, (t - 0.15));
             int size = (int) Math.round((n.amount() >= 15 ? 17 : 13) * pop);
-            float alpha = (float) Math.max(0, Math.min(1, (1 - t) * 1.6));
+            float alpha = (float) Ui.clamp01((1 - t) * 1.6);
             Color fill = n.onMe() ? new Color(255, 90, 80) : n.amount() >= 15 ? new Color(255, 210, 80) : Color.WHITE;
             Composite saved = g.getComposite();
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            outlined(g, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
+            Ui.outlined(g, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
                     new Color(20, 10, 10), 3f);
             g.setComposite(saved);
         }
@@ -222,7 +228,7 @@ final class BattleOverlay {
             g.setColor(new Color(235, 240, 255));
             g.fillRect(bx, barY, (int) (bw * Hud.shieldRatio(foe)), 2);
         }
-        g.setColor(new Color(0, 0, 0, 140));
+        g.setColor(Ui.black(140));
         g.drawRect(bx, barY, bw - 1, barH - 1);
         String hp = foe.hp() + " / " + foe.maxHp();
         g.setColor(Ui.MUTED);
@@ -237,33 +243,33 @@ final class BattleOverlay {
         }
         if (t < introMs) {
             double fadeOut = t > READY_AT ? Math.max(0, 1 - (t - READY_AT) / 400.0) : 1;
-            g.setColor(new Color(0, 0, 0, (int) (150 * Math.max(0.35, fadeOut))));
+            g.setColor(Ui.black((int) (150 * Math.max(0.35, fadeOut))));
             g.fillRect(0, 0, w, h);
             if (fadeOut > 0) {
-                double in = ease(Math.min(1, t / 380.0));
+                double in = Ui.easeOut(Math.min(1, t / 380.0));
                 Composite saved = g.getComposite();
                 g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) fadeOut));
                 int me = app.mySlot;
                 plate(g, 1 - me, (int) ((1 - in) * w), 150, w, false);
                 plate(g, me, (int) (-(1 - in) * w), 420, w, true);
-                double vs = ease(Math.min(1, Math.max(0, (t - 250) / 250.0)));
+                double vs = Ui.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
                 if (vs > 0) {
-                    outlined(g, "VS", w / 2.0, 355, (int) (52 * (1.6 - 0.6 * vs)), Ui.GOLD, new Color(60, 30, 0), 5f);
+                    Ui.outlined(g, "VS", w / 2.0, 355, (int) (52 * (1.6 - 0.6 * vs)), Ui.GOLD, new Color(60, 30, 0), 5f);
                 }
                 g.setComposite(saved);
             }
             if (t >= READY_AT) {
-                double k = ease(Math.min(1, (t - READY_AT) / 200.0));
-                outlined(g, "READY", w / 2.0, h * 0.42, (int) (40 * k), Color.WHITE, new Color(20, 30, 60), 5f);
+                double k = Ui.easeOut(Math.min(1, (t - READY_AT) / 200.0));
+                Ui.outlined(g, "READY", w / 2.0, h * 0.42, (int) (40 * k), Color.WHITE, new Color(20, 30, 60), 5f);
             }
             return;
         }
         long f = t - introMs; // FIGHT!: 커졌다가 사라진다
-        double k = ease(Math.min(1, f / 160.0));
+        double k = Ui.easeOut(Math.min(1, f / 160.0));
         float alpha = (float) Math.max(0, 1 - Math.max(0, f - 350) / 350.0);
         Composite saved = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-        outlined(g, "FIGHT!", w / 2.0, h * 0.42, (int) (64 - 14 * k), new Color(255, 210, 70), new Color(110, 30, 0),
+        Ui.outlined(g, "FIGHT!", w / 2.0, h * 0.42, (int) (64 - 14 * k), new Color(255, 210, 70), new Color(110, 30, 0),
                 6f);
         g.setComposite(saved);
     }
@@ -313,45 +319,136 @@ final class BattleOverlay {
         }
     }
 
-    // 경기 끝 문구: 커지며 들어와 머문다(대전 화면이 그 뒤 어두워진다).
+    // 경기 끝 연출(캔버스 좌표).
+    //   K.O.: 흰 번쩍임 → 전장이 어두워지고 → 사선 띠가 펼쳐지며 → 큰 글자가 꽂히고(잔상이 퍼짐) → 방사선 → 승패 리본.
+    //   그 밖(시간 종료·기권): 같은 띠·글자에 승패를 크게, 까닭을 리본에.
     private void drawEnd(Graphics2D g, int w, int h) {
         if (endBig == null) {
             return;
         }
         long t = ms() - endAt;
-        double k = ease(Math.min(1, t / 220.0));
-        g.setColor(new Color(0, 0, 0, (int) (110 * k)));
-        g.fillRect(0, (int) (h * 0.36), w, (int) (h * 0.2));
-        outlined(g, endBig, w / 2.0, h * 0.46, (int) (62 * (1.5 - 0.5 * k)), endColor, new Color(25, 10, 5), 6f);
-        if (endSmall != null && t > 250) {
-            float a = (float) Math.min(1, (t - 250) / 250.0);
+        double cy = h * 0.45;
+        Color c = endColor;
+        Color deep = Ui.mix(c, Color.BLACK, 0.78);
+
+        // 1) 전장이 어두워진다(가운데는 조금 덜)
+        double dim = Ui.easeOut(Math.min(1, t / 350.0));
+        g.setPaint(new RadialGradientPaint(w / 2f, (float) cy, h * 0.75f, new float[]{0f, 1f},
+                new Color[]{Ui.black((int) (90 * dim)), Ui.black((int) (190 * dim))}));
+        g.fillRect(0, 0, w, BattleScreen.VIEW_H);
+
+        // 2) 방사선: 가운데에서 바깥으로 뻗어 나가며 사라진다(K.O.만)
+        if (endKo && t > 120 && t < 900) {
+            double p = (t - 120) / 780.0;
+            Graphics2D r = (Graphics2D) g.create();
+            r.setColor(Ui.alpha(Ui.mix(c, Color.WHITE, 0.4), (int) (200 * (1 - p))));
+            for (int i = 0; i < 20; i++) {
+                double a = i * Math.PI * 2 / 20 + (i % 2) * 0.09;
+                double r0 = 70 + 260 * Ui.easeOut(p) * 0.55;
+                double r1 = r0 + 60 + (i % 3) * 30;
+                double wdt = 3.5 * (1 - p) + 0.5;
+                r.setStroke(new BasicStroke((float) wdt, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                r.drawLine((int) (w / 2.0 + Math.cos(a) * r0), (int) (cy + Math.sin(a) * r0 * 0.8),
+                        (int) (w / 2.0 + Math.cos(a) * r1), (int) (cy + Math.sin(a) * r1 * 0.8));
+            }
+            r.dispose();
+        }
+
+        // 3) 사선 띠: 세로로 펼쳐진다
+        double open = Ui.easeOut(Math.min(1, Math.max(0, t - 40) / 200.0));
+        if (open > 0) {
+            int hh = (int) (46 * open);
+            int skew = 16;
+            Polygon band = new Polygon(new int[]{-10, w + 10, w + 10, -10},
+                    new int[]{(int) cy - hh + skew, (int) cy - hh - skew, (int) cy + hh - skew, (int) cy + hh + skew}, 4);
+            g.setPaint(new GradientPaint(0, 0, Ui.alpha(deep, 235), w / 2f, 0, Ui.alpha(Ui.mix(c, Color.BLACK, 0.55), 235),
+                    true));
+            g.fill(band);
+            g.setStroke(new BasicStroke(2f));
+            g.setColor(Ui.alpha(Ui.mix(c, Color.WHITE, 0.5), 230));
+            g.drawLine(-10, (int) cy - hh + skew, w + 10, (int) cy - hh - skew);
+            g.drawLine(-10, (int) cy + hh + skew, w + 10, (int) cy + hh - skew);
+            g.setStroke(new BasicStroke(1f));
+            g.setColor(Ui.alpha(c, 150));
+            g.drawLine(-10, (int) cy - hh + skew - 6, w + 10, (int) cy - hh - skew - 6);
+            g.drawLine(-10, (int) cy + hh + skew + 6, w + 10, (int) cy + hh - skew + 6);
+        }
+
+        // 4) 큰 글자: 크게 시작해 꽂히듯 작아지고(살짝 튕김), 잔상이 퍼지며 사라진다
+        double slam = Math.min(1, t / 200.0);
+        double size = endKo ? 84 : 64;
+        double scale = slam < 1 ? 2.4 - 1.5 * Ui.easeOut(slam) : 1 + 0.08 * Math.exp(-(t - 200) / 90.0)
+                * Math.cos((t - 200) / 40.0);
+        if (t >= 200 && t < 650) {
+            double p = (t - 200) / 450.0;
             Composite saved = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
-            outlined(g, endSmall, w / 2.0, h * 0.53, 18, Color.WHITE, new Color(10, 10, 20), 4f);
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (0.55 * (1 - p))));
+            slanted(g, endBig, w / 2.0, cy, size * (1 + 0.7 * p), Ui.alpha(c, 255), Ui.alpha(c, 255), deep, 0f);
             g.setComposite(saved);
+        }
+        Composite saved = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, slam * 1.6)));
+        slanted(g, endBig, w / 2.0, cy, size * scale, Ui.mix(c, Color.WHITE, 0.75), Ui.mix(c, Color.BLACK, 0.15),
+                new Color(20, 8, 4), 9f);
+        g.setComposite(saved);
+
+        // 5) 흰 번쩍임(K.O.만)
+        if (endKo && t < 180) {
+            g.setColor(Ui.white((int) (220 * (1 - t / 180.0))));
+            g.fillRect(0, 0, w, BattleScreen.VIEW_H);
+        }
+
+        // 6) 리본: 승패(K.O.) 또는 까닭
+        if (endSmall != null && t > 380) {
+            double k = Ui.easeOut(Math.min(1, (t - 380) / 220.0));
+            g.setFont(Ui.font(Font.BOLD, 17));
+            int tw = g.getFontMetrics().stringWidth(endSmall);
+            int rw = (int) ((tw + 44) * k);
+            int ry = (int) cy + 92; // 띠 아래, 조금 띄움
+            if (rw > 4) {
+                Polygon ribbon = new Polygon(new int[]{w / 2 - rw / 2, w / 2 + rw / 2, w / 2 + rw / 2 + 10,
+                        w / 2 + rw / 2, w / 2 - rw / 2, w / 2 - rw / 2 - 10},
+                        new int[]{ry - 15, ry - 15, ry, ry + 15, ry + 15, ry}, 6);
+                g.setColor(Ui.alpha(deep, 240));
+                g.fill(ribbon);
+                g.setColor(Ui.alpha(c, 230));
+                g.setStroke(new BasicStroke(1.5f));
+                g.draw(ribbon);
+                g.setStroke(new BasicStroke(1f));
+            }
+            Composite s2 = g.getComposite();
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) k));
+            Ui.outlined(g, endSmall, w / 2.0, ry, 17, Color.WHITE, new Color(10, 10, 20), 3f);
+            g.setComposite(s2);
         }
     }
 
-    private static double ease(double t) {
-        return 1 - Math.pow(1 - t, 3);
-    }
-
-    // 굵은 테두리 글자(가운데 정렬, baseline 대신 글자 세로 가운데 = cy).
-    static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
+    // 기울어진 굵은 글자: 위→아래 그라데이션 채움, 두꺼운 어두운 테두리 + 얇은 밝은 안쪽 선.
+    private static void slanted(Graphics2D g, String s, double cx, double cy, double size, Color top, Color bottom,
+                                Color edge, float stroke) {
         if (size <= 0 || s.isEmpty()) {
             return;
         }
-        TextLayout tl = new TextLayout(s, Ui.font(Font.BOLD, size), g.getFontRenderContext());
+        TextLayout tl = new TextLayout(s, Ui.font(Font.BOLD | Font.ITALIC, (float) size), g.getFontRenderContext());
         double tw = tl.getAdvance();
-        Shape shape = tl.getOutline(AffineTransform.getTranslateInstance(cx - tw / 2,
-                cy + (tl.getAscent() - tl.getDescent()) / 2));
+        double asc = tl.getAscent() - tl.getDescent();
+        AffineTransform at = AffineTransform.getTranslateInstance(cx - tw / 2, cy + asc / 2);
+        at.shear(-0.12, 0);
+        Shape shape = tl.getOutline(at);
         Graphics2D o = (Graphics2D) g.create();
         o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        o.setColor(edge);
-        o.draw(shape);
-        o.setColor(fill);
+        if (stroke > 0) {
+            o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            o.setColor(edge);
+            o.draw(shape);
+        }
+        o.setPaint(new GradientPaint(0, (float) (cy - asc / 2), top, 0, (float) (cy + asc / 2), bottom));
         o.fill(shape);
+        if (stroke > 0) {
+            o.setStroke(new BasicStroke(1.2f));
+            o.setColor(Ui.white(150));
+            o.draw(shape);
+        }
         o.dispose();
     }
 }

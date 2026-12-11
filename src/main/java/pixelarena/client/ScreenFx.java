@@ -74,7 +74,7 @@ final class ScreenFx extends JComponent {
         long now = now();
         long f = now - fadeAt;
         if (f < FADE_MS) {
-            g.setColor(new Color(0, 0, 0, (int) (255 * (1 - f / (double) FADE_MS))));
+            g.setColor(Ui.black((int) (255 * (1 - f / (double) FADE_MS))));
             g.fillRect(0, 0, getWidth(), getHeight());
         }
         int y = 14;
@@ -98,7 +98,7 @@ final class ScreenFx extends JComponent {
             int x = (getWidth() - w) / 2;
             int ty = (int) (y - (1 - k) * (h + 14));
             Polygon box = Ui.chamfer(x, ty, w, h, 6);
-            g.setColor(new Color(0, 0, 0, (int) (90 * k)));
+            g.setColor(Ui.black((int) (90 * k)));
             g.fill(Ui.chamfer(x, ty + 3, w, h, 6));
             g.setColor(Ui.alpha(new Color(20, 22, 34), (int) (240 * k)));
             g.fill(box);

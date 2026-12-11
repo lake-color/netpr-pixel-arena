@@ -1,12 +1,16 @@
 package pixelarena.client;
 
+import java.util.Arrays;
 import java.util.Random;
 
-// 코드로 만드는 효과음(파일이 없을 때). 44.1kHz 모노 float(-1~1).
-// 사각파를 그대로 쓰면 거칠게 들려서: 사인·배음 제한 톱니(부드러운 신스)·종소리 배음·걸러 낸 잡음을
-// 짧은 시작 + 지수 감쇠 엔벨로프로 겹치고, 마지막에 작은 잔향을 더해 정규화한다.
+// 게임 효과음을 코드로 만든다(44.1kHz 모노 float -1~1). assets/sounds/<이름>.wav 가 있으면 Sound 가 그것을 대신 쓴다.
+// 사인·부드러운 톱니·종소리 배음·걸러 낸 잡음을 짧은 시작 + 감쇠로 겹치고, 작은 잔향을 더해 정규화한다.
 final class SoundBank {
     static final int RATE = 44100;
+
+    // 게임이 쓰는 소리 이름 전부(시작할 때 미리 만들어 둔다).
+    static final String[] NAMES = {"click", "hit", "hurt", "defeated", "ready", "fight", "match_start", "win", "lose",
+            "draw", "heal", "ult", "cast", "meteor", "blink", "barrier", "haste", "tick"};
 
     private SoundBank() {
     }
@@ -380,7 +384,7 @@ final class SoundBank {
             end--;
         }
         if (end < out.length) {
-            out = java.util.Arrays.copyOf(out, end);
+            out = Arrays.copyOf(out, end);
         }
         int fade = Math.min(out.length, (int) (RATE * 0.03));
         for (int i = 0; i < fade; i++) {

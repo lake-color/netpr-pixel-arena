@@ -137,9 +137,9 @@ final class TitleScreen extends JPanel {
         Graphics2D v = Ui.smooth(g);
         v.setFont(Ui.font(Font.PLAIN, 11));
         String ver = "v" + ClientMain.VERSION;
-        v.setColor(new Color(0, 0, 0, 140));
+        v.setColor(Ui.black(140));
         v.drawString(ver, getWidth() - v.getFontMetrics().stringWidth(ver) - 9, getHeight() - 7);
-        v.setColor(new Color(255, 255, 255, 170));
+        v.setColor(Ui.white(170));
         v.drawString(ver, getWidth() - v.getFontMetrics().stringWidth(ver) - 10, getHeight() - 8);
         v.dispose();
     }

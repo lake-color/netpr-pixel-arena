@@ -1,6 +1,12 @@
 package pixelarena.client;
 
+import java.awt.Color;
+import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -57,14 +63,14 @@ final class KeyPanel extends JPanel {
             JLabel key = keyCap();
             keyLabels.put(a, key);
             JButton change = Ui.button("변경");
-            change.setFont(Ui.font(java.awt.Font.BOLD, 13));
+            change.setFont(Ui.font(Font.BOLD, 13));
             change.addActionListener(e -> beginCapture(a));
             editors.add(change);
             k.gridx = 0;
             k.gridwidth = 1;
             k.weightx = 0;
             JLabel name = Ui.text(a.label);
-            name.setFont(Ui.font(java.awt.Font.BOLD, 14));
+            name.setFont(Ui.font(Font.BOLD, 14));
             name.setPreferredSize(new Dimension(64, 30));
             add(name, k);
             k.gridx = 1;
@@ -100,27 +106,27 @@ final class KeyPanel extends JPanel {
     private static JLabel keyCap() {
         JLabel l = new JLabel(" ") {
             @Override
-            protected void paintComponent(java.awt.Graphics g0) {
-                java.awt.Graphics2D g = Ui.smooth(g0);
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = Ui.smooth(g0);
                 g.setFont(getFont());
-                java.awt.FontMetrics fm = g.getFontMetrics();
+                FontMetrics fm = g.getFontMetrics();
                 String t = getText();
                 int w = Math.min(getWidth() - 2, Math.max(44, fm.stringWidth(t) + 22));
                 int h = getHeight() - 4;
-                g.setColor(new java.awt.Color(0, 0, 0, 120));
+                g.setColor(Ui.black(120));
                 g.fill(Ui.chamfer(0, 4, w, h - 1, 4));
-                g.setColor(new java.awt.Color(36, 40, 58));
+                g.setColor(new Color(36, 40, 58));
                 g.fill(Ui.chamfer(0, 1, w, h - 2, 4));
                 g.setColor(Ui.mix(getForeground(), Ui.BG, 0.35));
                 g.draw(Ui.chamfer(0, 1, w - 1, h - 3, 4));
-                g.setColor(new java.awt.Color(255, 255, 255, 30));
+                g.setColor(Ui.white(30));
                 g.drawLine(5, 3, w - 6, 3);
                 g.setColor(getForeground());
                 g.drawString(t, (w - fm.stringWidth(t)) / 2, 1 + (h - 2 - fm.getHeight()) / 2 + fm.getAscent());
                 g.dispose();
             }
         };
-        l.setFont(Ui.font(java.awt.Font.BOLD, 14));
+        l.setFont(Ui.font(Font.BOLD, 14));
         l.setPreferredSize(new Dimension(190, 32));
         return l;
     }
@@ -128,7 +134,7 @@ final class KeyPanel extends JPanel {
     void open(JComponent near) {
         if (dialog == null) {
             Window owner = SwingUtilities.getWindowAncestor(near);
-            dialog = new JDialog(owner, "키 설정", java.awt.Dialog.ModalityType.MODELESS);
+            dialog = new JDialog(owner, "키 설정", Dialog.ModalityType.MODELESS);
             dialog.setContentPane(this);
             dialog.addWindowListener(new WindowAdapter() {
                 @Override

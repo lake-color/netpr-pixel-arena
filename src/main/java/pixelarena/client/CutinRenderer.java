@@ -6,12 +6,23 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Line2D;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
@@ -26,7 +37,7 @@ final class CutinRenderer {
 
     // 새 대전: 슬롯별 캐릭터를 다시 확인해 그림을 준비하게 한다.
     void reset() {
-        java.util.Arrays.fill(seenCharacters, null);
+        Arrays.fill(seenCharacters, null);
     }
 
     // ===== 궁극기 컷신 (임시 연출: 그림이 없으면 캐릭터 색 띠 + 이름) =====
@@ -47,9 +58,9 @@ final class CutinRenderer {
     void draw(Graphics2D g, Game.Snapshot snap, int me) {
         List<Game.CutinView> cuts = snap.cutins();
         double out = Math.max(0, 1 - snap.freezeLeftMs() / CUT_OUT_MS); // 0 → 1: 빠져나감
-        g.setColor(new Color(0, 0, 0, (int) (120 * (1 - out))));
+        g.setColor(Ui.black((int) (120 * (1 - out))));
         g.fillRect(0, 0, BattleScreen.VIEW_W, BattleScreen.VIEW_H);
-        java.awt.Rectangle area = new java.awt.Rectangle(0, CUT_TOP, BattleScreen.VIEW_W, CUT_BOTTOM - CUT_TOP);
+        Rectangle area = new Rectangle(0, CUT_TOP, BattleScreen.VIEW_W, CUT_BOTTOM - CUT_TOP);
         int newest = cuts.get(cuts.size() - 1).ageMs();
         if (cuts.size() == 1) {
             Game.CutinView c = cuts.get(0);
@@ -68,18 +79,18 @@ final class CutinRenderer {
             d.clip(area);
             d.translate(BattleScreen.VIEW_W / 2.0, CUT_CENTER_Y);
             d.rotate(Math.toRadians(-ANGLE));
-            d.setColor(new Color(255, 255, 255, (int) (255 * (1 - out))));
+            d.setColor(Ui.white((int) (255 * (1 - out))));
             d.fillRect(-500, -2, 1000, 4);
             d.dispose();
         }
         if (newest < CUT_IN_MS) { // 새 컷신이 뜰 때 번쩍
-            g.setColor(new Color(255, 255, 255, (int) (160 * (1 - newest / CUT_IN_MS))));
+            g.setColor(Ui.white((int) (160 * (1 - newest / CUT_IN_MS))));
             g.fill(area);
         }
     }
 
     // 컷신 하나: (cx, cy) 중심, angleDeg 만큼 기운 두께 thick 의 띠를 clip 안에 그린다. side = 들어오는 방향(+1 왼쪽에서).
-    private void drawCutin(Graphics2D g0, Game.CutinView c, java.awt.Rectangle clip, double cx, double cy,
+    private void drawCutin(Graphics2D g0, Game.CutinView c, Rectangle clip, double cx, double cy,
                            int angleDeg, double thick, int side, double out) {
         double in = Math.min(1, c.ageMs() / CUT_IN_MS);
         double ease = 1 - Math.pow(1 - in, 3);
@@ -90,22 +101,22 @@ final class CutinRenderer {
         g.rotate(Math.toRadians(angleDeg));
         g.translate(slide, 0);
         double len = 1000;
-        java.awt.geom.Rectangle2D band = new java.awt.geom.Rectangle2D.Double(-len / 2, -thick / 2, len, thick);
+        Rectangle2D band = new Rectangle2D.Double(-len / 2, -thick / 2, len, thick);
         g.clip(band);
-        Color base = cutinColor(c.characterId(), side > 0);
+        Color base = app.cutinColor(c.characterId(), side > 0);
         // 배경: 캐릭터 색 그라데이션
         g.setPaint(new GradientPaint(0, (float) (-thick / 2), base.darker().darker(), 0, (float) (thick / 2),
                 base));
         g.fill(band);
         // 집중선: 띠 방향으로 흐르는 가는 줄
         g.setStroke(new BasicStroke(2f));
-        java.util.Random rnd = new java.util.Random(c.slot() * 31L + 7);
+        Random rnd = new Random(c.slot() * 31L + 7);
         for (int i = 0; i < 26; i++) {
             double ly = -thick / 2 + rnd.nextDouble() * thick;
             double speed = 0.6 + rnd.nextDouble();
             double lx = ((rnd.nextDouble() * len + c.ageMs() * speed * side) % len + len) % len - len / 2;
-            g.setColor(new Color(255, 255, 255, 40 + rnd.nextInt(80)));
-            g.draw(new java.awt.geom.Line2D.Double(lx, ly, lx + 60 + rnd.nextInt(80), ly));
+            g.setColor(Ui.white(40 + rnd.nextInt(80)));
+            g.draw(new Line2D.Double(lx, ly, lx + 60 + rnd.nextInt(80), ly));
         }
         // 일러스트: 키프레임을 차례로 보여 주고 마지막 장에서 멈춘다. 미리 기울여 그려 둔 그림을 회전 없이 찍기만 한다.
         // 아직 준비 중이면(대전 시작 직후 잠깐) 그림 없이 띠만 그린다.
@@ -116,7 +127,7 @@ final class CutinRenderer {
             Baked b = baked.get(bakedKey(c.characterId(), idx, thick, angleDeg));
             if (b != null) {
                 AffineTransform m = g.getTransform();
-                java.awt.geom.Point2D o = m.transform(new java.awt.geom.Point2D.Double(0, 0), null); // 띠 중심(장치 픽셀)
+                Point2D o = m.transform(new Point2D.Double(0, 0), null); // 띠 중심(장치 픽셀)
                 double dev = Math.hypot(m.getScaleX(), m.getShearY());
                 Graphics2D d = (Graphics2D) g0.create();
                 d.clip(clip); // 클립은 장치 좌표로 남으므로 아래에서 변환을 바꿔도 유지된다
@@ -134,12 +145,12 @@ final class CutinRenderer {
                 d.dispose();
             }
         } else if (frames != null && ch != null) { // 그림 파일이 없음 → 임시: 이름 + 궁극기 이름
-            g.setColor(new Color(255, 255, 255, 230));
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.min(44, thick * 0.2)));
+            g.setColor(Ui.white(230));
+            g.setFont(Ui.font(Font.BOLD, (int) Math.min(44, thick * 0.2)));
             FontMetrics fm = g.getFontMetrics();
             g.drawString(ch.name(), (float) (-fm.stringWidth(ch.name()) / 2.0), (float) (-thick * 0.04));
             String ult = app.data.skill(ch.ultimateId()).name();
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.min(20, thick * 0.09)));
+            g.setFont(Ui.font(Font.BOLD, (int) Math.min(20, thick * 0.09)));
             fm = g.getFontMetrics();
             g.drawString(ult, (float) (-fm.stringWidth(ult) / 2.0), (float) (thick * 0.18));
         }
@@ -148,17 +159,6 @@ final class CutinRenderer {
         g.fillRect((int) (-len / 2), (int) (-thick / 2), (int) len, 3);
         g.fillRect((int) (-len / 2), (int) (thick / 2) - 3, (int) len, 3);
         g.dispose();
-    }
-
-    private static Color cutinColor(String characterId, boolean mine) {
-        return switch (characterId) {
-            case "nova" -> new Color(120, 70, 230);
-            case "ryuheon" -> new Color(190, 25, 45);
-            case "persephone" -> new Color(110, 10, 35);
-            case "oscar_crucia" -> new Color(90, 50, 190);
-            case "nazar" -> new Color(30, 110, 60);
-            default -> mine ? Ui.MINE : Ui.ENEMY;
-        };
     }
 
     // ===== 컷신 그림 미리 준비 =====
@@ -171,10 +171,10 @@ final class CutinRenderer {
     private record Baked(BufferedImage img, double anchorX, double anchorY, double dev) {
     }
 
-    private final Map<String, List<BufferedImage>> cutinArt = new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<String, Baked> baked = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.concurrent.ExecutorService cutinLoader =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+    private final Map<String, List<BufferedImage>> cutinArt = new ConcurrentHashMap<>();
+    private final Map<String, Baked> baked = new ConcurrentHashMap<>();
+    private final ExecutorService cutinLoader =
+            Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "cutin-loader");
                 t.setDaemon(true);
                 t.setPriority(Thread.MIN_PRIORITY);
@@ -213,7 +213,7 @@ final class CutinRenderer {
     // 백그라운드 스레드. 슬롯마다 쓰일 수 있는 두 가지(혼자 쓸 때 / 둘 다 쓸 때)를, 혼자 쓸 때 것부터 준비한다.
     private void bakeCutins(String[] chars, int me, double dev) {
         // 이번 대전에 없는 캐릭터 것은 버린다(한 장에 수 MB라 판마다 쌓이지 않게).
-        java.util.Set<String> keep = new java.util.HashSet<>(java.util.Arrays.asList(chars));
+        Set<String> keep = new HashSet<>(Arrays.asList(chars));
         cutinArt.keySet().retainAll(keep);
         baked.keySet().removeIf(k -> !keep.contains(k.substring(0, k.indexOf('|'))));
         for (boolean pair : new boolean[]{false, true}) {
@@ -281,10 +281,10 @@ final class CutinRenderer {
         BufferedImage fine = Ui.downscaled(art, (int) Math.round(w * dev), (int) Math.round(h * dev));
         double visTop = Math.max(top, -thick / 2 + 1.5);
         double visBottom = Math.min(top + h, thick / 2 - 1.5);
-        java.awt.geom.Rectangle2D vis = new java.awt.geom.Rectangle2D.Double(
+        Rectangle2D vis = new Rectangle2D.Double(
                 -w / 2.0 * dev, visTop * dev, w * dev, (visBottom - visTop) * dev); // 띠 기준, 장치 픽셀
         AffineTransform rot = AffineTransform.getRotateInstance(Math.toRadians(angleDeg));
-        java.awt.geom.Rectangle2D box = rot.createTransformedShape(vis).getBounds2D();
+        Rectangle2D box = rot.createTransformedShape(vis).getBounds2D();
         double ax = -box.getMinX() + 1;
         double ay = -box.getMinY() + 1;
         BufferedImage img = new BufferedImage((int) Math.ceil(box.getWidth()) + 2, (int) Math.ceil(box.getHeight()) + 2,
