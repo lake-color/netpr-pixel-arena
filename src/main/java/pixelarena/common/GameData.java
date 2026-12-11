@@ -18,7 +18,7 @@ import java.util.Set;
 public final class GameData {
 
     // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌 등)의 추가 수치는 params.
-    // icon = HUD 기술 칸 그림, projectile = 날아가는 투사체 그림(assets 기준 경로, 없으면 임시 도형).
+    // icon = HUD 기술 칸 그림, projectile = 날아가는 투사체 그림(assets 기준 경로. 없으면 HUD는 얼굴·카드 문양, 투사체는 코드 도형).
     public record Skill(String id, String name, String description, String icon, String projectile,
                         double speed, int damage, int cooldownMs, double radius, double range,
                         int count, double spreadDegrees, Map<String, Double> params) {
@@ -33,16 +33,19 @@ public final class GameData {
 
     // 이 밖의 키는 기술별 추가 수치(params). image 는 카드 그림(cards.properties).
     private static final Set<String> SKILL_KEYS = Set.of("name", "description", "icon", "projectile", "speed", "damage",
-            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image", "kind");
+            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image", "kind", "color");
 
     // art = 캐릭터 그림 폴더(assets 기준, 예: characters/nova). 동작·이펙트·컷신·아이콘이 그 안에 있다.
+    // color·cutinColor = 0xRRGGBB (테마 색, 궁극기 컷인 띠 색). 서버는 쓰지 않는다.
     public record Character(String id, String name, String description, String art,
-                            int maxHp, double moveSpeed, String basicAttackId, String ultimateId) {
+                            int maxHp, double moveSpeed, String basicAttackId, String ultimateId,
+                            int color, int cutinColor) {
     }
 
     // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
     // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막).
-    public record Card(String id, String name, String image, String skillId, String kind) {
+    // color = 0xRRGGBB 카드 색.
+    public record Card(String id, String name, String image, String skillId, String kind, int color) {
         public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
     }
 
@@ -65,7 +68,7 @@ public final class GameData {
             data.characters.put(id, new Character(id, req(cp, k + "name"), cp.getProperty(k + "description", ""),
                     cp.getProperty(k + "art", "characters/" + id), (int) num(cp, k + "maxHp"), num(cp, k + "moveSpeed"),
                     data.skill(req(cp, k + "basicAttack")).id(),
-                    data.skill(req(cp, k + "ultimate")).id()));
+                    data.skill(req(cp, k + "ultimate")).id(), rgb(cp, k + "color"), rgb(cp, k + "cutinColor")));
         }
         Properties dp = read("data/cards.properties");
         for (String id : ids(dp, "cards")) {
@@ -78,7 +81,8 @@ public final class GameData {
             if (!Card.KINDS.contains(kind)) {
                 throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
             }
-            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id, kind));
+            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id, kind,
+                    rgb(dp, k + "color")));
         }
         return data;
     }
@@ -182,6 +186,11 @@ public final class GameData {
 
     private static double num(Properties p, String key) {
         return Double.parseDouble(req(p, key));
+    }
+
+    // "#rrggbb" → 0xRRGGBB
+    private static int rgb(Properties p, String key) {
+        return Integer.parseInt(req(p, key).replace("#", ""), 16);
     }
 
     private static double opt(Properties p, String key, double fallback) {
