@@ -1,5 +1,6 @@
 package pixelarena.client;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -18,12 +19,14 @@ import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.Stroke;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
@@ -479,7 +482,47 @@ final class Ui {
     }
 
     static int chipWidth(Graphics2D g, String text, int size) {
-        return g.getFontMetrics(font(Font.BOLD, size)).stringWidth(text) + 12;
+        return textWidth(g, text, size) + 12;
+    }
+
+    // 굵은 글자(size)로 쓴 text 의 너비.
+    static int textWidth(Graphics2D g, String text, int size) {
+        return g.getFontMetrics(font(Font.BOLD, size)).stringWidth(text);
+    }
+
+    // maxW 안에 들어가게 뒤를 잘라 '…'를 붙인다(들어가면 그대로).
+    static String ellipsize(FontMetrics fm, String text, int maxW) {
+        if (fm.stringWidth(text) <= maxW) {
+            return text;
+        }
+        String s = text;
+        while (s.length() > 1 && fm.stringWidth(s + "…") > maxW) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s.strip() + "…";
+    }
+
+    // 투명도 alpha 를 건 복사본. 쓰고 나서 dispose 한다(원래 g 는 그대로).
+    static Graphics2D layer(Graphics2D g, double alpha) {
+        Graphics2D c = (Graphics2D) g.create();
+        c.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) clamp01(alpha)));
+        return c;
+    }
+
+    // 캐릭터 얼굴을 원 안에: 바탕 fill → 얼굴(그림이 있으면) → 테두리 ring(굵기 stroke). (x, y) = 원의 왼쪽 위.
+    static void portrait(Graphics2D g, Sprites sprites, double x, double y, double d, Color fill, Color ring,
+                         float stroke) {
+        Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
+        g.setColor(fill);
+        g.fill(circle);
+        if (sprites != null) {
+            sprites.drawFace(g, x, y, d);
+        }
+        Stroke saved = g.getStroke();
+        g.setStroke(new BasicStroke(stroke));
+        g.setColor(ring);
+        g.draw(circle);
+        g.setStroke(saved);
     }
 
     // 화면 배경: 위쪽 보랏빛 → 아래 어두운 남색, 옅은 대각선 무늬.

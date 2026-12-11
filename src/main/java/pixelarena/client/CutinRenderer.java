@@ -2,8 +2,6 @@ package pixelarena.client;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -24,7 +22,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import pixelarena.common.Game;
-import pixelarena.common.GameData;
 
 // 궁극기 컷인: 기운 띠 위에 캐릭터 키프레임(assets/characters/<id>/cutin/)을 차례로 보여 준다.
 // 그림은 대전에 처음 보이는 캐릭터·새 화면 배율이 생길 때 백그라운드에서 미리 기울여 그려 둔다.
@@ -40,7 +37,7 @@ final class CutinRenderer {
         Arrays.fill(seenCharacters, null);
     }
 
-    // ===== 궁극기 컷신 (임시 연출: 그림이 없으면 캐릭터 색 띠 + 이름) =====
+    // ===== 궁극기 컷신 =====
     // 화면 세로 가운데 70%(위아래 15% 제외). 혼자 쓰면 30도 기운 띠, 둘 다 쓰면 위(상대)·아래(나) 반씩.
 
     // 높이는 화면의 70%(504), 중심은 전장 중앙선(캔버스 y = 312)에 맞춘다 → y 60 ~ 564.
@@ -92,8 +89,7 @@ final class CutinRenderer {
     // 컷신 하나: (cx, cy) 중심, angleDeg 만큼 기운 두께 thick 의 띠를 clip 안에 그린다. side = 들어오는 방향(+1 왼쪽에서).
     private void drawCutin(Graphics2D g0, Game.CutinView c, Rectangle clip, double cx, double cy,
                            int angleDeg, double thick, int side, double out) {
-        double in = Math.min(1, c.ageMs() / CUT_IN_MS);
-        double ease = 1 - Math.pow(1 - in, 3);
+        double ease = Ui.easeOut(Math.min(1, c.ageMs() / CUT_IN_MS));
         double slide = (1 - ease) * -side * 520 + out * side * 520; // 띠 방향으로 쓸고 들어와서 반대쪽으로 빠진다
         Graphics2D g = (Graphics2D) g0.create();
         g.clip(clip);
@@ -103,7 +99,7 @@ final class CutinRenderer {
         double len = 1000;
         Rectangle2D band = new Rectangle2D.Double(-len / 2, -thick / 2, len, thick);
         g.clip(band);
-        Color base = app.cutinColor(c.characterId(), side > 0);
+        Color base = app.cutinColor(c.characterId());
         // 배경: 캐릭터 색 그라데이션
         g.setPaint(new GradientPaint(0, (float) (-thick / 2), base.darker().darker(), 0, (float) (thick / 2),
                 base));
@@ -119,9 +115,8 @@ final class CutinRenderer {
             g.draw(new Line2D.Double(lx, ly, lx + 60 + rnd.nextInt(80), ly));
         }
         // 일러스트: 키프레임을 차례로 보여 주고 마지막 장에서 멈춘다. 미리 기울여 그려 둔 그림을 회전 없이 찍기만 한다.
-        // 아직 준비 중이면(대전 시작 직후 잠깐) 그림 없이 띠만 그린다.
+        // 아직 준비 중이거나(대전 시작 직후 잠깐) 그림이 없으면 띠만 그린다.
         List<BufferedImage> frames = cutinArt.get(c.characterId());
-        GameData.Character ch = app.data.character(c.characterId());
         if (frames != null && !frames.isEmpty()) {
             int idx = Math.min(frames.size() - 1, (int) (c.ageMs() / CUTIN_FRAME_MS));
             Baked b = baked.get(bakedKey(c.characterId(), idx, thick, angleDeg));
@@ -144,15 +139,6 @@ final class CutinRenderer {
                 }
                 d.dispose();
             }
-        } else if (frames != null && ch != null) { // 그림 파일이 없음 → 임시: 이름 + 궁극기 이름
-            g.setColor(Ui.white(230));
-            g.setFont(Ui.font(Font.BOLD, (int) Math.min(44, thick * 0.2)));
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(ch.name(), (float) (-fm.stringWidth(ch.name()) / 2.0), (float) (-thick * 0.04));
-            String ult = app.data.skill(ch.ultimateId()).name();
-            g.setFont(Ui.font(Font.BOLD, (int) Math.min(20, thick * 0.09)));
-            fm = g.getFontMetrics();
-            g.drawString(ult, (float) (-fm.stringWidth(ult) / 2.0), (float) (thick * 0.18));
         }
         // 띠 가장자리
         g.setColor(Color.WHITE);
@@ -164,7 +150,7 @@ final class CutinRenderer {
     // ===== 컷신 그림 미리 준비 =====
     // 원본(1920×1080 여러 장)을 컷신 순간에 읽고 줄이고 기울여 그리면 화면이 멈추고 끊긴다.
     // 그래서 대전 화면에 처음 보이는 캐릭터나 새 화면 배율이 생기면, 백그라운드 스레드가
-    //  1) 그림을 읽어 초록 배경을 빼고  2) 띠 두께·각도마다 화면 픽셀 크기로 줄여 미리 기울여 그려 둔다.
+    // 그림을 읽어 띠 두께·각도마다 화면 픽셀 크기로 줄여 미리 기울여 그려 둔다.
     // 그리는 쪽은 준비된 그림(baked)을 복사만 한다.
 
     // img 안에서 띠 중심이 놓이는 위치(anchor), 준비한 화면 배율(dev).
@@ -239,32 +225,12 @@ final class CutinRenderer {
         }
     }
 
-    // 컷신 그림(assets/characters/<id>/cutin/). 찾는 순서:
-    //  1) 1.png, 2.png ... (키프레임 한 장씩, 16:9)
-    //  2) sheet.png (2×2 격자, 왼쪽 위 → 오른쪽 위 → 왼쪽 아래 → 오른쪽 아래)
-    //  3) cutin.png (한 장)
-    // 배경이 순수 초록(#00FF00)이면 투명으로 바꾼다. 없으면 빈 목록.
+    // 컷신 키프레임(<캐릭터 그림 폴더>/cutin/1.png, 2.png ..., 16:9, 투명 배경). 없으면 빈 목록.
     private List<BufferedImage> loadCutinArt(String id) {
         List<BufferedImage> frames = new ArrayList<>();
-        String dir = "characters/" + id + "/cutin/";
-        for (int i = 1; ; i++) {
-            BufferedImage img = app.readImage(dir + i + ".png");
-            if (img == null) {
-                break;
-            }
-            frames.add(keyGreen(img));
-        }
-        BufferedImage sheet = frames.isEmpty() ? app.readImage(dir + "sheet.png") : null;
-        if (sheet != null) {
-            int w = sheet.getWidth() / 2;
-            int h = sheet.getHeight() / 2;
-            for (int i = 0; i < 4; i++) {
-                frames.add(keyGreen(sheet.getSubimage(i % 2 * w, i / 2 * h, w, h)));
-            }
-        }
-        BufferedImage single = frames.isEmpty() ? app.readImage(dir + "cutin.png") : null;
-        if (single != null) {
-            frames.add(keyGreen(single));
+        String dir = app.data.character(id).art() + "/cutin/";
+        for (BufferedImage img; (img = app.readImage(dir + (frames.size() + 1) + ".png")) != null; ) {
+            frames.add(img);
         }
         return List.copyOf(frames);
     }
@@ -298,22 +264,5 @@ final class CutinRenderer {
         g.drawImage(fine, AffineTransform.getTranslateInstance(-w / 2.0 * dev, top * dev), null);
         g.dispose();
         return new Baked(img, ax, ay, dev);
-    }
-
-    private static BufferedImage keyGreen(BufferedImage src) {
-        if (src.getRGB(0, 0) >>> 24 < 255) {
-            return src; // 이미 투명 배경이면 그대로(옷의 초록이 지워지지 않게)
-        }
-        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < src.getHeight(); y++) {
-            for (int x = 0; x < src.getWidth(); x++) {
-                int argb = src.getRGB(x, y);
-                int r = argb >> 16 & 255;
-                int gr = argb >> 8 & 255;
-                int b = argb & 255;
-                out.setRGB(x, y, gr > 200 && r < 90 && b < 90 ? 0 : argb);
-            }
-        }
-        return out;
     }
 }

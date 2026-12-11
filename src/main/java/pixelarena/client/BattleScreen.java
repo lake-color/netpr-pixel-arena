@@ -45,8 +45,6 @@ final class BattleScreen extends JPanel {
     static final int ARENA_H = VIEW_H - HUD_HEIGHT;
     static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
     static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
-    private String arena = "";      // 이번 경기 전장 id (MatchStart)
-    private BufferedImage background; // 전장 그림. 경기마다 다시 고른다
     private static final long FLASH_NANOS = 350_000_000L;
     static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
 
@@ -71,6 +69,8 @@ final class BattleScreen extends JPanel {
     private static final long HIT_FLASH_MS = 180; // 피격 시 붉은 번쩍임 시간, 임시값
 
     private final ClientMain app;
+    private String arena = "";        // 이번 경기 전장 id (MatchStart)
+    private BufferedImage background; // 전장 그림. 경기마다 다시 고른다
     private final Timer timer = new Timer(1000 / 60, e -> frame());
     private final List<Flash> flashes = new ArrayList<>();
     private final Motion[] motions = {new Motion(), new Motion()};
@@ -83,6 +83,11 @@ final class BattleScreen extends JPanel {
     final BattleOverlay overlay;
     private int introCue; // 시작 연출 효과음: 0 아직, 1 READY 냄, 2 FIGHT 냄
     private long lastTickSecond = -1; // 남은 시간 초읽기 효과음을 낸 초
+    private final Map<BufferedImage, BufferedImage> mirroredAura = new IdentityHashMap<>();
+    private final Map<BufferedImage, BufferedImage> silhouettes = new IdentityHashMap<>(); // 피격 번쩍임용 붉은 실루엣
+    // 동작·이펙트용 시계. 궁극기 정지 중에는 흐르지 않는다.
+    private long animClock;
+    private long lastRealMs = -1;
 
     // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
     // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
@@ -119,16 +124,10 @@ final class BattleScreen extends JPanel {
 
     // 서버가 알려 준 경기 시작: 전장, 두 사람 닉네임·캐릭터, 시작 연출 시간.
     void start(Net.MatchStart m) {
-        start(m.arena());
-        overlay.start(m.nicknames(), m.characterIds(), m.introMs());
+        overlay.start(m.introMs());
         introCue = m.introMs() > 0 ? 0 : 2;
-    }
-
-    void start(String arena) {
-        overlay.start(app.names, List.of("", ""), 0);
-        introCue = 2;
         lastTickSecond = -1;
-        this.arena = arena;
+        arena = m.arena();
         background = null;
         app.keys.clearHeld();
         flashes.clear();
@@ -219,9 +218,7 @@ final class BattleScreen extends JPanel {
     @Override
     protected void paintComponent(Graphics g0) {
         super.paintComponent(g0);
-        Graphics2D g = (Graphics2D) g0.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        Graphics2D g = Ui.smooth(g0);
         Game.Snapshot snap = app.snapshot;
         int me = app.mySlot;
         if (snap == null) {
@@ -258,7 +255,7 @@ final class BattleScreen extends JPanel {
         int sign = Game.viewSign(me);
         effects.draw(f, snap, me, true); // 바닥: 피격선, 박힌 비도
         for (Game.ProjectileView p : snap.projectiles()) {
-            effects.drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, p.ownerSlot() == me);
+            effects.drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, me);
         }
         // 숨은 상대(류헌 궁극기)는 서버가 보내지 않으므로 목록에 없다.
         thronedSlots.clear(); // 페르세포네 궁극기: 왕좌에 앉은 캐릭터는 8행 6열 그림으로
@@ -271,7 +268,6 @@ final class BattleScreen extends JPanel {
             drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.slot() == me);
         }
         effects.draw(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
-        effects.drawCardHits(f);
         drawFlashes(f);
         overlay.drawWorld(f);
         f.dispose();
@@ -279,7 +275,7 @@ final class BattleScreen extends JPanel {
         Game.PlayerView mine = snap.player(me);
         if (mine != null) { // HUD: 전장 아래 96px
             Graphics2D h = canvas(g0, t, px, py + arenaH, s);
-            hud.draw(h, mine, snap.timeLeftMs(), 0, 0, VIEW_W, overlay.trail(me, Hud.hpRatio(mine)));
+            hud.draw(h, mine, snap.timeLeftMs(), overlay.trail(me, Hud.hpRatio(mine)));
             h.dispose();
         }
         if (!snap.cutins().isEmpty()) { // 궁극기 컷인: 캔버스 전체 위에
@@ -303,11 +299,9 @@ final class BattleScreen extends JPanel {
 
     // 캔버스 좌표로 그리는 Graphics: 물리 픽셀 (px, py)에서 시작해 배율 s. 호출자가 dispose.
     private static Graphics2D canvas(Graphics g0, AffineTransform t, int px, int py, double s) {
-        Graphics2D c = (Graphics2D) g0.create();
+        Graphics2D c = Ui.smooth(g0);
         c.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
         c.scale(s, s);
-        c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        c.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         return c;
     }
 
@@ -328,13 +322,12 @@ final class BattleScreen extends JPanel {
     }
 
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, boolean mine) {
-        GameData.Character ch = app.data.character(p.characterId());
         int hw = Game.BODY_HALF_W;
         int hh = Game.BODY_HALF_H;
         double r = hh;
         // 내 캐릭터는 뒷모습, 상대는 정면. 동작(대기·이동·공격·피격·쓰러짐)은 시트에서 고른다.
         // 판정: 몸통 사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변.
-        Sprites sprites = ch != null ? app.sprites(ch.id()) : null;
+        Sprites sprites = app.sprites(p.characterId());
         Color color = mine ? Ui.MINE : Ui.ENEMY;
         if (sprites != null) {
             BufferedImage img = pose(sprites, p.slot(), x, y, mine);
@@ -390,8 +383,6 @@ final class BattleScreen extends JPanel {
         }
     }
 
-    private final Map<BufferedImage, BufferedImage> mirroredAura = new IdentityHashMap<>();
-
     // 이번 프레임에 그릴 동작. 우선순위: 쓰러짐 > 피격 > 공격 > 이동 > 대기.
     // 공격은 발사 프레임에 실제 공격이 나가므로 움직이는 중에도 끝까지 보여 준다(걷기 그림은 제자리 동작이라 미끄러지듯 보임).
     private BufferedImage pose(Sprites sprites, int slot, double x, double y, boolean mine) {
@@ -421,10 +412,6 @@ final class BattleScreen extends JPanel {
         return sprites.frame(face + "idle", now, true);
     }
 
-    // 동작·이펙트용 시계. 궁극기 정지 중에는 흐르지 않는다.
-    private long animClock;
-    private long lastRealMs = -1;
-
     private void tickClock(boolean frozen) {
         long real = System.nanoTime() / 1_000_000L;
         if (lastRealMs >= 0 && !frozen) {
@@ -448,8 +435,6 @@ final class BattleScreen extends JPanel {
     }
 
     // 피격 번쩍임용: 그림 모양 그대로 붉게 칠한 실루엣.
-    private final Map<BufferedImage, BufferedImage> silhouettes = new IdentityHashMap<>();
-
     private BufferedImage silhouette(BufferedImage src) {
         return silhouettes.computeIfAbsent(src, s -> {
             BufferedImage out = new BufferedImage(s.getWidth(), s.getHeight(), BufferedImage.TYPE_INT_ARGB);
@@ -486,7 +471,6 @@ final class BattleScreen extends JPanel {
             }
             if (e.type() == EventType.HIT) {
                 m.hitAt = nowMs();
-                effects.addCardHit(e.abilityId(), viewX(me, e.x()), viewY(me, e.y()), e.slot() != me);
             } else if (!m.down) {
                 m.down = true;
                 m.downAt = nowMs();
@@ -498,21 +482,13 @@ final class BattleScreen extends JPanel {
         flashes.removeIf(f -> now - f.start() > FLASH_NANOS);
     }
 
-    // 기술을 쓸 때 소리: 궁극기 → "ult", 카드 → 종류별, 기본 공격은 소리 없음(자주 나서 시끄럽다).
+    // 기술을 쓸 때 소리: 궁극기 → "ult", 카드 → 종류 이름(투사체는 "cast"), 기본 공격은 소리 없음(자주 나서 시끄럽다).
     private String castSound(String skillId) {
         if (skillId.endsWith("_ult")) {
             return "ult";
         }
-        for (GameData.Card c : app.data.cards()) {
-            if (c.skillId().equals(skillId)) {
-                return switch (c.kind()) {
-                    case "projectile" -> "cast";
-                    case "meteor", "blink", "barrier", "heal", "haste" -> c.kind();
-                    default -> null;
-                };
-            }
-        }
-        return null;
+        GameData.Card card = app.data.card(skillId); // 카드의 스킬 ID = 카드 ID
+        return card == null ? null : card.kind().equals("projectile") ? "cast" : card.kind();
     }
 
     private void drawFlashes(Graphics2D g) {

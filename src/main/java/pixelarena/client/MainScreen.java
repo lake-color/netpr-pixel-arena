@@ -1,7 +1,6 @@
 package pixelarena.client;
 
 import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -18,7 +17,6 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +65,7 @@ final class MainScreen extends JPanel {
     private long queuedAt;
     private boolean queued;
     private boolean leaveRequested; // 내가 '나가기'를 눌렀다(경기 시작으로 방이 비워질 때는 알림을 띄우지 않는다)
+    private boolean locked;         // 매칭 대기·방 안: 캐릭터·덱·키를 바꿀 수 없다
 
     // 3번 탭: 방 목록 / 방 안
     private final CardLayout roomCards = new CardLayout();
@@ -185,10 +184,6 @@ final class MainScreen extends JPanel {
         app.toast(text, true);
     }
 
-    private void info(String text) {
-        app.toast(text, false);
-    }
-
     // 지금 고른 캐릭터(2번 탭) + 덱(1번 탭).
     Loadout loadout() {
         return new Loadout(characters.get(characterIndex).id(), cards.cardIds());
@@ -240,19 +235,9 @@ final class MainScreen extends JPanel {
         return c;
     }
 
-    // 캐릭터 얼굴을 원 안에(테두리 = 캐릭터 색).
-    void portrait(Graphics2D g, String characterId, int x, int y, int d, Color ring) {
-        Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
-        g.setColor(Ui.mix(ring, Ui.BG, 0.7));
-        g.fill(circle);
-        Sprites sprites = app.sprites(characterId);
-        if (sprites != null) {
-            sprites.drawFace(g, x, y, d);
-        }
-        g.setStroke(new BasicStroke(2f));
-        g.setColor(ring);
-        g.draw(circle);
-        g.setStroke(new BasicStroke(1f));
+    // 캐릭터 얼굴을 원 안에(테두리 = ring).
+    private void portrait(Graphics2D g, String characterId, int x, int y, int d, Color ring) {
+        Ui.portrait(g, app.sprites(characterId), x, y, d, Ui.mix(ring, Ui.BG, 0.7), ring, 2f);
     }
 
     // ===== 2번 탭: 캐릭터 · 빠른 매칭 =====
@@ -327,7 +312,7 @@ final class MainScreen extends JPanel {
         v.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                if (prevCharacter.isEnabled()) {
+                if (!locked) {
                     showCharacter(characterIndex + (e.getX() < v.getWidth() / 2 ? -1 : 1));
                 }
             }
@@ -388,7 +373,7 @@ final class MainScreen extends JPanel {
             public void mousePressed(MouseEvent e) {
                 int n = characters.size();
                 int rel = e.getX() - stripX(c.getWidth(), n);
-                if (e.getY() < STRIP_H && rel >= 0 && prevCharacter.isEnabled()) {
+                if (e.getY() < STRIP_H && rel >= 0 && !locked) {
                     int i = rel / (STRIP_D + STRIP_GAP);
                     if (i < n && rel % (STRIP_D + STRIP_GAP) < STRIP_D) {
                         showCharacter(i);
@@ -654,7 +639,7 @@ final class MainScreen extends JPanel {
             return;
         }
         GameData.Character ch = app.data.character(m.characterId());
-        Sprites sprites = ch == null ? null : app.sprites(ch.id());
+        Sprites sprites = app.sprites(ch.id());
         if (sprites != null) {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -664,7 +649,7 @@ final class MainScreen extends JPanel {
         FontMetrics fm = g.getFontMetrics();
         g.setColor(m.nickname().equals(app.nickname) ? Ui.GOLD : Ui.TEXT);
         g.drawString(m.nickname(), x + (w - fm.stringWidth(m.nickname())) / 2, y + 100);
-        String sub = (host ? "방장 · " : "") + (ch != null ? ch.name() : "");
+        String sub = (host ? "방장 · " : "") + ch.name();
         g.setFont(Ui.font(Font.PLAIN, 12));
         fm = g.getFontMetrics();
         g.setColor(Ui.MUTED);
@@ -752,7 +737,7 @@ final class MainScreen extends JPanel {
         if (state.id() < 0) {
             roomCards.show(roomPanel, "list");
             if (wasInRoom && leaveRequested) {
-                info("방에서 나왔습니다.");
+                app.toast("방에서 나왔습니다.", false);
             }
             leaveRequested = false;
         } else {
@@ -765,8 +750,7 @@ final class MainScreen extends JPanel {
                 }
             }
             members.repaint();
-            Game.Arena a = Game.arena(state.arena());
-            arenaName.setText("전장: " + (a == null ? "무작위" : a.name()));
+            arenaName.setText("전장: " + Game.arenaName(state.arena()));
             boolean host = !state.members().isEmpty() && state.members().get(0).nickname().equals(app.nickname);
             prevArena.setEnabled(host);
             nextArena.setEnabled(host);
@@ -779,13 +763,9 @@ final class MainScreen extends JPanel {
         updateLock();
     }
 
-    void onMatchStart() {
-        onQueue(false);
-    }
-
     // 매칭 대기·방에 있는 동안은 들고 들어간 캐릭터·덱·키가 바뀌지 않게 잠근다.
     private void updateLock() {
-        boolean locked = queued || room.id() >= 0;
+        locked = queued || room.id() >= 0;
         cards.setLocked(locked);
         keySettings.setLocked(locked);
         prevCharacter.setEnabled(!locked);

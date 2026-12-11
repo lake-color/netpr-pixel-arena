@@ -85,7 +85,7 @@ src/main/java/pixelarena/
     TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
     MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록)
     CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
-    CardArt.java         카드 앞면·카드 문양 그리기(카드 탭, 그림 없는 HUD 칸)
+    CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
     KeyPanel.java        키 설정 창
     ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
     BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
@@ -94,7 +94,6 @@ src/main/java/pixelarena/
     Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
     CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
     EffectRenderer.java  기술 이펙트: 주인 색 테두리, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
-    ArenaArt.java        임시 전장 배경(전장 그림이 없을 때만)
     Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
     Keys.java            키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소, 임시 상자)

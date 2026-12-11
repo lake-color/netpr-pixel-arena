@@ -26,20 +26,24 @@ import pixelarena.common.Net;
 // 체력 판은 그림의 승패 글자 바로 아래에 두고, 그림과 같은 색(금색·남색·은보라)으로 그린다.
 // 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다. 그림이 없으면 어두운 배경에 승패 글자를 대신 쓴다.
 final class ResultScreen extends JPanel {
-    static final String WIN = "ui/result_win.png";
-    static final String LOSE = "ui/result_lose.png";
-    static final String DRAW = "ui/result_draw.png";
+    // 승패별 그림과 색: 밝은 색(글자·테두리), 중간(막대), 어두운 색(판 바탕). 색은 결과 그림의 색에 맞춘다.
+    private enum Outcome {
+        WIN("ui/result_win.png", new Color(255, 218, 120), new Color(226, 150, 34), new Color(58, 34, 6)),
+        LOSE("ui/result_lose.png", new Color(176, 188, 255), new Color(96, 104, 230), new Color(16, 18, 52)),
+        DRAW("ui/result_draw.png", new Color(230, 222, 246), new Color(160, 146, 196), new Color(36, 30, 54));
 
-    // 승패별 색: 밝은 색(글자·테두리), 중간(막대), 어두운 색(판 바탕). 결과 그림의 색에 맞춘다.
-    private record Theme(Color light, Color mid, Color dark) {
+        final String image;
+        final Color light;
+        final Color mid;
+        final Color dark;
+
+        Outcome(String image, Color light, Color mid, Color dark) {
+            this.image = image;
+            this.light = light;
+            this.mid = mid;
+            this.dark = dark;
+        }
     }
-
-    private static final Theme WIN_THEME = new Theme(new Color(255, 218, 120), new Color(226, 150, 34),
-            new Color(58, 34, 6));
-    private static final Theme LOSE_THEME = new Theme(new Color(176, 188, 255), new Color(96, 104, 230),
-            new Color(16, 18, 52));
-    private static final Theme DRAW_THEME = new Theme(new Color(230, 222, 246), new Color(160, 146, 196),
-            new Color(36, 30, 54));
 
     private static final int VIEW_W = BattleScreen.VIEW_W; // 384
     private static final int VIEW_H = BattleScreen.VIEW_H; // 720
@@ -53,8 +57,7 @@ final class ResultScreen extends JPanel {
     private final ClientMain app;
     private final JButton back = Ui.bigButton("메인으로");
     private final Timer anim = new Timer(16, e -> repaint());
-    private String image = WIN;
-    private Theme theme = WIN_THEME;
+    private Outcome outcome = Outcome.WIN;
     private long shownAt;
     // [0] = 나, [1] = 상대
     private final String[] names = {"", ""};
@@ -80,26 +83,14 @@ final class ResultScreen extends JPanel {
 
     // nicknames·characterIds: 슬롯 순서. 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
     void showResult(Net.Result r, int mySlot, List<String> nicknames, List<String> characterIds) {
-        if (r.winnerSlot() < 0) {
-            image = DRAW;
-            theme = DRAW_THEME;
-            winner = -1;
-        } else if (r.winnerSlot() == mySlot) {
-            image = WIN;
-            theme = WIN_THEME;
-            winner = 0;
-        } else {
-            image = LOSE;
-            theme = LOSE_THEME;
-            winner = 1;
-        }
+        winner = r.winnerSlot() < 0 ? -1 : r.winnerSlot() == mySlot ? 0 : 1;
+        outcome = winner < 0 ? Outcome.DRAW : winner == 0 ? Outcome.WIN : Outcome.LOSE;
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? mySlot : 1 - mySlot;
             names[i] = nicknames.get(slot);
-            hp[i] = Math.max(0, r.hpLeft().get(slot));
+            hp[i] = r.hpLeft().get(slot);
             characters[i] = characterIds.get(slot);
-            GameData.Character ch = app.data.character(characters[i]);
-            maxHp[i] = ch == null ? 0 : ch.maxHp();
+            maxHp[i] = app.data.character(characters[i]).maxHp();
         }
         shownAt = System.nanoTime();
         anim.restart();
@@ -115,7 +106,7 @@ final class ResultScreen extends JPanel {
         Graphics2D g = Ui.smooth(g0);
         int w = getWidth();
         int h = getHeight();
-        BufferedImage bg = app.image(image);
+        BufferedImage bg = app.image(outcome.image);
         if (bg != null) {
             Ui.drawImage(g, bg, 0, 0, w, h, true);
         } else {
@@ -154,13 +145,13 @@ final class ResultScreen extends JPanel {
         String label = "남은 체력";
         int lw = fm.stringWidth(label);
         int cx = VIEW_W / 2;
-        g.setColor(Ui.alpha(theme.light(), 200));
+        g.setColor(Ui.alpha(outcome.light, 200));
         g.setStroke(new BasicStroke(1.2f));
         g.drawLine(PANEL_X + 18, hy, cx - lw / 2 - 10, hy);
         g.drawLine(cx + lw / 2 + 10, hy, PANEL_X + PANEL_W - 18, hy);
-        diamond(g, PANEL_X + 14, hy, 4, theme.light());
-        diamond(g, PANEL_X + PANEL_W - 14, hy, 4, theme.light());
-        Ui.outlined(g, label, cx, hy, 13, theme.light(), theme.dark(), 3f);
+        diamond(g, PANEL_X + 14, hy, 4, outcome.light);
+        diamond(g, PANEL_X + PANEL_W - 14, hy, 4, outcome.light);
+        Ui.outlined(g, label, cx, hy, 13, outcome.light, outcome.dark, 3f);
 
         for (int i = 0; i < 2; i++) {
             paintRow(g, i, PANEL_X, (int) top + 24 + i * (ROW_H + ROW_GAP), fill, t);
@@ -174,11 +165,11 @@ final class ResultScreen extends JPanel {
         boolean won = winner == i;
         boolean down = hp[i] <= 0;
         Shape plate = Ui.chamfer(x, y, PANEL_W, ROW_H, 9);
-        g.setPaint(new GradientPaint(x, y, Ui.alpha(Ui.mix(theme.dark(), theme.mid(), won ? 0.45 : 0.18), 225),
-                x + PANEL_W, y + ROW_H, Ui.alpha(theme.dark(), 235)));
+        g.setPaint(new GradientPaint(x, y, Ui.alpha(Ui.mix(outcome.dark, outcome.mid, won ? 0.45 : 0.18), 225),
+                x + PANEL_W, y + ROW_H, Ui.alpha(outcome.dark, 235)));
         g.fill(plate);
         g.setStroke(new BasicStroke(won ? 2f : 1.2f));
-        g.setColor(Ui.alpha(won ? theme.light() : theme.mid(), won ? 230 : 150));
+        g.setColor(Ui.alpha(won ? outcome.light : outcome.mid, won ? 230 : 150));
         g.draw(plate);
         g.setColor(Ui.alpha(Color.WHITE, 40));
         g.drawLine(x + 10, y + 3, x + PANEL_W - 10, y + 3);
@@ -191,7 +182,7 @@ final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(Color.BLACK, 150));
         g.fill(frame);
         GameData.Character ch = app.data.character(characters[i]);
-        Sprites sprites = ch == null ? null : app.sprites(ch.id());
+        Sprites sprites = app.sprites(ch.id());
         if (sprites != null) {
             Graphics2D f = (Graphics2D) g.create();
             f.clip(frame);
@@ -206,7 +197,7 @@ final class ResultScreen extends JPanel {
             f.dispose();
         }
         g.setStroke(new BasicStroke(1.5f));
-        g.setColor(Ui.alpha(theme.light(), won ? 230 : 140));
+        g.setColor(Ui.alpha(outcome.light, won ? 230 : 140));
         g.draw(frame);
 
         // 이름 칸
@@ -216,25 +207,23 @@ final class ResultScreen extends JPanel {
         g.setFont(Ui.font(Font.BOLD, 16));
         g.setColor(Color.WHITE);
         g.drawString(names[i], tx + chipW + 6, y + 23);
-        if (ch != null) {
-            g.setFont(Ui.font(Font.PLAIN, 11));
-            g.setColor(Ui.alpha(theme.light(), 190));
-            g.drawString(ch.name(), tx, y + 40);
-        }
+        g.setFont(Ui.font(Font.PLAIN, 11));
+        g.setColor(Ui.alpha(outcome.light, 190));
+        g.drawString(ch.name(), tx, y + 40);
         if (won) { // 이긴 쪽 표시
-            Ui.paintChip(g, "WIN", x + PANEL_W - Ui.chipWidth(g, "WIN", 11) - 10, y + 9, theme.light(), 11);
+            Ui.paintChip(g, "WIN", x + PANEL_W - Ui.chipWidth(g, "WIN", 11) - 10, y + 9, outcome.light, 11);
         }
 
         // 체력 숫자(차오르는 값) + 막대
         int shown = (int) Math.round(hp[i] * fill);
         int right = x + PANEL_W - 12;
-        String max = maxHp[i] > 0 ? " / " + maxHp[i] : "";
+        String max = " / " + maxHp[i];
         g.setFont(Ui.font(Font.BOLD, 11));
         int mw = g.getFontMetrics().stringWidth(max);
-        g.setColor(Ui.alpha(theme.light(), 170));
+        g.setColor(Ui.alpha(outcome.light, 170));
         g.drawString(max, right - mw, y + 46);
-        Ui.outlined(g, String.valueOf(shown), right - mw - textWidth(g, String.valueOf(shown), 22) / 2.0 - 2,
-                y + 40, 22, down ? Ui.WARN : won ? theme.light() : Color.WHITE, theme.dark(), 4f);
+        Ui.outlined(g, String.valueOf(shown), right - mw - Ui.textWidth(g, String.valueOf(shown), 22) / 2.0 - 2,
+                y + 40, 22, down ? Ui.WARN : won ? outcome.light : Color.WHITE, outcome.dark, 4f);
 
         int bx = tx;
         int by = y + ROW_H - 18;
@@ -242,16 +231,16 @@ final class ResultScreen extends JPanel {
         int bh = 9;
         g.setColor(Ui.black(170));
         g.fillRect(bx, by, bw, bh);
-        double ratio = maxHp[i] > 0 ? Math.min(1, hp[i] / (double) maxHp[i]) : hp[i] > 0 ? 1 : 0;
+        double ratio = Math.min(1, hp[i] / (double) maxHp[i]);
         int fw = (int) Math.round(bw * ratio * fill);
         if (fw > 0) {
-            g.setPaint(new GradientPaint(0, by, theme.light(), 0, by + bh, theme.mid()));
+            g.setPaint(new GradientPaint(0, by, outcome.light, 0, by + bh, outcome.mid));
             g.fillRect(bx, by, fw, bh);
             g.setColor(Ui.alpha(Color.WHITE, 110));
             g.drawLine(bx, by, bx + fw - 1, by);
         }
         g.setStroke(new BasicStroke(1f));
-        g.setColor(Ui.alpha(theme.light(), 120));
+        g.setColor(Ui.alpha(outcome.light, 120));
         g.drawRect(bx, by, bw - 1, bh - 1);
 
         if (down) { // K.O. 도장: 얼굴 위에 비스듬히 찍힌다
@@ -267,10 +256,6 @@ final class ResultScreen extends JPanel {
                 st.dispose();
             }
         }
-    }
-
-    private static int textWidth(Graphics2D g, String s, int size) {
-        return g.getFontMetrics(Ui.font(Font.BOLD, size)).stringWidth(s);
     }
 
     private static void diamond(Graphics2D g, int cx, int cy, int r, Color c) {

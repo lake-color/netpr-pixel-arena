@@ -8,9 +8,7 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
-import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
-import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
@@ -26,8 +24,11 @@ final class Hud {
 
     // ===== HUD: 체력바 + 남은 시간(위) → 스킬 쿨타임(아래) =====
 
-    // trail = 체력 막대 뒤 '깎인 자리'(비율, BattleOverlay.trail).
-    void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, int x, int top, int width, double trail) {
+    // HUD 좌표(0, 0) ~ (VIEW_W, HUD_HEIGHT)의 g 에 그린다. trail = 체력 막대 뒤 '깎인 자리'(비율, BattleOverlay.trail).
+    void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, double trail) {
+        int x = 0;
+        int top = 0;
+        int width = BattleScreen.VIEW_W;
         g.setPaint(new GradientPaint(0, top, new Color(26, 28, 42), 0, top + BattleScreen.HUD_HEIGHT,
                 new Color(14, 15, 24)));
         g.fillRect(x, top, width, BattleScreen.HUD_HEIGHT);
@@ -98,7 +99,7 @@ final class Hud {
         }
     }
 
-    // 기술 칸 하나: 그림(아이콘 → 카드 문양 → 캐릭터 얼굴) 위에 왼쪽 위 키, 아래 이름.
+    // 기술 칸 하나: 그림(아이콘, 아이콘이 없는 캐릭터 기술은 캐릭터 얼굴) 위에 왼쪽 위 키, 아래 이름.
     // 쿨타임 중에는 이름 대신 가운데에 남은 초만 크게(글자가 겹치지 않게).
     private void drawAbility(Graphics2D g, Game.PlayerView me, Ability a, int x, int y, int w, int h) {
         GameData.Skill skill = app.data.findSkill(me.abilityIds().get(a.ordinal()));
@@ -120,7 +121,9 @@ final class Hud {
         if (icon != null) {
             Ui.drawImage(art, icon, x + 2, y + 2, w - 4, artH - 2, false);
         } else if (!card) { // 아이콘이 없는 캐릭터 기술은 얼굴
-            portrait(art, me.characterId(), x + w / 2, y + artH / 2 + 1, artH - 2, accent);
+            int d = artH - 2;
+            Ui.portrait(art, app.sprites(me.characterId()), x + w / 2 - d / 2.0, y + artH / 2 + 1 - d / 2.0, d,
+                    Ui.alpha(accent, 50), accent, 1f);
         }
         art.dispose();
 
@@ -154,38 +157,16 @@ final class Hud {
         g.drawString(key, x + 2 + (kw - fm.stringWidth(key)) / 2, y + 11);
     }
 
-    // 아이콘이 없는 캐릭터 기술(기본 공격·궁극기): 캐릭터 얼굴을 원 안에.
-    private void portrait(Graphics2D g, String characterId, int cx, int cy, int size, Color ring) {
-        Ellipse2D circle = new Ellipse2D.Double(cx - size / 2.0, cy - size / 2.0, size, size);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(Ui.alpha(ring, 50));
-        g.fill(circle);
-        Sprites sprites = app.sprites(characterId);
-        if (sprites != null) {
-            sprites.drawFace(g, cx - size / 2.0, cy - size / 2.0, size);
-        }
-        g.setColor(ring);
-        g.draw(circle);
-    }
-
     // 기술 이름을 한 줄로 칸 너비(maxW) 안에: 글자를 9 → 7까지 줄이고, 그래도 넘치면 뒤를 '…'로 자른다.
     private static void drawSkillName(Graphics2D g, String name, int cx, int baseline, int maxW) {
         Color color = new Color(230, 230, 236);
         for (int size = 9; size >= 7; size--) {
-            if (width(g, name, size) <= maxW) {
+            if (Ui.textWidth(g, name, size) <= maxW) {
                 Ui.shadowText(g, name, cx, baseline, color, size);
                 return;
             }
         }
-        String s = name;
-        while (s.length() > 1 && width(g, s + "…", 7) > maxW) {
-            s = s.substring(0, s.length() - 1);
-        }
-        Ui.shadowText(g, s.strip() + "…", cx, baseline, color, 7);
-    }
-
-    private static int width(Graphics2D g, String s, int size) {
-        return g.getFontMetrics(Ui.font(Font.BOLD, size)).stringWidth(s);
+        Ui.shadowText(g, Ui.ellipsize(g.getFontMetrics(Ui.font(Font.BOLD, 7)), name, maxW), cx, baseline, color, 7);
     }
 
     static double hpRatio(Game.PlayerView p) {

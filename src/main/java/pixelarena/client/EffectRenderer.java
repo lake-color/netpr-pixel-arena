@@ -2,16 +2,13 @@ package pixelarena.client;
 
 import static pixelarena.common.Game.EffectKind.*;
 
-import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
 import pixelarena.common.Game;
@@ -60,8 +57,6 @@ final class EffectRenderer {
                 case NAZAR_TENTACLE_WARN, NAZAR_TENTACLE, NAZAR_MARK, NAZAR_LINK -> nazar(g, s);
                 case CARD_EXPLOSION, CARD_METEOR_WARN, CARD_METEOR, CARD_BLINK, CARD_BARRIER, SLOWED, CARD_HEAL,
                      CARD_HASTE -> card(g, s);
-                default -> {
-                }
             }
         }
     }
@@ -76,10 +71,9 @@ final class EffectRenderer {
     }
 
     // 카드 투사체: 그림 크기 그대로(1px = 게임 1px), 위쪽이 진행 방향. 칸이 여러 개면 반복한다.
-    void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy,
-                        boolean mine) {
+    void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy, int me) {
         GameData.Skill skill = app.data.findSkill(p.skillId());
-        BufferedImage img = skill == null ? null : loop(frames(skill.projectile()), mine ? Ui.MINE : Ui.ENEMY);
+        BufferedImage img = skill == null ? null : loop(frames(skill.projectile()), team(p.ownerSlot(), me));
         if (img != null) {
             drawRotated(g, img, x, y, img.getWidth(), vx, vy);
         }
@@ -201,18 +195,11 @@ final class EffectRenderer {
 
     // ===== 그림 놓기 공통: 칸 하나, 늘인 빔, 발밑에 세운 칸, 방향대로 돌린 그림 =====
 
-    // 투명도 alpha 를 건 복사본. 쓰고 나서 dispose 한다(원래 g 의 변환·투명도는 그대로).
-    private static Graphics2D layer(Graphics2D g, double alpha) {
-        Graphics2D c = (Graphics2D) g.create();
-        c.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Ui.clamp01(alpha)));
-        return c;
-    }
-
     // 칸 하나를 (cx, cy) 중심에 size 크기로. 방향이 있으면 칸 위쪽이 그 방향을 향하게 돌린다. 그림이 없으면 그리지 않는다.
     private static void drawCell(Graphics2D g, BufferedImage img, double cx, double cy, double size, double dirX,
                                  double dirY, double alpha) {
         if (img != null) {
-            Graphics2D c = layer(g, alpha);
+            Graphics2D c = Ui.layer(g, alpha);
             drawRotated(c, img, cx, cy, size, dirX, dirY);
             c.dispose();
         }
@@ -225,7 +212,7 @@ final class EffectRenderer {
         if (img == null || len < 1) {
             return;
         }
-        Graphics2D c = layer(g, alpha);
+        Graphics2D c = Ui.layer(g, alpha);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
         c.drawImage(img, (int) (-len / 2), -height / 2, (int) Math.ceil(len), height, null);
@@ -381,7 +368,7 @@ final class EffectRenderer {
         if (img == null) {
             return;
         }
-        Graphics2D c = layer(g, alpha);
+        Graphics2D c = Ui.layer(g, alpha);
         c.translate(x, y);
         c.rotate(angle);
         c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
@@ -542,7 +529,7 @@ final class EffectRenderer {
         int h = (int) Math.round(Sprites.CELL * ROSE_SCALE);
         int bloomW = (int) Math.round((ROSE_BLOOM[1] - ROSE_BLOOM[0]) * ROSE_SCALE);
         int bloomCenter = (int) Math.round((56 - ROSE_BLOOM[0]) * ROSE_SCALE); // 꽃 가운데 = 칸 x 56
-        Graphics2D c = layer(g, alpha);
+        Graphics2D c = Ui.layer(g, alpha);
         c.translate(x1, y1); // 원점 = 손끝, -x = 벽 쪽
         c.rotate(Math.atan2(y1 - y2, x1 - x2));
         int stemEnd = -bloomCenter;
@@ -587,7 +574,7 @@ final class EffectRenderer {
         double k = width / SLASH_ART_BAND;
         int w = (int) Math.round(img.getWidth() * k);
         int h = (int) Math.round(img.getHeight() * k);
-        Graphics2D c = layer(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
+        Graphics2D c = Ui.layer(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
         c.clipRect((int) Math.floor(-len / 2), -h, (int) Math.ceil(len) + 1, h * 2);
@@ -682,12 +669,7 @@ final class EffectRenderer {
             if (strip == null || strip.getHeight() == 0) {
                 return NO_FRAMES;
             }
-            int size = strip.getHeight();
-            BufferedImage[] f = new BufferedImage[Math.max(1, strip.getWidth() / size)];
-            for (int i = 0; i < f.length; i++) {
-                f[i] = f.length == 1 ? strip : strip.getSubimage(i * size, 0, size, size);
-            }
-            return f;
+            return Sprites.cells(strip, strip.getHeight());
         });
     }
 
@@ -728,30 +710,6 @@ final class EffectRenderer {
                 }
             }
             default -> {
-            }
-        }
-    }
-
-    // 맞힌 자리 이펙트(skills/fx/<카드>_hit.png). 그림이 없는 카드는 대전 화면의 기본 번쩍임만.
-    private record CardHit(String skillId, double x, double y, long at, Color team) {
-    }
-
-    private final List<CardHit> cardHits = new ArrayList<>();
-    private static final int CARD_HIT_MS = 320;
-
-    void addCardHit(String skillId, double x, double y, boolean mine) {
-        if (app.data.card(skillId) != null && frames("skills/fx/" + skillId + "_hit.png").length > 0) {
-            cardHits.add(new CardHit(skillId, x, y, now(), mine ? Ui.MINE : Ui.ENEMY));
-        }
-    }
-
-    void drawCardHits(Graphics2D g) {
-        long now = now();
-        cardHits.removeIf(h -> now - h.at() > CARD_HIT_MS);
-        for (CardHit h : cardHits) {
-            BufferedImage img = cardFrame(h.skillId() + "_hit", (now - h.at()) / (double) CARD_HIT_MS, h.team());
-            if (img != null) {
-                drawRotated(g, img, h.x(), h.y(), img.getWidth(), 0, 0);
             }
         }
     }

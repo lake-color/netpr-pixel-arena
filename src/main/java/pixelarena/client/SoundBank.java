@@ -1,16 +1,42 @@
 package pixelarena.client;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
+import java.util.function.Supplier;
 
 // 게임 효과음을 코드로 만든다(44.1kHz 모노 float -1~1). assets/sounds/<이름>.wav 가 있으면 Sound 가 그것을 대신 쓴다.
 // 사인·부드러운 톱니·종소리 배음·걸러 낸 잡음을 짧은 시작 + 감쇠로 겹치고, 작은 잔향을 더해 정규화한다.
 final class SoundBank {
     static final int RATE = 44100;
 
+    // 게임이 쓰는 소리: 이름 → 만드는 방법.
+    private static final Map<String, Supplier<float[]>> SOUNDS = new LinkedHashMap<>();
+
+    static {
+        SOUNDS.put("click", SoundBank::click);
+        SOUNDS.put("hit", SoundBank::hit);
+        SOUNDS.put("hurt", SoundBank::hurt);
+        SOUNDS.put("defeated", SoundBank::knockout);
+        SOUNDS.put("ready", SoundBank::ready);
+        SOUNDS.put("fight", SoundBank::fight);
+        SOUNDS.put("match_start", SoundBank::matchFound);
+        SOUNDS.put("win", SoundBank::win);
+        SOUNDS.put("lose", SoundBank::lose);
+        SOUNDS.put("draw", SoundBank::draw);
+        SOUNDS.put("heal", SoundBank::heal);
+        SOUNDS.put("ult", SoundBank::ultimate);
+        SOUNDS.put("cast", SoundBank::cast);
+        SOUNDS.put("meteor", SoundBank::meteor);
+        SOUNDS.put("blink", SoundBank::blink);
+        SOUNDS.put("barrier", SoundBank::barrier);
+        SOUNDS.put("haste", SoundBank::haste);
+        SOUNDS.put("tick", SoundBank::tick);
+    }
+
     // 게임이 쓰는 소리 이름 전부(시작할 때 미리 만들어 둔다).
-    static final String[] NAMES = {"click", "hit", "hurt", "defeated", "ready", "fight", "match_start", "win", "lose",
-            "draw", "heal", "ult", "cast", "meteor", "blink", "barrier", "haste", "tick"};
+    static final String[] NAMES = SOUNDS.keySet().toArray(new String[0]);
 
     private SoundBank() {
     }
@@ -19,27 +45,8 @@ final class SoundBank {
 
     // 이름 → 소리. 모르는 이름이면 null.
     static float[] make(String name) {
-        return switch (name) {
-            case "click" -> click();
-            case "hit" -> hit();
-            case "hurt" -> hurt();
-            case "defeated" -> knockout();
-            case "ready" -> ready();
-            case "fight" -> fight();
-            case "match_start" -> matchFound();
-            case "win" -> win();
-            case "lose" -> lose();
-            case "draw" -> draw();
-            case "heal" -> heal();
-            case "ult" -> ultimate();
-            case "cast" -> cast();
-            case "meteor" -> meteor();
-            case "blink" -> blink();
-            case "barrier" -> barrier();
-            case "haste" -> haste();
-            case "tick" -> tick();
-            default -> null;
-        };
+        Supplier<float[]> s = SOUNDS.get(name);
+        return s == null ? null : s.get();
     }
 
     // ===== 소리 설계 =====

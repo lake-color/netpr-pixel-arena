@@ -32,7 +32,7 @@ final class CardTab extends JPanel {
     private final ClientMain app;
     private final String[] deck = new String[3];
     private final CardView[] deckViews = new CardView[3];
-    private final JLabel[] slotKeys = new JLabel[3];
+    private final SlotKey[] slotKeys = new SlotKey[3];
     private final List<CardView> collection = new ArrayList<>();
     private final JLabel hint = Ui.muted(" ");
     private final Detail detail = new Detail();
@@ -73,7 +73,7 @@ final class CardTab extends JPanel {
             deckViews[i].setPreferredSize(new Dimension(108, 136));
             deckViews[i].onClick(() -> clickSlot(slot));
             cell.add(deckViews[i], BorderLayout.CENTER);
-            slotKeys[i] = keyCap();
+            slotKeys[i] = new SlotKey("스킬 " + (i + 1));
             cell.add(slotKeys[i], BorderLayout.SOUTH);
             slots.add(cell);
         }
@@ -115,16 +115,11 @@ final class CardTab extends JPanel {
         ComponentAdapter relayout = new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                grid.revalidate(); // 탭 크기가 바뀌면 카드 크기를 다시 정한다
+                grid.revalidate(); // 탭 크기·목록 너비가 바뀌면 카드 크기를 다시 정한다
             }
         };
         addComponentListener(relayout);
-        listBox.addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                grid.revalidate(); // 너비가 바뀌면 카드 높이를 다시 정한다
-            }
-        });
+        listBox.addComponentListener(relayout);
 
         // ----- 목록 바로 아래: 고른(또는 마우스가 올라간) 카드 설명. 남는 높이는 설명 칸이 갖는다 -----
         JPanel rest = new JPanel(new BorderLayout(0, 10));
@@ -154,7 +149,7 @@ final class CardTab extends JPanel {
         for (int i = 0; i < 3; i++) {
             deckViews[i].cardId = deck[i];
             deckViews[i].picked = pickedSlot == i;
-            slotKeys[i].setText("스킬 " + (i + 1) + "|" + app.keys.label(SLOT_KEYS[i]));
+            slotKeys[i].key = app.keys.label(SLOT_KEYS[i]);
         }
         List<String> inDeck = List.of(deck);
         for (CardView v : collection) {
@@ -177,36 +172,37 @@ final class CardTab extends JPanel {
         return hovered != null ? hovered : pickedCard != null ? pickedCard : pickedSlot >= 0 ? deck[pickedSlot] : null;
     }
 
-    // 덱 칸 아래 키 표시(키캡 모양).
-    private static JLabel keyCap() {
-        JLabel l = new JLabel(" ", JLabel.CENTER) {
-            @Override
-            protected void paintComponent(Graphics g0) {
-                Graphics2D g = Ui.smooth(g0);
-                String[] parts = getText().split("\\|", 2);
-                g.setFont(getFont());
-                FontMetrics fm = g.getFontMetrics();
-                String label = parts[0];
-                String key = parts.length > 1 ? parts[1] : "";
-                int kw = Math.max(22, fm.stringWidth(key) + 12);
-                int total = fm.stringWidth(label) + 6 + kw;
-                int x = (getWidth() - total) / 2;
-                int cy = getHeight() / 2;
-                g.setColor(Ui.MUTED);
-                g.drawString(label, x, cy + fm.getAscent() / 2 - 1);
-                int kx = x + fm.stringWidth(label) + 6;
-                g.setColor(Ui.INK);
-                g.fill(Ui.chamfer(kx, cy - 10, kw, 21, 3));
-                g.setColor(Ui.mix(Ui.LINE, Ui.TEXT, 0.25));
-                g.draw(Ui.chamfer(kx, cy - 11, kw - 1, 20, 3));
-                g.setColor(Ui.TEXT);
-                g.drawString(key, kx + (kw - fm.stringWidth(key)) / 2, cy + fm.getAscent() / 2 - 2);
-                g.dispose();
-            }
-        };
-        l.setFont(Ui.font(Font.BOLD, 12));
-        l.setPreferredSize(new Dimension(100, 26));
-        return l;
+    // 덱 칸 아래 키 표시: 칸 이름(스킬 1) + 키캡 모양 키 이름.
+    private static final class SlotKey extends JComponent {
+        private final String label;
+        String key = "";
+
+        SlotKey(String label) {
+            this.label = label;
+            setFont(Ui.font(Font.BOLD, 12));
+            setPreferredSize(new Dimension(100, 26));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Ui.smooth(g0);
+            g.setFont(getFont());
+            FontMetrics fm = g.getFontMetrics();
+            int kw = Math.max(22, fm.stringWidth(key) + 12);
+            int total = fm.stringWidth(label) + 6 + kw;
+            int x = (getWidth() - total) / 2;
+            int cy = getHeight() / 2;
+            g.setColor(Ui.MUTED);
+            g.drawString(label, x, cy + fm.getAscent() / 2 - 1);
+            int kx = x + fm.stringWidth(label) + 6;
+            g.setColor(Ui.INK);
+            g.fill(Ui.chamfer(kx, cy - 10, kw, 21, 3));
+            g.setColor(Ui.mix(Ui.LINE, Ui.TEXT, 0.25));
+            g.draw(Ui.chamfer(kx, cy - 11, kw - 1, 20, 3));
+            g.setColor(Ui.TEXT);
+            g.drawString(key, kx + (kw - fm.stringWidth(key)) / 2, cy + fm.getAscent() / 2 - 2);
+            g.dispose();
+        }
     }
 
     private void clickSlot(int slot) {

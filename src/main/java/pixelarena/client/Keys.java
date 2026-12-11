@@ -91,10 +91,6 @@ final class Keys implements KeyEventDispatcher {
     }
 
     // 1P: WASD + J K L H / 2P: 방향키 + 넘버패드 1 2 3 0
-    static Map<Action, Key> defaults() {
-        return defaults(1);
-    }
-
     static Map<Action, Key> defaults(int player) {
         Map<Action, Key> map = new EnumMap<>(Action.class);
         if (player == 2) {
@@ -120,7 +116,7 @@ final class Keys implements KeyEventDispatcher {
     }
 
     private int player = 1;
-    private final Map<Action, Key> bindings = new EnumMap<>(defaults());
+    private final Map<Action, Key> bindings = new EnumMap<>(defaults(1));
     private final Set<Key> held = new HashSet<>();
     private final Set<Key> pressedSincePoll = new HashSet<>(); // 프레임 사이의 짧은 탭도 놓치지 않도록
 

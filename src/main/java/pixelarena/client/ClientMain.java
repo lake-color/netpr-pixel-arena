@@ -143,7 +143,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     private void showWindow() {
-        frame = new JFrame("Pixel Arena [" + keys.player() + "P]");
+        frame = new JFrame(windowTitle());
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override
@@ -184,9 +184,14 @@ public final class ClientMain implements Connection.Listener {
         current = screen;
         cards.show(root, screen);
         if (frame != null) {
-            String title = "Pixel Arena [" + keys.player() + "P]";
-            frame.setTitle(nickname == null ? title : title + " - " + nickname);
+            frame.setTitle(windowTitle());
         }
+    }
+
+    // 창 제목: 1P/2P와 (접속했으면) 닉네임.
+    private String windowTitle() {
+        String title = "Pixel Arena [" + keys.player() + "P]";
+        return nickname == null ? title : title + " - " + nickname;
     }
 
     void exit() {
@@ -259,15 +264,13 @@ public final class ClientMain implements Connection.Listener {
                 id -> Optional.ofNullable(Sprites.load(assetDir, ch.art()))).orElse(null);
     }
 
-    // 데이터(common data/*.properties)에 적힌 색. 모르는 id면 기본 색.
+    // 데이터(common data/*.properties)에 적힌 색. id 는 데이터에 있는 캐릭터만 온다(서버가 검증).
     Color characterColor(String id) {
-        GameData.Character c = data.character(id);
-        return c == null ? Ui.GOLD : new Color(c.color());
+        return new Color(data.character(id).color());
     }
 
-    Color cutinColor(String id, boolean mine) {
-        GameData.Character c = data.character(id);
-        return c != null ? new Color(c.cutinColor()) : mine ? Ui.MINE : Ui.ENEMY;
+    Color cutinColor(String id) {
+        return new Color(data.character(id).cutinColor());
     }
 
     Color cardColor(String id) {
@@ -374,7 +377,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.RoomList r -> main.onRoomList(r.rooms());
             case Net.RoomState r -> main.onRoomState(r);
             case Net.MatchStart m -> {
-                main.onMatchStart();
+                main.onQueue(false); // 매칭 대기 끝
                 battle.start(m);
                 show(BATTLE);
                 playSound("match_start");

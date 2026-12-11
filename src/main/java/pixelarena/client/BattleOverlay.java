@@ -1,9 +1,7 @@
 package pixelarena.client;
 
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -36,8 +34,6 @@ final class BattleOverlay {
 
     private final ClientMain app;
     private final List<Number> numbers = new ArrayList<>();
-    private List<String> names = List.of("", "");
-    private List<String> characters = List.of("", "");
     private long startNanos;
     private int introMs;
     private long lastTick = -1;
@@ -57,9 +53,8 @@ final class BattleOverlay {
         this.app = app;
     }
 
-    void start(List<String> names, List<String> characters, int introMs) {
-        this.names = names;
-        this.characters = characters;
+    // 닉네임·캐릭터는 ClientMain(names, characterIds)에서 읽는다.
+    void start(int introMs) {
         this.introMs = introMs;
         startNanos = System.nanoTime();
         numbers.clear();
@@ -151,28 +146,24 @@ final class BattleOverlay {
             double t = (now - n.at()) / (double) NUMBER_MS;
             double pop = t < 0.15 ? 0.7 + t / 0.15 * 0.5 : 1.2 - Math.min(0.2, (t - 0.15));
             int size = (int) Math.round((n.amount() >= 15 ? 17 : 13) * pop);
-            float alpha = (float) Ui.clamp01((1 - t) * 1.6);
             Color fill = n.onMe() ? new Color(255, 90, 80) : n.amount() >= 15 ? new Color(255, 210, 80) : Color.WHITE;
-            Composite saved = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            Ui.outlined(g, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
+            Graphics2D c = Ui.layer(g, (1 - t) * 1.6);
+            Ui.outlined(c, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
                     new Color(20, 10, 10), 3f);
-            g.setComposite(saved);
+            c.dispose();
         }
     }
 
     // ===== 캔버스 위: 상대 막대, 붉은 가장자리, 시작·끝 문구 =====
 
     void drawCanvas(Graphics2D g, Game.Snapshot snap, int me) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int w = BattleScreen.VIEW_W;
         int arenaH = BattleScreen.ARENA_H;
         Game.PlayerView mine = snap.player(me);
         Game.PlayerView foe = snap.player(1 - me);
         drawVignette(g, w, arenaH, mine);
         if (!intro()) {
-            drawEnemyBar(g, foe, w);
+            drawEnemyBar(g, foe, me, w);
         }
         drawIntro(g, w, BattleScreen.VIEW_H);
         drawEnd(g, w, arenaH);
@@ -195,7 +186,7 @@ final class BattleOverlay {
     }
 
     // 상대 체력: 화면 위 가운데 막대(이름 · 체력 수 · 깎인 자리).
-    private void drawEnemyBar(Graphics2D g, Game.PlayerView foe, int w) {
+    private void drawEnemyBar(Graphics2D g, Game.PlayerView foe, int me, int w) {
         int bw = 220;
         int bx = (w - bw) / 2;
         int by = 6;
@@ -204,7 +195,7 @@ final class BattleOverlay {
         g.fill(plate);
         g.setColor(new Color(150, 60, 60, 200));
         g.draw(plate);
-        String name = names.get(1 - app.mySlot);
+        String name = app.names.get(1 - me);
         g.setFont(Ui.font(Font.BOLD, 9));
         g.setColor(Ui.TEXT);
         g.drawString(name, bx, by + 8);
@@ -247,16 +238,15 @@ final class BattleOverlay {
             g.fillRect(0, 0, w, h);
             if (fadeOut > 0) {
                 double in = Ui.easeOut(Math.min(1, t / 380.0));
-                Composite saved = g.getComposite();
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) fadeOut));
+                Graphics2D c = Ui.layer(g, fadeOut);
                 int me = app.mySlot;
-                plate(g, 1 - me, (int) ((1 - in) * w), 150, w, false);
-                plate(g, me, (int) (-(1 - in) * w), 420, w, true);
+                plate(c, 1 - me, (int) ((1 - in) * w), 150, w, false);
+                plate(c, me, (int) (-(1 - in) * w), 420, w, true);
                 double vs = Ui.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
                 if (vs > 0) {
-                    Ui.outlined(g, "VS", w / 2.0, 355, (int) (52 * (1.6 - 0.6 * vs)), Ui.GOLD, new Color(60, 30, 0), 5f);
+                    Ui.outlined(c, "VS", w / 2.0, 355, (int) (52 * (1.6 - 0.6 * vs)), Ui.GOLD, new Color(60, 30, 0), 5f);
                 }
-                g.setComposite(saved);
+                c.dispose();
             }
             if (t >= READY_AT) {
                 double k = Ui.easeOut(Math.min(1, (t - READY_AT) / 200.0));
@@ -266,12 +256,10 @@ final class BattleOverlay {
         }
         long f = t - introMs; // FIGHT!: 커졌다가 사라진다
         double k = Ui.easeOut(Math.min(1, f / 160.0));
-        float alpha = (float) Math.max(0, 1 - Math.max(0, f - 350) / 350.0);
-        Composite saved = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-        Ui.outlined(g, "FIGHT!", w / 2.0, h * 0.42, (int) (64 - 14 * k), new Color(255, 210, 70), new Color(110, 30, 0),
+        Graphics2D c = Ui.layer(g, 1 - Math.max(0, f - 350) / 350.0);
+        Ui.outlined(c, "FIGHT!", w / 2.0, h * 0.42, (int) (64 - 14 * k), new Color(255, 210, 70), new Color(110, 30, 0),
                 6f);
-        g.setComposite(saved);
+        c.dispose();
     }
 
     // 시작 연출의 한 사람 판: 비스듬한 띠 + 캐릭터 정면 그림 + 닉네임·캐릭터 이름.
@@ -287,8 +275,8 @@ final class BattleOverlay {
         g.setStroke(new BasicStroke(2f));
         g.draw(band);
         g.setStroke(new BasicStroke(1f));
-        GameData.Character ch = app.data.character(characters.get(slot));
-        Sprites sprites = ch == null ? null : app.sprites(ch.id());
+        GameData.Character ch = app.data.character(app.characterIds.get(slot));
+        Sprites sprites = app.sprites(ch.id());
         int size = 128;
         int sx = mine ? dx + 26 : dx + w - 26 - size;
         if (sprites != null) {
@@ -304,19 +292,17 @@ final class BattleOverlay {
         }
         int tx = mine ? sx + size + 10 : dx + 30;
         g.setFont(Ui.font(Font.BOLD, 22));
-        String nick = names.get(slot);
+        String nick = app.names.get(slot);
         if (!mine) {
             tx = sx - 10 - g.getFontMetrics().stringWidth(nick);
         }
         g.setColor(Color.WHITE);
         g.drawString(nick, tx, cy + 2);
-        if (ch != null) {
-            g.setFont(Ui.font(Font.BOLD, 13));
-            String sub = ch.name() + "  ·  " + ch.description();
-            int sw = g.getFontMetrics().stringWidth(sub);
-            g.setColor(Ui.alpha(Color.WHITE, 190));
-            g.drawString(sub, mine ? tx : sx - 10 - sw, cy + 22);
-        }
+        g.setFont(Ui.font(Font.BOLD, 13));
+        String sub = ch.name() + "  ·  " + ch.description();
+        int sw = g.getFontMetrics().stringWidth(sub);
+        g.setColor(Ui.alpha(Color.WHITE, 190));
+        g.drawString(sub, mine ? tx : sx - 10 - sw, cy + 22);
     }
 
     // 경기 끝 연출(캔버스 좌표).
@@ -381,16 +367,14 @@ final class BattleOverlay {
                 * Math.cos((t - 200) / 40.0);
         if (t >= 200 && t < 650) {
             double p = (t - 200) / 450.0;
-            Composite saved = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (0.55 * (1 - p))));
-            slanted(g, endBig, w / 2.0, cy, size * (1 + 0.7 * p), Ui.alpha(c, 255), Ui.alpha(c, 255), deep, 0f);
-            g.setComposite(saved);
+            Graphics2D echo = Ui.layer(g, 0.55 * (1 - p));
+            slanted(echo, endBig, w / 2.0, cy, size * (1 + 0.7 * p), Ui.alpha(c, 255), Ui.alpha(c, 255), deep, 0f);
+            echo.dispose();
         }
-        Composite saved = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, slam * 1.6)));
-        slanted(g, endBig, w / 2.0, cy, size * scale, Ui.mix(c, Color.WHITE, 0.75), Ui.mix(c, Color.BLACK, 0.15),
+        Graphics2D big = Ui.layer(g, slam * 1.6);
+        slanted(big, endBig, w / 2.0, cy, size * scale, Ui.mix(c, Color.WHITE, 0.75), Ui.mix(c, Color.BLACK, 0.15),
                 new Color(20, 8, 4), 9f);
-        g.setComposite(saved);
+        big.dispose();
 
         // 5) 흰 번쩍임(K.O.만)
         if (endKo && t < 180) {
@@ -416,10 +400,9 @@ final class BattleOverlay {
                 g.draw(ribbon);
                 g.setStroke(new BasicStroke(1f));
             }
-            Composite s2 = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) k));
-            Ui.outlined(g, endSmall, w / 2.0, ry, 17, Color.WHITE, new Color(10, 10, 20), 3f);
-            g.setComposite(s2);
+            Graphics2D text = Ui.layer(g, k);
+            Ui.outlined(text, endSmall, w / 2.0, ry, 17, Color.WHITE, new Color(10, 10, 20), 3f);
+            text.dispose();
         }
     }
 

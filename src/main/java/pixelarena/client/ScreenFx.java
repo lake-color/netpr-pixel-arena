@@ -85,14 +85,7 @@ final class ScreenFx extends JComponent {
             double in = Math.min(1, age / (double) SLIDE_MS);
             double out = Math.min(1, Math.max(0, (TOAST_MS - age) / (double) SLIDE_MS));
             double k = Math.min(in, out);
-            int maxW = getWidth() - 40;
-            String text = t.text();
-            while (fm.stringWidth(text) > maxW - 40 && text.length() > 4) {
-                text = text.substring(0, text.length() - 2);
-            }
-            if (!text.equals(t.text())) {
-                text = text + "…";
-            }
+            String text = Ui.ellipsize(fm, t.text(), getWidth() - 80); // 너무 길면 뒤를 '…'로
             int w = fm.stringWidth(text) + 44;
             int h = 38;
             int x = (getWidth() - w) / 2;

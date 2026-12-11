@@ -39,10 +39,6 @@ final class Sound {
         this.assetDir = assetDir;
     }
 
-    void play(String name) {
-        play(name, 1f);
-    }
-
     void play(String name, float gain) {
         if (broken) {
             return;
@@ -143,13 +139,8 @@ final class Sound {
                 // 읽지 못하면 만든 소리로
             }
         }
-        float[] s = synth(name);
+        float[] s = SoundBank.make(name);
         return s == null ? new float[0] : s;
-    }
-
-    // 코드로 만든 소리. 이름이 없으면 null.
-    static float[] synth(String name) {
-        return SoundBank.make(name);
     }
 
     // wav → 44.1kHz 모노 float. 채널은 평균, 샘플 빈도가 다르면 선형 보간.

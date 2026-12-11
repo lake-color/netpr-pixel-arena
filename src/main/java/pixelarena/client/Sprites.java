@@ -46,11 +46,13 @@ final class Sprites {
     private static final Set<String> MIRROR_FRONT = Set.of("nova", "persephone", "ryuheon");
 
     private final File dir;
+    private final boolean mirrorFront;
     private final Map<String, Anim> anims = new HashMap<>();
     private final Map<String, Optional<BufferedImage[]>> fx = new HashMap<>();
 
     private Sprites(File dir) {
         this.dir = dir;
+        this.mirrorFront = MIRROR_FRONT.contains(dir.getName());
     }
 
     // artDir: assets 기준 캐릭터 폴더(예: characters/nova). 동작 그림이 하나도 없으면 null.
@@ -64,11 +66,10 @@ final class Sprites {
             // 시간 정보가 없으면 기본 시간
         }
         Sprites s = new Sprites(dir);
-        boolean mirror = MIRROR_FRONT.contains(dir.getName());
         for (String facing : new String[]{"back", "front"}) {
             for (Map.Entry<String, Integer> e : DEFAULT_MS.entrySet()) {
                 String name = facing + "_" + e.getKey();
-                boolean flip = mirror && facing.equals("front");
+                boolean flip = s.mirrorFront && facing.equals("front");
                 String file = !flip ? name : name.replace("walk_left", "walk_@").replace("walk_right", "walk_left")
                         .replace("walk_@", "walk_right"); // 반전하면 왼쪽으로 걷는 그림 = 원래 오른쪽 그림
                 BufferedImage[] frames = frames(new File(dir, "motion/" + file + ".png"));
@@ -88,11 +89,8 @@ final class Sprites {
                 s.anims.put(name, new Anim(frames, durations, fireFrame(text, file)));
             }
         }
-        s.mirrorFront = mirror;
         return s;
     }
-
-    private boolean mirrorFront;
 
     // 정면 그림을 좌우 반전해서 쓰는가(정면 그림에 겹쳐 그리는 그림도 같이 반전해야 한다).
     boolean mirrorFront() {
@@ -113,18 +111,20 @@ final class Sprites {
     private static BufferedImage[] frames(File png) {
         try {
             BufferedImage strip = png.isFile() ? ImageIO.read(png) : null;
-            if (strip == null) {
-                return null;
-            }
-            int n = Math.max(1, strip.getWidth() / CELL);
-            BufferedImage[] out = new BufferedImage[n];
-            for (int i = 0; i < n; i++) {
-                out[i] = strip.getSubimage(i * CELL, 0, CELL, Math.min(CELL, strip.getHeight()));
-            }
-            return out;
+            return strip == null ? null : cells(strip, CELL);
         } catch (IOException e) {
             return null;
         }
+    }
+
+    // 가로로 이어 붙인 한 줄을 너비 size 칸들로 나눈다(칸 높이는 size 까지).
+    static BufferedImage[] cells(BufferedImage strip, int size) {
+        int n = Math.max(1, strip.getWidth() / size);
+        BufferedImage[] out = new BufferedImage[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = strip.getSubimage(i * size, 0, size, Math.min(size, strip.getHeight()));
+        }
+        return out;
     }
 
     // "back_attack" 같은 동작의 durations_ms. 프레임 수가 맞지 않으면 null.

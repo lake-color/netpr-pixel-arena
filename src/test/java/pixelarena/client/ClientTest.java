@@ -76,7 +76,7 @@ class ClientTest {
     @Test
     void 모든_효과음이_만들어진다() {
         for (String name : SoundBank.NAMES) {
-            float[] s = Sound.synth(name);
+            float[] s = SoundBank.make(name);
             assertTrue(s.length > 0, name);
             float peak = 0;
             for (float v : s) {
@@ -86,7 +86,7 @@ class ClientTest {
             assertTrue(peak > 0.1f && peak <= 1f, name + " 크기 " + peak);
             assertTrue(Math.abs(s[s.length - 1]) < 0.01f, name + " 끝이 0으로 모인다");
         }
-        assertEquals(null, Sound.synth("없는 소리"));
+        assertEquals(null, SoundBank.make("없는 소리"));
     }
 
     // 메인·제목·결과 화면이 서버 메시지(방 목록, 방 상태, 결과 등)를 받아도 오류 없이 갱신된다.
