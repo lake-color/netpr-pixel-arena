@@ -87,49 +87,38 @@ class GameServerTest {
         return c;
     }
 
+    // 닉네임: 비우거나 겹치면 거절, 끊기면 다시 쓸 수 있다. 잘못된 캐릭터·카드 조합도 서버가 거절한다.
     @Test
-    void nicknameIsRequiredAndMustBeUnique() throws Exception {
-        joined("alice");
+    void 닉네임과_조합_검사() throws Exception {
+        TestClient a = joined("alice");
         TestClient dup = new TestClient("alice");
         assertTrue(dup.await(Net.Error.class).text().contains("사용 중"));
-        // 같은 연결에서 다른 닉네임으로 다시 시도할 수 있다
-        dup.conn.send(new Net.Hello("bob"));
+        dup.conn.send(new Net.Hello("bob")); // 같은 연결에서 다시 시도할 수 있다
         assertEquals("bob", dup.await(Net.Welcome.class).nickname());
-
-        TestClient blank = new TestClient("   ");
-        assertTrue(blank.await(Net.Error.class).text().contains("닉네임"));
-
+        assertTrue(new TestClient("   ").await(Net.Error.class).text().contains("닉네임"));
         TestClient noHello = new TestClient(null);
         noHello.conn.send(new Net.QueueJoin(LOADOUT));
-        assertTrue(noHello.await(Net.Error.class).text().contains("닉네임"));
-    }
+        assertTrue(noHello.await(Net.Error.class).text().contains("닉네임"), "닉네임 없이는 매칭 불가");
 
-    @Test
-    void nicknameIsFreedAfterDisconnect() throws Exception {
-        TestClient a = joined("alice");
+        a.conn.send(new Net.QueueJoin(new Loadout("nova", List.of("fireball", "lance"))));
+        assertTrue(a.await(Net.Error.class).text().contains("3장"));
+        a.conn.send(new Net.RoomCreate("방", new Loadout("nobody", List.of("fireball", "lance", "spark"))));
+        assertTrue(a.await(Net.Error.class).text().contains("캐릭터"));
+
         a.conn.close();
         for (int i = 0; i < 50; i++) { // 서버가 끊김을 처리할 때까지 재시도
-            TestClient again = new TestClient("alice");
-            Msg m = again.await(Msg.class, x -> x instanceof Net.Welcome || x instanceof Net.Error);
+            Msg m = new TestClient("alice").await(Msg.class, x -> x instanceof Net.Welcome || x instanceof Net.Error);
             if (m instanceof Net.Welcome) {
                 return;
             }
             Thread.sleep(50);
         }
-        throw new AssertionError("닉네임이 풀리지 않음");
+        throw new AssertionError("끊긴 뒤에도 닉네임이 풀리지 않음");
     }
 
+    // 빠른 매칭: 두 사람을 같은 경기·같은 전장으로 묶고, 각자 자기 입력만 자기 캐릭터에 반영된다.
     @Test
-    void invalidLoadoutIsRejectedByServer() throws Exception {
-        TestClient a = joined("alice");
-        a.conn.send(new Net.QueueJoin(new Loadout("nova", List.of("fireball", "lance"))));
-        assertTrue(a.await(Net.Error.class).text().contains("3장"));
-        a.conn.send(new Net.RoomCreate("방", new Loadout("nobody", List.of("fireball", "lance", "spark"))));
-        assertTrue(a.await(Net.Error.class).text().contains("캐릭터"));
-    }
-
-    @Test
-    void quickMatchPairsTwoPlayersAndServerAppliesOnlyOwnInput() throws Exception {
+    void 빠른_매칭과_입력_반영() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.QueueJoin(LOADOUT));
@@ -155,8 +144,9 @@ class GameServerTest {
         assertEquals(Game.FIELD_WIDTH / 2.0, seenByB.player(mb.slot()).x(), 0.01, "bob은 그대로");
     }
 
+    // 경기 중에도 다른 두 사람은 따로 매칭돼 경기가 동시에 돈다.
     @Test
-    void thirdPlayerWaitsWhileOthersPlay() throws Exception {
+    void 여러_경기가_동시에_진행된다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         TestClient c = joined("carol");
@@ -171,8 +161,9 @@ class GameServerTest {
         d.await(Net.MatchStart.class);
     }
 
+    // 방: 만들기 → 목록에 보임 → 참가(2명까지) → 둘 다 준비하면 시작, 시작한 방은 목록에서 빠진다.
     @Test
-    void roomCreateJoinReadyStartsMatch() throws Exception {
+    void 방_만들고_참가하고_준비하면_시작() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.RoomCreate("연습방", LOADOUT));
@@ -199,7 +190,7 @@ class GameServerTest {
 
     // 방장만 전장을 고르고, 바꾸면 준비가 풀리며, 고른 전장으로 경기가 시작된다.
     @Test
-    void hostPicksArenaAndChangingItResetsReady() throws Exception {
+    void 방장이_전장을_고른다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.RoomCreate("", LOADOUT));
@@ -225,8 +216,9 @@ class GameServerTest {
         assertEquals("frost_citadel", b.await(Net.MatchStart.class).arena());
     }
 
+    // 방장이 나가면 남은 사람이 방장, 모두 나가면 방이 없어진다.
     @Test
-    void hostLeavingPromotesGuest() throws Exception {
+    void 방장이_나가면_넘겨진다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.RoomCreate("", LOADOUT));
@@ -240,40 +232,35 @@ class GameServerTest {
         assertTrue(a.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty());
     }
 
+    // 경기 중 항복하거나 연결이 끊기면 상대가 이기고, 끝난 뒤에는 다시 매칭할 수 있다.
     @Test
-    void disconnectDuringMatchGivesWinToRemainingPlayer() throws Exception {
+    void 항복하거나_끊기면_상대가_이긴다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.QueueJoin(LOADOUT));
         b.conn.send(new Net.QueueJoin(LOADOUT));
-        int slot = a.await(Net.MatchStart.class).slot();
-        b.await(Net.MatchStart.class);
-        b.conn.close();
-        Net.Result result = a.await(Net.Result.class);
-        assertEquals(slot, result.winnerSlot());
-        assertTrue(result.reason().contains("끊김"));
-        // 끝난 뒤에는 다시 매칭할 수 있다
-        a.conn.send(new Net.QueueJoin(LOADOUT));
-        assertTrue(a.await(Net.QueueState.class, q -> q.queued()).queued());
-    }
-
-    @Test
-    void surrenderGivesWinToOpponentAndBothSeeSameResult() throws Exception {
-        TestClient a = joined("alice");
-        TestClient b = joined("bob");
-        a.conn.send(new Net.QueueJoin(LOADOUT));
-        b.conn.send(new Net.QueueJoin(LOADOUT));
-        a.await(Net.MatchStart.class);
+        int aSlot = a.await(Net.MatchStart.class).slot();
         int bSlot = b.await(Net.MatchStart.class).slot();
         a.conn.send(new Net.Surrender());
         Net.Result ra = a.await(Net.Result.class);
-        Net.Result rb = b.await(Net.Result.class);
-        assertEquals(ra, rb);
+        assertEquals(ra, b.await(Net.Result.class), "두 사람이 같은 결과를 본다");
         assertEquals(bSlot, ra.winnerSlot());
+
+        a.conn.send(new Net.QueueJoin(LOADOUT));
+        b.conn.send(new Net.QueueJoin(LOADOUT));
+        aSlot = a.await(Net.MatchStart.class).slot();
+        b.await(Net.MatchStart.class);
+        b.conn.close();
+        Net.Result r = a.await(Net.Result.class);
+        assertEquals(aSlot, r.winnerSlot());
+        assertTrue(r.reason().contains("끊김"));
+        a.conn.send(new Net.QueueJoin(LOADOUT));
+        assertTrue(a.await(Net.QueueState.class, q -> q.queued()).queued(), "다시 매칭할 수 있다");
     }
 
+    // 끝까지 싸우면 결과에 승자·준 피해·남은 체력이 담긴다.
     @Test
-    void fightToTheEndProducesResultWithDamage() throws Exception {
+    void 끝까지_싸우면_결과가_나온다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.QueueJoin(LOADOUT));
@@ -288,9 +275,9 @@ class GameServerTest {
         assertTrue(r.hpLeft().get(slot) > 0, "이긴 쪽은 체력이 남아 있다");
     }
 
-    // 회귀: 수신 필터의 누적 한도(maxbytes 1MB) 때문에 60Hz 상태를 약 20초(1,200개) 받으면 연결이 끊겼다.
+    // 회귀: 예전엔 수신 누적 한도(1MB) 때문에 60Hz 상태를 20초쯤 받으면 연결이 끊겼다. 100초 분량을 받아도 버텨야 한다.
     @Test
-    void connectionSurvivesLongStateStream() throws Exception {
+    void 긴_경기에도_연결이_끊기지_않는다() throws Exception {
         int count = 6000; // 60Hz로 100초 분량, 누적 약 5MB
         try (ServerSocket ss = new ServerSocket(0, 1, InetAddress.getByName(Game.HOST))) {
             Socket socket = new Socket(Game.HOST, ss.getLocalPort());

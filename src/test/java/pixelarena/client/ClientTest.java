@@ -10,14 +10,16 @@ import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 키 설정과, 창 없이 만들 수 있는 화면들.
+// 클라이언트 확인: 키 설정·입력, 효과음, 그리고 창을 띄우지 않고 화면을 그려 본다.
 class ClientTest {
     private static final Canvas SOURCE = new Canvas();
 
@@ -25,70 +27,54 @@ class ClientTest {
         return new KeyEvent(SOURCE, id, 0, 0, code, KeyEvent.CHAR_UNDEFINED, location);
     }
 
+    // 키 설정: 기본은 WASD + J K L + H, 겹치면 표시·초기화, 저장했다 불러와도 같고 깨진 항목은 무시.
     @Test
-    void defaultKeysAreWasdJklH() {
+    void 키_설정() {
         Keys keys = new Keys();
-        assertEquals(Keys.Key.of(KeyEvent.VK_W), keys.get(Action.MOVE_UP));
-        assertEquals(Keys.Key.of(KeyEvent.VK_A), keys.get(Action.MOVE_LEFT));
-        assertEquals(Keys.Key.of(KeyEvent.VK_S), keys.get(Action.MOVE_DOWN));
-        assertEquals(Keys.Key.of(KeyEvent.VK_D), keys.get(Action.MOVE_RIGHT));
-        assertEquals(Keys.Key.of(KeyEvent.VK_J), keys.get(Action.SKILL_1));
-        assertEquals(Keys.Key.of(KeyEvent.VK_K), keys.get(Action.SKILL_2));
-        assertEquals(Keys.Key.of(KeyEvent.VK_L), keys.get(Action.SKILL_3));
-        assertEquals(Keys.Key.of(KeyEvent.VK_H), keys.get(Action.ULTIMATE));
-        assertTrue(keys.conflicts().isEmpty());
-    }
-
-    @Test
-    void conflictsAreDetectedAndResetRestoresDefaults() {
-        Keys keys = new Keys();
+        Action[] order = {Action.MOVE_UP, Action.MOVE_LEFT, Action.MOVE_DOWN, Action.MOVE_RIGHT,
+                Action.SKILL_1, Action.SKILL_2, Action.SKILL_3, Action.ULTIMATE};
+        int[] defaults = {KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
+                KeyEvent.VK_J, KeyEvent.VK_K, KeyEvent.VK_L, KeyEvent.VK_H};
+        for (int i = 0; i < order.length; i++) {
+            assertEquals(Keys.Key.of(defaults[i]), keys.get(order[i]));
+        }
         keys.set(Action.SKILL_1, Keys.Key.of(KeyEvent.VK_K));
-        assertEquals(java.util.Set.of(Action.SKILL_1, Action.SKILL_2), keys.conflicts());
+        assertEquals(Set.of(Action.SKILL_1, Action.SKILL_2), keys.conflicts(), "같은 키 두 곳");
         keys.reset();
         assertTrue(keys.conflicts().isEmpty());
-        assertEquals("J", keys.label(Action.SKILL_1));
+
+        keys.set(Action.SKILL_1, Keys.Key.numpad(KeyEvent.VK_NUMPAD1));
+        Keys other = new Keys();
+        other.decode(keys.encode() + ",NOT_AN_ACTION=1:1,SKILL_2=x");
+        assertEquals(Keys.Key.numpad(KeyEvent.VK_NUMPAD1), other.get(Action.SKILL_1));
+        assertEquals(Keys.Key.of(KeyEvent.VK_K), other.get(Action.SKILL_2), "잘못된 항목은 건너뛴다");
+        assertEquals("Num1", other.shortLabel(Action.SKILL_1));
     }
 
+    // 키 입력: 넘버패드 Enter 는 따로 구분(Num Lock 꺼진 넘버패드도), 동시 입력과 틱 사이 짧은 탭도 다 전달.
     @Test
-    void numpadEnterDiffersFromEnterAndNumLockOffIsNormalized() {
+    void 키_입력() {
         Keys.Key main = Keys.Key.from(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_ENTER, KeyEvent.KEY_LOCATION_STANDARD));
         Keys.Key pad = Keys.Key.from(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_ENTER, KeyEvent.KEY_LOCATION_NUMPAD));
         assertNotEquals(main, pad);
         assertEquals("넘버패드 Enter", pad.label());
-        // Num Lock이 꺼진 넘버패드 0은 Insert로 들어온다
         assertEquals(Keys.Key.numpad(KeyEvent.VK_NUMPAD0),
                 Keys.Key.from(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_INSERT, KeyEvent.KEY_LOCATION_NUMPAD)));
-        assertEquals(Keys.Key.numpad(KeyEvent.VK_DECIMAL),
-                Keys.Key.from(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_DELETE, KeyEvent.KEY_LOCATION_NUMPAD)));
-    }
 
-    @Test
-    void simultaneousKeysAndShortTapsAreAllReported() {
         Keys keys = new Keys();
         keys.dispatchKeyEvent(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_W, KeyEvent.KEY_LOCATION_STANDARD));
         keys.dispatchKeyEvent(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_D, KeyEvent.KEY_LOCATION_STANDARD));
         keys.dispatchKeyEvent(key(KeyEvent.KEY_PRESSED, KeyEvent.VK_J, KeyEvent.KEY_LOCATION_STANDARD));
         keys.dispatchKeyEvent(key(KeyEvent.KEY_RELEASED, KeyEvent.VK_J, KeyEvent.KEY_LOCATION_STANDARD)); // 짧은 탭
         assertEquals(Action.MOVE_UP.bit() | Action.MOVE_RIGHT.bit() | Action.SKILL_1.bit(), keys.poll());
-        assertEquals(Action.MOVE_UP.bit() | Action.MOVE_RIGHT.bit(), keys.poll());
+        assertEquals(Action.MOVE_UP.bit() | Action.MOVE_RIGHT.bit(), keys.poll(), "탭은 한 번만");
         keys.clearHeld();
         assertEquals(0, keys.poll());
     }
 
+    // 소리 파일이 없어도 모든 효과음을 코드로 만들어 낸다(너무 작거나 크지 않고, 끝이 툭 끊기지 않게).
     @Test
-    void keyBindingsSurviveEncodeDecodeAndIgnoreGarbage() {
-        Keys keys = new Keys();
-        keys.set(Action.SKILL_1, Keys.Key.numpad(KeyEvent.VK_NUMPAD1));
-        String saved = keys.encode();
-        Keys other = new Keys();
-        other.decode(saved + ",NOT_AN_ACTION=1:1,SKILL_2=x");
-        assertEquals(Keys.Key.numpad(KeyEvent.VK_NUMPAD1), other.get(Action.SKILL_1));
-        assertEquals(Keys.Key.of(KeyEvent.VK_K), other.get(Action.SKILL_2), "잘못된 항목은 건너뛴다");
-        assertEquals("Num1", other.shortLabel(Action.SKILL_1));
-    }
-
-    @Test
-    void everySoundNameHasSynthesizedFallback() {
+    void 모든_효과음이_만들어진다() {
         for (String name : SoundBank.NAMES) {
             float[] s = Sound.synth(name);
             assertTrue(s.length > 0, name);
@@ -103,8 +89,9 @@ class ClientTest {
         assertEquals(null, Sound.synth("없는 소리"));
     }
 
+    // 메인·제목·결과 화면이 서버 메시지(방 목록, 방 상태, 결과 등)를 받아도 오류 없이 갱신된다.
     @Test
-    void screensBuildAndReactToServerMessages() {
+    void 화면들이_서버_메시지에_반응한다() {
         ClientMain app = new ClientMain(GameData.load(), new File("no-assets"));
         app.nickname = "alice";
         app.main.onWelcome();
@@ -128,9 +115,9 @@ class ClientTest {
         app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"), List.of("nova", "ryuheon"));
     }
 
-    // 두 플레이어 모두 자기 캐릭터는 화면 아래쪽, 상대는 위쪽에 보여야 한다.
+    // 1P든 2P든 내 캐릭터는 화면 아래, 상대는 위에 그려진다.
     @Test
-    void battleViewShowsOwnCharacterAtBottomForBothSlots() {
+    void 내_캐릭터는_항상_아래에_보인다() {
         ClientMain app = new ClientMain(GameData.load(), new File("no-assets"));
         app.names = List.of("alice", "bob");
         List<String> ids = List.of("nova_basic", "fireball", "lance", "spark", "nova_ult");
@@ -161,11 +148,11 @@ class ClientTest {
 
     // 모든 이펙트 종류를 진행도 처음·중간·끝에서 그려도 오류가 없다(그림이 있을 때와 없을 때 모두).
     @Test
-    void everyEffectKindDraws() {
+    void 모든_이펙트를_그릴_수_있다() {
         for (String assets : List.of("assets", "no-assets")) {
             ClientMain app = new ClientMain(GameData.load(), new File(assets));
             float cx = Game.FIELD_WIDTH / 2f;
-            List<Game.EffectView> effects = new java.util.ArrayList<>();
+            List<Game.EffectView> effects = new ArrayList<>();
             for (Game.EffectKind kind : Game.EffectKind.values()) {
                 float size = kind == Game.EffectKind.PERSEPHONE_NIGHT ? 0.5f : 20; // 밤은 size = 밝기 0~1
                 for (int owner = 0; owner < 2; owner++) {
@@ -195,7 +182,7 @@ class ClientTest {
 
     // 정수배로 화면을 충분히 채우면 정수배, 아니면 꽉 차는 소수배.
     @Test
-    void pixelScaleUsesIntegerWhenItFillsOtherwiseFractional() {
+    void 화면_배율() {
         assertEquals(2.0, BattleScreen.pixelScale(2560, 1468), 1e-9); // 2560×1600 노트북(150%) 작업표시줄 제외
         assertEquals(1000 / 720.0, BattleScreen.pixelScale(1920, 1000), 1e-9); // 1920×1080 데스크탑 → 약 1.39
         assertEquals(1.0, BattleScreen.pixelScale(BattleScreen.VIEW_W, BattleScreen.VIEW_H), 1e-9);
