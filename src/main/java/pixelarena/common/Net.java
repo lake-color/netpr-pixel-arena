@@ -97,10 +97,9 @@ public final class Net {
     public record Event(EventType type, int slot, String abilityId, float x, float y) implements Msg {
     }
 
-    // winnerSlot -1 = 무승부. damageDealt[slot] = 그 플레이어가 준 총 피해, hpLeft[slot] = 끝났을 때 남은 체력.
+    // winnerSlot -1 = 무승부. hpLeft[slot] = 끝났을 때 남은 체력.
     // reason 은 두 사람에게 똑같이 가므로 '나/상대' 관점 없이 쓴다.
-    public record Result(int winnerSlot, String reason, List<Integer> damageDealt, List<Integer> hpLeft)
-            implements Msg {
+    public record Result(int winnerSlot, String reason, List<Integer> hpLeft) implements Msg {
     }
 
     // 소켓 하나. 수신·송신 스레드를 따로 둬서 호출자(서버 틱, Swing EDT)가 I/O로 막히지 않는다.

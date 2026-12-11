@@ -111,7 +111,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `client/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
-4. `server/battle/BattleTest`에 판정 테스트를 추가한다. 새 이펙트 종류는 `ClientTest.everyEffectKindDraws`가 자동으로 그려 본다.
+4. `server/battle/BattleTest`에 판정 테스트를 추가한다. 새 이펙트 종류는 `ClientTest.모든_이펙트를_그릴_수_있다`가 자동으로 그려 본다.
 
 ### 화면 확인 방법
 

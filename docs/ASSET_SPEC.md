@@ -290,15 +290,15 @@ JSON에 동작마다 적는 것:
 | 카드 | 투사체 | 이펙트 (`skills/fx/`) |
 |---|---|---|
 | `fireball` | 32 × 32 | `fireball_explode` 64칸 × 6 |
-| `ice_shard` | 16 × 16 | `ice_shard_hit` 32칸 × 4, `slowed` 32칸 × 4 반복(둔화 공용) |
-| `triple_shot` | 16 × 16 | `triple_shot_hit` 32칸 × 4 |
-| `lance` | 32 × 32 | `lance_hit` 32칸 × 4 |
-| `spark` | 32 × 32 | `spark_hit` 64칸 × 4 |
+| `ice_shard` | 16 × 16 | `slowed` 32칸 × 4 반복(둔화 공용) |
+| `triple_shot` | 16 × 16 | — |
+| `lance` | 32 × 32 | — |
+| `spark` | 32 × 32 | — |
 | `meteor` | — | `meteor_warn` 64칸 × 4 반복, `meteor_impact` 96칸 × 6 |
 | `blink` | — | `blink` 64칸 × 6 (떠난 자리 정방향, 나타난 자리 역방향) |
 | `barrier` | — | `barrier` 64칸 × 4 반복 |
-| `vine_snare` | 16 × 16 | `vine_snare_hit` 32칸 × 4 (속박 표시는 기존 `PERSEPHONE_ROOT` 공용) |
-| `homing_orb` | 16 × 16 | `homing_orb_hit` 32칸 × 4 |
+| `vine_snare` | 16 × 16 | — (속박 표시는 기존 `PERSEPHONE_ROOT` 공용) |
+| `homing_orb` | 16 × 16 | — |
 | `heal` | — | `heal` 64칸 × 6 |
 | `haste` | — | `haste` 48칸 × 4 반복(발밑) |
 

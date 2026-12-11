@@ -125,7 +125,7 @@ final class MatchRunner {
             task.cancel(false);
         }
         List<Integer> hpLeft = List.of(world.character(0).hp(), world.character(1).hp());
-        Net.Result result = new Net.Result(winner, reason, List.of(damageDealt[0], damageDealt[1]), hpLeft);
+        Net.Result result = new Net.Result(winner, reason, hpLeft);
         for (ClientSession c : players) {
             c.send(result);
             c.leaveMatch();

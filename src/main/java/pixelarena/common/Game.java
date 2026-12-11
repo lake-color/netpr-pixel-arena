@@ -143,8 +143,7 @@ public final class Game {
     // abilityIds / cooldown 목록은 Ability 순서.
     // empowered = 노바 궁극기 강화 중. hidden = 류헌 궁극기로 숨은 중(본인 화면에만 오고, 상대 화면에는 아예 안 온다).
     // shield = 남은 보호막(체력보다 먼저 깎임, 페르세포네 궁극기).
-    public record PlayerView(int slot, String characterId, float x, float y, float facingX, float facingY,
-                             int hp, int maxHp, int shield, List<String> abilityIds,
+    public record PlayerView(int slot, String characterId, float x, float y, int hp, int maxHp, int shield, List<String> abilityIds,
                              List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs,
                              boolean empowered, boolean hidden) implements Serializable {
     }

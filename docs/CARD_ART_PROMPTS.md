@@ -104,7 +104,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: sharp crystal ice shards shooting forward through cold mist, pale cyan and white, frost forming on the ground, deep blue night background. No text.` |
 | 아이콘 | `Simple bold game skill icon: three sharp light-blue ice crystals fanning upward, white highlights, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art sprite of one thin ice shard flying upward: diamond-shaped pale cyan crystal with a white tip, tiny frost sparkles trailing down. Plain background, no text.` |
-| 이펙트 `ice_shard_hit` | `Pixel art hit effect idea, 4 stages: ice shard cracks, splinters burst outward, small frost cloud, fading sparkles. Pale cyan and white, plain background, no text.` |
 | 이펙트 `slowed` (둔화 표시, 공용) | `Pixel art status effect idea, 4 looping frames: a thin icy ring on the ground under a character's feet with small frost crystals slowly circling, pale blue. Top-down 3/4 view, plain background, no text.` |
 
 ### 2.3 트리플 샷 `triple_shot` — 30도 부채꼴 3발
@@ -114,7 +113,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: three glowing green-gold energy arrows fired at once in a fan shape from an ornate crossbow, motion streaks, forest ruins at dusk behind. No text.` |
 | 아이콘 | `Simple bold game skill icon: three small arrows spreading upward in a fan, green and gold, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art sprite of one small glowing energy arrowhead flying upward, green-gold, short light trail downward. Plain background, no text.` |
-| 이펙트 `triple_shot_hit` | `Pixel art small hit spark idea, 4 stages: green-gold star flash, cross-shaped sparks, small ring, fading dots. Plain background, no text.` |
 
 ### 2.4 랜스 `lance` — 아주 빠르고 멀리 가는 빛의 창, 20 피해
 
@@ -123,7 +121,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: a long spear made of holy golden light hurled forward, piercing through darkness, bright white tip, light streak behind, cathedral ruins. No text.` |
 | 아이콘 | `Simple bold game skill icon: a diagonal golden light spear with a sharp white tip, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art sprite of a long thin golden light spear flying straight upward, sharp white spearhead at the top, short glowing trail downward. Plain background, no text.` |
-| 이펙트 `lance_hit` | `Pixel art hit effect idea, 4 stages: sharp white-gold flash, light shards bursting outward, thin ring, fading glints. Plain background, no text.` |
 
 ### 2.5 스파크 `spark` — 짧은 사거리 큰 번개 구슬, 맞으면 40px 밀쳐냄
 
@@ -132,7 +129,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: a crackling ball of violet lightning held between two hands, arcs of electricity jumping out, purple storm clouds behind. No text.` |
 | 아이콘 | `Simple bold game skill icon: a zigzag lightning bolt inside a violet energy orb, white core, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art sprite of a large round ball of violet lightning: white core, small electric arcs sticking out in all directions. Plain background, no text.` |
-| 이펙트 `spark_hit` | `Pixel art electric impact idea, 4 stages: bright violet burst, lightning arcs shooting outward like a shockwave, crackling ring, fading sparks. Plain background, no text.` |
 
 ### 2.6 메테오 `meteor` — 상대가 선 자리에 0.8초 뒤 낙하(반경 76, 24 피해)
 
@@ -166,7 +162,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: thorny green vines bursting from the ground and wrapping around a running warrior's legs, glowing seed pod in the foreground, forest magic sparks. No text.` |
 | 아이콘 | `Simple bold game skill icon: two twisting green vines with three small leaves, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art projectile idea: a dark green seed pod with two short curling vine tendrils trailing behind it, top-down view, pointing up, plain background, no text.` |
-| 이펙트 `vine_snare_hit` | `Pixel art hit effect idea, 4 stages: seed cracks open, vines snap outward, leaves scatter, small green sparkles fade. Top-down 3/4 view, plain background, no text.` |
 
 ### 2.10 추적 구체 `homing_orb` — 상대 쪽으로 휘어 오는 구체
 
@@ -175,7 +170,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | 카드 그림 | `Dark fantasy pixel art game card illustration: a glowing teal orb with a curved dotted light trail bending around a pillar toward a fleeing target, arcane runes in the air. No text.` |
 | 아이콘 | `Simple bold game skill icon: a teal glowing sphere at the end of a curved dotted trail, dark outline, plain dark background. No text.` |
 | 투사체 | `Pixel art projectile idea: a small teal energy sphere with a bright white core and one tiny orbiting spark, plain background, no text.` |
-| 이펙트 `homing_orb_hit` | `Pixel art hit effect idea, 4 stages: teal flash, ring of light expands, small shards scatter, fade. Top-down 3/4 view, plain background, no text.` |
 
 ### 2.11 회복의 빛 `heal` — 체력 16 회복
 
@@ -209,17 +203,11 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `skills/projectile/lance.png` | 1.3 | 32 × 32 | — | grid 32, block 32, about 30 long 6 wide |
 | `skills/projectile/spark.png` | 1.3 | 32 × 32 | — | grid 32, block 32, about 28 long 28 wide (둥근 공) |
 | `skills/fx/fireball_explode.png` | 1.4 | 64칸 × 6 | 6 | 3 × 2, 1536 × 1024, B 8 |
-| `skills/fx/ice_shard_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
-| `skills/fx/triple_shot_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
-| `skills/fx/lance_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
-| `skills/fx/spark_hit.png` | 1.4 | 64칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 8 |
 | `skills/fx/slowed.png` | 1.4 | 32칸 × 4 (반복) | 4 | 2 × 2, 1024 × 1024, B 16 |
 | `skills/fx/meteor_warn.png` | 1.4 | 64칸 × 4 (반복) | 4 | 2 × 2, 1024 × 1024, B 8 |
 | `skills/fx/meteor_impact.png` | 1.4 | 96칸 × 6 | 6 | 3 × 2, 1728 × 1152, B 6 |
 | `skills/fx/blink.png` | 1.4 | 64칸 × 6 | 6 | 3 × 2, 1536 × 1024, B 8 |
 | `skills/fx/barrier.png` | 1.4 | 64칸 × 4 (반복) | 4 | 2 × 2, 1024 × 1024, B 8 |
-| `skills/fx/vine_snare_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
-| `skills/fx/homing_orb_hit.png` | 1.4 | 32칸 × 4 | 4 | 2 × 2, 1024 × 1024, B 16 |
 | `skills/fx/heal.png` | 1.4 | 64칸 × 6 | 6 | 3 × 2, 1536 × 1024, B 8 |
 | `skills/fx/haste.png` | 1.4 | 48칸 × 4 (반복) | 4 | 2 × 2, 1536 × 1536, B 16 |
 
@@ -251,7 +239,6 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `fireball_explode` | 폭발 반지름 × 2.6 = 78 | |
 | `meteor_warn` / `meteor_impact` | 반지름 × 2.2 = 84 / × 2.6 = 99 | |
 | `blink`, `barrier` | 64 | 캐릭터 중심 기준 |
-| `*_hit` | 그림 원래 크기 | 맞은 자리 중심, 0.32초 |
 | `slowed` | 40 | 캐릭터 발밑 |
 
 지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 임시 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 임시 그림이 들어 있다. 같은 이름으로 덮어쓴다. 파일을 넣으면 다시 빌드할 필요 없이 다음 실행부터 보인다.

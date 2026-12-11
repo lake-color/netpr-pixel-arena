@@ -111,8 +111,8 @@ class ClientTest {
         }
         app.main.keySettings.cancelCapture();
         app.title.showError("오류");
-        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(100, 30), List.of(70, 0)), 0, List.of("alice", "bob"), List.of("nova", "ryuheon"));
-        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(100, 100), List.of(0, 0)), 1, List.of("alice", "bob"), List.of("nova", "ryuheon"));
+        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(70, 0)), 0, List.of("alice", "bob"), List.of("nova", "ryuheon"));
+        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(0, 0)), 1, List.of("alice", "bob"), List.of("nova", "ryuheon"));
     }
 
     // 1P든 2P든 내 캐릭터는 화면 아래, 상대는 위에 그려진다.
@@ -125,9 +125,9 @@ class ClientTest {
         List<Integer> total = List.of(1000, 3000, 7000, 3500, 20000);
         float cx = Game.FIELD_WIDTH / 2f;
         app.snapshot = new Game.Snapshot(1, List.of(
-                new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, 0, ids, zero,
+                new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 100, 100, 0, ids, zero,
                         total, false, false),
-                new Game.PlayerView(1, "nova", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, 0, ids, zero, total, false, false)),
+                new Game.PlayerView(1, "nova", cx, Game.SPAWN_MARGIN, 100, 100, 0, ids, zero, total, false, false)),
                 List.of(), List.of(), Game.MATCH_TIME_MS, 0, List.of());
         // 캔버스와 같은 크기 → 1배. 중앙선(캔버스 y) 위가 상대 진영, 아래가 내 진영.
         app.battle.setSize(BattleScreen.VIEW_W, BattleScreen.VIEW_H);
@@ -163,9 +163,9 @@ class ClientTest {
             }
             List<Integer> five = List.of(0, 0, 0, 0, 0);
             app.snapshot = new Game.Snapshot(1, List.of(
-                    new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 0, -1, 100, 100, 0,
+                    new Game.PlayerView(0, "nova", cx, Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, 100, 100, 0,
                             List.of("nova_basic", "fireball", "lance", "spark", "nova_ult"), five, five, false, false),
-                    new Game.PlayerView(1, "persephone", cx, Game.SPAWN_MARGIN, 0, 1, 100, 100, 0,
+                    new Game.PlayerView(1, "persephone", cx, Game.SPAWN_MARGIN, 100, 100, 0,
                             List.of("persephone_basic", "fireball", "lance", "spark", "persephone_ult"), five, five,
                             false, false)),
                     List.of(), effects, Game.MATCH_TIME_MS, 0, List.of());

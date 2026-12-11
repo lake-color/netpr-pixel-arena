@@ -421,7 +421,7 @@ public abstract class GameCharacter {
         ids.add(ultimate.id());
         left.add((int) Math.ceil(ultimateCooldownMs));
         total.add(ultimateCooldownTotalMs);
-        return new Game.PlayerView(slot, character.id(), (float) x, (float) y, 0, Game.forwardY(slot), hp,
+        return new Game.PlayerView(slot, character.id(), (float) x, (float) y, hp,
                 character.maxHp(), shield(), ids, left, total, empowered(), hidden());
     }
 }

@@ -258,7 +258,7 @@ class GameServerTest {
         assertTrue(a.await(Net.QueueState.class, q -> q.queued()).queued(), "다시 매칭할 수 있다");
     }
 
-    // 끝까지 싸우면 결과에 승자·준 피해·남은 체력이 담긴다.
+    // 끝까지 싸우면 결과에 승자·남은 체력이 담긴다.
     @Test
     void 끝까지_싸우면_결과가_나온다() throws Exception {
         TestClient a = joined("alice");
@@ -270,7 +270,6 @@ class GameServerTest {
         a.conn.send(new Net.Input(all));
         Net.Result r = a.await(Net.Result.class);
         assertEquals(slot, r.winnerSlot());
-        assertTrue(r.damageDealt().get(slot) >= 100);
         assertEquals(0, r.hpLeft().get(1 - slot), "진 쪽 남은 체력 0");
         assertTrue(r.hpLeft().get(slot) > 0, "이긴 쪽은 체력이 남아 있다");
     }
@@ -305,7 +304,7 @@ class GameServerTest {
                 public void onClosed(Connection c) {
                 }
             });
-            Game.PlayerView p = new Game.PlayerView(0, "nova", 1, 2, 0, 1, 100, 100, 0,
+            Game.PlayerView p = new Game.PlayerView(0, "nova", 1, 2, 100, 100, 0,
                     List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1), false, false);
             Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4, 5);
             for (int i = 0; i < count; i++) {
