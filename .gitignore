@@ -39,3 +39,9 @@ desktop.ini
 *.local.properties
 local.properties
 
+
+# ===== 과거 보고서·제출 자료 (커밋하지 않음) =====
+docs/*주차*
+*.zip
+*.hwp
+*.hwpx
