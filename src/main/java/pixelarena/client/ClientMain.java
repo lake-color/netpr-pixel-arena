@@ -1,7 +1,6 @@
 package pixelarena.client;
 
 import java.awt.CardLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
@@ -13,14 +12,12 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
@@ -96,9 +93,7 @@ public final class ClientMain implements Connection.Listener {
     final Settings settings;
     final Keys keys = new Keys();
     private final Sound sound;
-    private final File assetDir;
-    private final Map<String, Optional<BufferedImage>> images = new HashMap<>();
-    private final Map<String, Optional<Sprites>> sprites = new HashMap<>();
+    final Assets assets;
     private final CardLayout cards = new CardLayout();
     final JPanel root = new JPanel(cards);
     final TitleScreen title;
@@ -128,7 +123,7 @@ public final class ClientMain implements Connection.Listener {
 
     ClientMain(GameData data, File assetDir, Settings settings) {
         this.data = data;
-        this.assetDir = assetDir;
+        this.assets = new Assets(data, assetDir);
         this.settings = settings;
         this.sound = new Sound(assetDir);
         this.muted = settings.getBoolean("muted", false);
@@ -159,7 +154,7 @@ public final class ClientMain implements Connection.Listener {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
         frame.setGlassPane(fx);
-        BufferedImage icon = image("ui/app_icon.png"); // 창·작업표시줄 아이콘
+        BufferedImage icon = assets.image("ui/app_icon.png"); // 창·작업표시줄 아이콘
         if (icon != null) {
             frame.setIconImage(icon);
         }
@@ -222,6 +217,23 @@ public final class ClientMain implements Connection.Listener {
         }
     }
 
+    // 우측 상단 음소거 토글(타이틀·메인). 상태는 앱 전체에서 하나.
+    JToggleButton muteButton() {
+        JToggleButton b = Ui.styled(new JToggleButton(), Ui.Style.NORMAL, 13);
+        Runnable sync = () -> {
+            b.setSelected(muted);
+            b.setText(muted ? "소리 꺼짐" : "소리 켜짐");
+        };
+        b.addActionListener(e -> {
+            setMuted(b.isSelected());
+            sync.run();
+        });
+        // 다른 화면에서 바꾼 상태를 보일 때마다 맞춘다.
+        b.addHierarchyListener(e -> sync.run());
+        sync.run();
+        return b;
+    }
+
     void setMuted(boolean muted) {
         this.muted = muted;
         settings.put("muted", String.valueOf(muted));
@@ -234,44 +246,6 @@ public final class ClientMain implements Connection.Listener {
 
     void saveKeys() {
         settings.put(keysSetting(), keys.encode());
-    }
-
-    BufferedImage image(String path) {
-        if (path == null || path.isBlank()) {
-            return null;
-        }
-        // 없는 파일도 캐시해서 매 프레임 디스크를 다시 보지 않는다. 없으면 null.
-        return images.computeIfAbsent(path, p -> Optional.ofNullable(readImage(p))).orElse(null);
-    }
-
-    // 캐시 없이 파일만 읽는다(백그라운드 스레드용: image()의 캐시는 화면 스레드 전용). 없거나 못 읽으면 null.
-    BufferedImage readImage(String path) {
-        File f = new File(assetDir, path);
-        try {
-            return f.isFile() ? ImageIO.read(f) : null;
-        } catch (IOException e) {
-            return null;
-        }
-    }
-
-    // 캐릭터 그림(<캐릭터 그림 폴더>의 동작·이펙트). 그림 폴더가 없으면 null.
-    Sprites sprites(String characterId) {
-        return sprites.computeIfAbsent(characterId,
-                id -> Optional.ofNullable(Sprites.load(assetDir, data.character(id).art()))).orElse(null);
-    }
-
-    // 데이터(common data/*.properties)에 적힌 색. id 는 데이터에 있는 캐릭터만 온다(서버가 검증).
-    Color characterColor(String id) {
-        return new Color(data.character(id).color());
-    }
-
-    Color cutinColor(String id) {
-        return new Color(data.character(id).cutinColor());
-    }
-
-    Color cardColor(String id) {
-        GameData.Card c = data.card(id);
-        return c == null ? Ui.MUTED : new Color(c.color());
     }
 
     // ===== 서버 연결 =====
@@ -390,7 +364,7 @@ public final class ClientMain implements Connection.Listener {
                 }
                 main.updateRecord();
                 battle.finish(knockedOut, r, () -> {
-                    result.showResult(r, mySlot, names, characterIds);
+                    result.showResult(r);
                     show(RESULT);
                     playSound(r.winnerSlot() < 0 ? "draw" : r.winnerSlot() == mySlot ? "win" : "lose");
                 });

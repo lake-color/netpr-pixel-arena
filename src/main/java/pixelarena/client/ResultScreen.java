@@ -13,7 +13,6 @@ import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
-import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.Timer;
@@ -80,15 +79,17 @@ final class ResultScreen extends JPanel {
         back.setBounds((getWidth() - w) / 2, getHeight() - d.height - Math.max(24, getHeight() / 14), w, d.height);
     }
 
-    // nicknames·characterIds: 슬롯 순서. 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
-    void showResult(Net.Result r, int mySlot, List<String> nicknames, List<String> characterIds) {
+    // 내 슬롯·닉네임·캐릭터는 ClientMain(mySlot, names, characterIds)에서 읽는다.
+    // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
+    void showResult(Net.Result r) {
+        int mySlot = app.mySlot;
         winner = r.winnerSlot() < 0 ? -1 : r.winnerSlot() == mySlot ? 0 : 1;
         outcome = winner < 0 ? Outcome.DRAW : winner == 0 ? Outcome.WIN : Outcome.LOSE;
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? mySlot : 1 - mySlot;
-            names[i] = nicknames.get(slot);
+            names[i] = app.names.get(slot);
             hp[i] = r.hpLeft().get(slot);
-            characters[i] = characterIds.get(slot);
+            characters[i] = app.characterIds.get(slot);
             maxHp[i] = app.data.character(characters[i]).maxHp();
         }
         shownAt = Ui.millis();
@@ -101,7 +102,7 @@ final class ResultScreen extends JPanel {
         Graphics2D g = Ui.smooth(g0);
         int w = getWidth();
         int h = getHeight();
-        BufferedImage bg = app.image(outcome.image);
+        BufferedImage bg = app.assets.image(outcome.image);
         if (bg != null) {
             Ui.drawImage(g, bg, 0, 0, w, h, true);
         } else {
@@ -175,7 +176,7 @@ final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(Color.BLACK, 150));
         g.fill(frame);
         GameData.Character ch = app.data.character(characters[i]);
-        Sprites sprites = app.sprites(ch.id());
+        Sprites sprites = app.assets.sprites(ch.id());
         if (sprites != null) {
             Graphics2D f = (Graphics2D) g.create();
             f.clip(frame);

@@ -273,7 +273,7 @@ final class BattleOverlay {
         g.draw(band);
         g.setStroke(new BasicStroke(1f));
         GameData.Character ch = app.data.character(app.characterIds.get(slot));
-        Sprites sprites = app.sprites(ch.id());
+        Sprites sprites = app.assets.sprites(ch.id());
         int size = 128;
         int sx = mine ? dx + 26 : dx + w - 26 - size;
         if (sprites != null) {

@@ -111,8 +111,12 @@ class ClientTest {
         }
         app.main.keySettings.cancelCapture();
         app.title.showError("오류");
-        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(70, 0)), 0, List.of("alice", "bob"), List.of("nova", "ryuheon"));
-        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(0, 0)), 1, List.of("alice", "bob"), List.of("nova", "ryuheon"));
+        app.names = List.of("alice", "bob");
+        app.characterIds = List.of("nova", "ryuheon");
+        app.mySlot = 0;
+        app.result.showResult(new Net.Result(0, "체력 0으로 쓰러짐", List.of(70, 0)));
+        app.mySlot = 1;
+        app.result.showResult(new Net.Result(-1, "동시에 쓰러짐", List.of(0, 0)));
     }
 
     // 1P든 2P든 내 캐릭터는 화면 아래, 상대는 위에 그려진다.

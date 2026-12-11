@@ -311,7 +311,7 @@ final class CardTab extends JPanel {
             }
             GameData.Card card = app.data.card(id);
             GameData.Skill s = app.data.skill(card.skillId());
-            Color c = app.cardColor(id);
+            Color c = app.assets.cardColor(id);
             g.setFont(Ui.font(Font.BOLD, 16));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(c);

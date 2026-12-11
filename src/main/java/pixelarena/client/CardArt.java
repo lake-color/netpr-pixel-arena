@@ -30,7 +30,7 @@ final class CardArt {
     static void paintCard(Graphics2D g, ClientMain app, GameData.Card card, int w, int h, boolean dim,
                           boolean picked, boolean hover) {
         GameData.Skill s = app.data.skill(card.skillId());
-        Color c = app.cardColor(card.id());
+        Color c = app.assets.cardColor(card.id());
         int bannerH = Math.max(22, h / 6);
 
         // 바깥 틀: 카드 색 테두리 2겹
@@ -46,7 +46,7 @@ final class CardArt {
         int ay = 6;
         int aw = w - 12;
         int ah = h - 12 - bannerH;
-        BufferedImage art = app.image(card.image());
+        BufferedImage art = app.assets.image(card.image());
         Graphics2D a = (Graphics2D) g.create();
         a.clip(Ui.chamfer(ax, ay, aw, ah, 4));
         if (art != null) {

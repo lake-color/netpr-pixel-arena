@@ -9,6 +9,11 @@ import pixelarena.common.Game.EventType;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
+import pixelarena.server.battle.character.Nazar;
+import pixelarena.server.battle.character.Nova;
+import pixelarena.server.battle.character.OscarCrucia;
+import pixelarena.server.battle.character.Persephone;
+import pixelarena.server.battle.character.Ryuheon;
 
 // 전투 한 판(1:1). 전장 위의 것(캐릭터 둘, 투사체, 잠깐 이펙트)을 들고 매 틱 순서대로 움직이게 한다.
 // 궁극기 정지·컷신과 승패를 정하고, 받는 사람별 화면 정보를 만든다. 네트워크는 모른다.
@@ -102,10 +107,22 @@ public final class Battle {
 
     // random: 페르세포네 참격 기울기, 숨은 상대일 때 참격 위치(테스트에서 고정).
     public Battle(GameData data, Loadout slot0, Loadout slot1, Random random) {
-        characters = new GameCharacter[]{GameCharacter.create(0, data, slot0), GameCharacter.create(1, data, slot1)};
+        characters = new GameCharacter[]{create(0, data, slot0), create(1, data, slot1)};
         this.random = random;
         sortInto(updateOrder, GameCharacter.UPDATE_ORDER);
         sortInto(effectOrder, GameCharacter.EFFECT_ORDER);
+    }
+
+    // 캐릭터 id → 그 캐릭터 클래스(character/).
+    private static GameCharacter create(int slot, GameData data, Loadout loadout) {
+        return switch (loadout.characterId()) {
+            case "nova" -> new Nova(slot, data, loadout);
+            case "ryuheon" -> new Ryuheon(slot, data, loadout);
+            case "persephone" -> new Persephone(slot, data, loadout);
+            case "oscar_crucia" -> new OscarCrucia(slot, data, loadout);
+            case "nazar" -> new Nazar(slot, data, loadout);
+            default -> throw new IllegalArgumentException("구현이 없는 캐릭터: " + loadout.characterId());
+        };
     }
 
     private void sortInto(List<GameCharacter> out, List<String> order) {

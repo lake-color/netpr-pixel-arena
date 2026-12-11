@@ -227,7 +227,7 @@ final class BattleScreen extends JPanel {
             return;
         }
         if (background == null) {
-            background = app.image("arenas/" + arena + ".png");
+            background = app.assets.image("arenas/" + arena + ".png");
         }
         tickClock(snap.freezeLeftMs() > 0);
         // 물리 픽셀 기준 배율과 위치(Windows 배율 무시).
@@ -327,7 +327,7 @@ final class BattleScreen extends JPanel {
         double r = hh;
         // 내 캐릭터는 뒷모습, 상대는 정면. 동작(대기·이동·공격·피격·쓰러짐)은 시트에서 고른다.
         // 판정: 몸통 사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변.
-        Sprites sprites = app.sprites(p.characterId());
+        Sprites sprites = app.assets.sprites(p.characterId());
         Color color = mine ? Ui.MINE : Ui.ENEMY;
         if (sprites != null) {
             BufferedImage img = pose(sprites, p.slot(), x, y, mine);

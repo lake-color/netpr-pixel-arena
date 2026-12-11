@@ -87,7 +87,7 @@ final class EffectRenderer {
     }
 
     Sprites sprites(String characterId) {
-        return app.sprites(characterId);
+        return app.assets.sprites(characterId);
     }
 
     // 주인 캐릭터 그림 칸 안의 (cx, cy) 지점 → 화면 좌표. 주인이 안 보이면 null.
@@ -566,7 +566,7 @@ final class EffectRenderer {
 
     private void drawSlashArt(Graphics2D g, double x1, double y1, double x2, double y2, double width, float t,
                               Color team) {
-        BufferedImage img = app.image("characters/persephone/fx/slash_" + (t < 0.2f ? 1 : t < 0.65f ? 2 : 3) + ".png");
+        BufferedImage img = app.assets.image("characters/persephone/fx/slash_" + (t < 0.2f ? 1 : t < 0.65f ? 2 : 3) + ".png");
         double len = Math.hypot(x2 - x1, y2 - y1);
         if (img == null || len < 1) {
             return;
@@ -665,7 +665,7 @@ final class EffectRenderer {
     // 그림 줄(assets 기준 경로)의 칸들. 없으면 빈 배열.
     private BufferedImage[] frames(String path) {
         return frameCache.computeIfAbsent(path, p -> {
-            BufferedImage strip = p == null ? null : app.image(p);
+            BufferedImage strip = p == null ? null : app.assets.image(p);
             if (strip == null || strip.getHeight() == 0) {
                 return NO_FRAMES;
             }
@@ -706,7 +706,7 @@ final class EffectRenderer {
             case CARD_HEAL -> {
                 drawCell(g, cardFrame("heal", t, team), x, y, 96, 0, 0, 1);
                 if (r > 0) { // 회복량
-                    Ui.shadowText(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), app.cardColor("heal"), 13);
+                    Ui.shadowText(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), app.assets.cardColor("heal"), 13);
                 }
             }
             default -> {

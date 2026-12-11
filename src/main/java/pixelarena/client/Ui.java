@@ -256,23 +256,6 @@ final class Ui {
         }
     }
 
-    // 우측 상단 음소거 토글. 상태는 앱 전체에서 하나.
-    static JToggleButton muteButton(ClientMain app) {
-        JToggleButton b = styled(new JToggleButton(), Style.NORMAL, 13);
-        Runnable sync = () -> {
-            b.setSelected(app.muted);
-            b.setText(app.muted ? "소리 꺼짐" : "소리 켜짐");
-        };
-        b.addActionListener(e -> {
-            app.setMuted(b.isSelected());
-            sync.run();
-        });
-        // 다른 화면에서 바꾼 상태를 보일 때마다 맞춘다.
-        b.addHierarchyListener(e -> sync.run());
-        sync.run();
-        return b;
-    }
-
     // ===== 대화상자: Swing 기본 창 대신 게임 판 모양(제목줄 없음, 창 가운데). Esc = 취소, Enter = 확인 =====
 
     // 예/아니요. 확인을 누르면 true.

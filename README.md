@@ -69,7 +69,7 @@ src/main/java/pixelarena/
     ClientSession.java   접속 하나: 받은 메시지를 로비(로비 잠금 안)나 진행 중인 경기(잠금 없이)로 넘긴다
     MatchRunner.java     경기 한 판: 60Hz로 Battle 진행, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·끊김, 결과
     battle/              전투 규칙 (네트워크를 모른다)
-      Battle.java          전장: 캐릭터 둘·투사체·잠깐 이펙트를 매 틱 움직임, 궁극기 정지·컷신, 승패, 받는 사람별 상태(snapshot).
+      Battle.java          전장: 캐릭터 둘(id → 캐릭터 클래스)·투사체·잠깐 이펙트를 매 틱 움직임, 궁극기 정지·컷신, 승패, 받는 사람별 상태(snapshot).
                            캐릭터가 쓰는 도구도 여기: damage(받는 피해 계산 순서는 명세 5장), fireProjectile, addTimedEffect, effect, randomEnemyPoint
       GameCharacter.java   캐릭터 공통 부모: 위치·체력·보호막·이동, 누르는 키, 버프/디버프, 쿨타임, 기본 공격 시전(castMs), 카드 3칸.
                            자식이 구현: basicAttack, ultimateAttack, update, onStatusEnded, addEffects, incomingDamage
@@ -78,13 +78,16 @@ src/main/java/pixelarena/
       Hitbox.java          충돌 계산(원, 띠, 선분 띠, 세로 기둥)
       character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
-    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결, 그림 폴더 찾기·캐시, 전적, 음소거
+    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결·메시지 처리, 그림 폴더 찾기, 전적, 음소거
+    Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
     Settings.java        다음 실행에도 남는 설정(닉네임·서버 주소·키·덱·캐릭터·소리)
     Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
     SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
     TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
-    MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록)
+    MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록) 전환, 매칭·방 동안 잠금
     CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
+    MatchTab.java        캐릭터·매칭 탭: 일러스트·얼굴 줄·능력치로 캐릭터 고르기 + 빠른 매칭
+    RoomTab.java         방 목록 탭: 방 목록·만들기·입장 / 방 안(두 사람, 전장 고르기, 준비, 나가기)
     CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
     KeyPanel.java        키 설정 창
     ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
@@ -109,7 +112,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 
 1. `character_skills.properties`에 기술과 필요한 키를 추가한다(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
-   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `GameCharacter.create()`와 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
+   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `Battle.create()`와 `GameCharacter`의 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
 3. 그리기: `client/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. `server/battle/BattleTest`에 판정 테스트를 추가한다. 새 이펙트 종류는 `ClientTest.모든_이펙트를_그릴_수_있다`가 자동으로 그려 본다.
 

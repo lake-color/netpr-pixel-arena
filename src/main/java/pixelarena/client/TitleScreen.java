@@ -38,7 +38,7 @@ final class TitleScreen extends JPanel {
         setBackground(Ui.BG);
         setLayout(null); // 위치는 doLayout 에서 창 크기 비율로 정한다
 
-        mute = Ui.muteButton(app);
+        mute = app.muteButton();
         add(mute);
 
         // 반투명 어두운 판 위에 기존 버튼들
@@ -130,7 +130,7 @@ final class TitleScreen extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        BufferedImage bg = app.image(BACKGROUND);
+        BufferedImage bg = app.assets.image(BACKGROUND);
         if (bg != null) {
             Ui.drawImage((Graphics2D) g, bg, 0, 0, getWidth(), getHeight(), true);
         }

@@ -108,7 +108,7 @@ final class Hud {
         int left = me.cooldownLeftMs().get(a.ordinal());
         int total = Math.max(1, me.cooldownTotalMs().get(a.ordinal()));
         boolean ready = left == 0;
-        Color accent = ult ? Ui.GOLD : card ? app.cardColor(skill.id()) : new Color(150, 170, 210);
+        Color accent = ult ? Ui.GOLD : card ? app.assets.cardColor(skill.id()) : new Color(150, 170, 210);
 
         Polygon box = Ui.chamfer(x, y, w, h, 5);
         g.setColor(ult ? new Color(58, 42, 20) : new Color(30, 33, 46));
@@ -117,12 +117,12 @@ final class Hud {
         art.clip(box);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
         int artH = h - 13; // 아래 이름 줄을 뺀 높이
-        BufferedImage icon = skill != null ? app.image(skill.icon()) : null;
+        BufferedImage icon = skill != null ? app.assets.image(skill.icon()) : null;
         if (icon != null) {
             Ui.drawImage(art, icon, x + 2, y + 2, w - 4, artH - 2, false);
         } else if (!card) { // 아이콘이 없는 캐릭터 기술은 얼굴
             int d = artH - 2;
-            Ui.portrait(art, app.sprites(me.characterId()), x + w / 2 - d / 2.0, y + artH / 2 + 1 - d / 2.0, d,
+            Ui.portrait(art, app.assets.sprites(me.characterId()), x + w / 2 - d / 2.0, y + artH / 2 + 1 - d / 2.0, d,
                     Ui.alpha(accent, 50), accent, 1f);
         }
         art.dispose();

@@ -99,7 +99,7 @@ final class CutinRenderer {
         double len = 1000;
         Rectangle2D band = new Rectangle2D.Double(-len / 2, -thick / 2, len, thick);
         g.clip(band);
-        Color base = app.cutinColor(c.characterId());
+        Color base = app.assets.cutinColor(c.characterId());
         // 배경: 캐릭터 색 그라데이션
         g.setPaint(new GradientPaint(0, (float) (-thick / 2), base.darker().darker(), 0, (float) (thick / 2),
                 base));
@@ -229,7 +229,7 @@ final class CutinRenderer {
     private List<BufferedImage> loadCutinArt(String id) {
         List<BufferedImage> frames = new ArrayList<>();
         String dir = app.data.character(id).art() + "/cutin/";
-        for (BufferedImage img; (img = app.readImage(dir + (frames.size() + 1) + ".png")) != null; ) {
+        for (BufferedImage img; (img = app.assets.readImage(dir + (frames.size() + 1) + ".png")) != null; ) {
             frames.add(img);
         }
         return List.copyOf(frames);

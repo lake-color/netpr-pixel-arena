@@ -6,11 +6,6 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
-import pixelarena.server.battle.character.Nazar;
-import pixelarena.server.battle.character.Nova;
-import pixelarena.server.battle.character.OscarCrucia;
-import pixelarena.server.battle.character.Persephone;
-import pixelarena.server.battle.character.Ryuheon;
 
 // 전장 위 캐릭터 한 명. 모든 캐릭터에 공통인 것은 여기서, 캐릭터마다 다른 것은 자식 클래스(character/)가 한다.
 //   공통: 위치·체력·이동, 누르는 키, 버프/디버프, 쿨타임(기본 공격·궁극기), 카드 슬롯 3칸
@@ -25,17 +20,6 @@ public abstract class GameCharacter {
     // 이펙트 순서. 클라이언트가 이 순서대로 겹쳐 그린다(예: 페르세포네 밤이 류헌 피격선보다 아래).
     static final List<String> EFFECT_ORDER =
             List.of("nova", "persephone", "ryuheon", "oscar_crucia", "nazar");
-
-    static GameCharacter create(int slot, GameData data, Loadout loadout) {
-        return switch (loadout.characterId()) {
-            case "nova" -> new Nova(slot, data, loadout);
-            case "ryuheon" -> new Ryuheon(slot, data, loadout);
-            case "persephone" -> new Persephone(slot, data, loadout);
-            case "oscar_crucia" -> new OscarCrucia(slot, data, loadout);
-            case "nazar" -> new Nazar(slot, data, loadout);
-            default -> throw new IllegalArgumentException("구현이 없는 캐릭터: " + loadout.characterId());
-        };
-    }
 
     // 대전 시작 직후 궁극기 쿨타임의 최솟값. 캐릭터별 값(궁극기의 startCooldownMs)이 이보다 작으면 이 값을 쓴다.
     static final int MIN_ULTIMATE_START_COOLDOWN_MS = 5000;
