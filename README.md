@@ -100,8 +100,7 @@ src/main/java/pixelarena/
     asset/               그림·소리
       Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
       Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
-      Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
-      SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
+      Sound.java           효과음 재생: assets/sounds/*.wav 를 읽어 출력 하나에 여러 소리를 섞음
     ui/                  화면 공통
       Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소)
       ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
@@ -168,7 +167,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
-| 효과음 | 코드로 만든 소리 17종(버튼·피격·카드·시작·결과·초읽기). 피격음은 작게, 기본 공격·궁극기는 소리 없음 | `SoundBank`, `ClientMain.playSound` |
+| 효과음 | `assets/sounds/` wav 17종(버튼·피격·카드·시작·결과·초읽기). 피격음은 작게, 기본 공격·궁극기는 소리 없음 | `Sound`, `ClientMain.playSound` |
 | 후속 기능 | 전적 저장, 관전, 다른 PC 접속(지금은 한 PC 안에서만) | - |
 | 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
 

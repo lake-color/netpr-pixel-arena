@@ -23,7 +23,6 @@ import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import pixelarena.client.asset.Assets;
 import pixelarena.client.asset.Sound;
-import pixelarena.client.asset.SoundBank;
 import pixelarena.client.battle.BattleScreen;
 import pixelarena.client.screen.MainScreen;
 import pixelarena.client.screen.ResultScreen;
@@ -54,7 +53,7 @@ public final class ClientMain implements Connection.Listener {
             app.keys.decode(app.settings.get(app.keysSetting(), null));
             app.main.cards.refresh();
             Ui.clickSound = () -> app.playSound("click");
-            Thread warm = new Thread(() -> app.sound.preload(SoundBank.NAMES), "sound-preload"); // 첫 재생 때 멈칫하지 않게
+            Thread warm = new Thread(() -> app.sound.preload(), "sound-preload"); // 첫 재생 때 멈칫하지 않게
             warm.setDaemon(true);
             warm.start();
             app.showWindow();

@@ -1,6 +1,5 @@
 package pixelarena.client.asset;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,11 +14,11 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 
 // 효과음 재생
-// - assets/sounds/<이름>.wav 가 있으면 그것, 없으면 SoundBank 가 만든 소리
+// - 소리 = assets/sounds/<이름>.wav (44.1kHz 모노 16비트). 없으면 소리 없음
 // - 출력 줄 하나에 여러 소리를 섞는다(겹쳐도 끊기거나 '딱' 소리가 나지 않게)
 // - 소리 장치를 못 열면 조용히 끈다(게임은 그대로 진행)
 public final class Sound {
-    private static final int RATE = SoundBank.RATE;
+    private static final int RATE = 44100;
     private static final AudioFormat FORMAT = new AudioFormat(RATE, 16, 1, true, false);
     private static final int BLOCK = 512;          // 한 번에 섞는 샘플 수(약 12ms)
     private static final int MAX_VOICES = 16;      // 동시에 나는 소리 수
@@ -58,10 +57,11 @@ public final class Sound {
         LockSupport.unpark(mixer);
     }
 
-    // 그 이름의 소리를 미리 만들어 둔다(처음 재생 때 멈칫하지 않게).
-    public void preload(String... names) {
-        for (String n : names) {
-            cache.computeIfAbsent(n, this::load);
+    // assets/sounds/ 의 소리를 모두 미리 읽어 둔다(처음 재생 때 멈칫하지 않게).
+    public void preload() {
+        File[] files = new File(assetDir, "sounds").listFiles((d, n) -> n.endsWith(".wav"));
+        for (File f : files == null ? new File[0] : files) {
+            cache.computeIfAbsent(f.getName().replace(".wav", ""), this::load);
         }
     }
 
@@ -131,52 +131,17 @@ public final class Sound {
         }
     }
 
+    // wav → float(-1~1). 없거나 못 읽으면 빈 소리.
     private float[] load(String name) {
-        File wav = new File(assetDir, "sounds/" + name + ".wav");
-        if (wav.isFile()) {
-            try {
-                return readWav(wav);
-            } catch (Exception | LinkageError e) {
-                // 읽지 못하면 만든 소리로
+        try (AudioInputStream in = AudioSystem.getAudioInputStream(new File(assetDir, "sounds/" + name + ".wav"))) {
+            byte[] b = in.readAllBytes();
+            float[] out = new float[b.length / 2];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = (short) ((b[i * 2] & 0xff) | (b[i * 2 + 1] << 8)) / 32768f;
             }
-        }
-        float[] s = SoundBank.make(name);
-        return s == null ? new float[0] : s;
-    }
-
-    // wav → 44.1kHz 모노 float. 채널은 평균, 샘플 빈도가 다르면 선형 보간.
-    private static float[] readWav(File f) throws Exception {
-        try (AudioInputStream src = AudioSystem.getAudioInputStream(f)) {
-            AudioFormat sf = src.getFormat();
-            AudioFormat pcm = new AudioFormat(sf.getSampleRate(), 16, sf.getChannels(), true, false);
-            try (AudioInputStream in = AudioSystem.getAudioInputStream(pcm, src)) {
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                in.transferTo(bytes);
-                byte[] b = bytes.toByteArray();
-                int ch = pcm.getChannels();
-                int frames = b.length / (2 * ch);
-                float[] mono = new float[frames];
-                for (int i = 0; i < frames; i++) {
-                    float sum = 0;
-                    for (int c = 0; c < ch; c++) {
-                        int o = (i * ch + c) * 2;
-                        sum += (short) ((b[o] & 0xff) | (b[o + 1] << 8)) / 32768f;
-                    }
-                    mono[i] = sum / ch;
-                }
-                double ratio = sf.getSampleRate() / RATE;
-                if (Math.abs(ratio - 1) < 1e-6) {
-                    return mono;
-                }
-                float[] out = new float[(int) (frames / ratio)];
-                for (int i = 0; i < out.length; i++) {
-                    double x = i * ratio;
-                    int a = (int) x;
-                    int c = Math.min(frames - 1, a + 1);
-                    out[i] = (float) (mono[a] + (mono[c] - mono[a]) * (x - a));
-                }
-                return out;
-            }
+            return out;
+        } catch (Exception | LinkageError e) {
+            return new float[0];
         }
     }
 }

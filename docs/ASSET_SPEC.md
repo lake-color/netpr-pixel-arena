@@ -2,7 +2,7 @@
 
 > **문서 목적:** 캐릭터·전장·스킬 이미지를 만들거나 AI에게 맡길 때 따를 기준. 게임에 넣었을 때 크기·위치가 맞고 도트가 깨지지 않게 한다.
 >
-> **상태:** v1.6 (2026-12-14). v1.6: 에셋 추가 끝 — 지금 들어 있는 그림이 최종이다. 그림이 없을 때 대신 그리던 코드를 없앴고, 캐릭터 HUD 아이콘(`icon/basic·ult.png`)은 얼굴 원 그림으로 구워 넣었다. 효과음 `ult` 제거.
+> **상태:** v1.6 (2026-12-14). v1.6: 에셋 추가 끝 — 지금 들어 있는 그림이 최종이다. 그림이 없을 때 대신 그리던 코드를 없앴고, 캐릭터 HUD 아이콘(`icon/basic·ult.png`)은 얼굴 원 그림으로 구워 넣었다. 효과음 `ult` 제거, 코드로 만들던 효과음을 `sounds/<이름>.wav` 17개로 구워 넣음.
 > v1.5 (2026-12-08). v1.5: 결과 화면 그림(`ui/result_win·lose·draw.png`)과 효과음(`sounds/<이름>.wav`, 선택) 자리를 정함.
 > v1.4 (2026-12-08). v1.4: 스킬 카드 8장의 카드 그림(384 × 480)·이펙트 줄(`skills/fx/`) 규격을 정함(5장), AI 프롬프트는 [CARD_ART_PROMPTS.md](CARD_ART_PROMPTS.md)(1단계 러프 → 2단계 규격).
 > 이전: v1.3 (2026-12-03). v1.3: 기술 이펙트 그림(시트 칸·크기·겹치는 순서)과 컷신 그림 규칙을 요구사항 명세 5.1·5.2에서 이 문서 4.4로 옮김.
@@ -30,7 +30,7 @@
 | 카드 스킬 이펙트 | `assets/skills/fx/<카드>_<이름>.png` | 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이) | 칸 중심 기준 | 투명 |
 | 카드 그림 | `assets/ui/cards/<card>.png` (12장) | **384 × 480** (4:5, 또는 2배 768 × 960) | 가운데 80% 안에 주제, 가장자리는 잘림 | 불투명 |
 | 결과 화면 | `assets/ui/result_win.png`, `result_lose.png`, `result_draw.png` | 세로 화면 **8:15 (768 × 1440 = 캔버스의 2배, 창과 같은 비율)**. 지금 그림은 `raw/result/result_set.png`(3칸 한 장)에서 칸별로 잘라 만든 것 | 화면을 꽉 채움(넘치면 가장자리 잘림). **아래 약 30%는 비워 둔다**: 체력 판(높이 118)과 '메인으로' 버튼이 그 위에 올라간다. 승패 글자는 그림에 넣는다 | 불투명 |
-| 효과음 (선택) | `assets/sounds/<이름>.wav` — `click`, `hit`(상대 맞힘), `hurt`(내가 맞음), `defeated`, `ready`, `fight`, `match_start`, `win`, `lose`, `draw`, `heal`, `cast`, `meteor`, `blink`, `barrier`, `haste`, `tick` | PCM WAV(모노·스테레오, 아무 샘플 빈도 → 44.1kHz 모노로 바꿔 씀) | 없으면 코드로 만든 소리 | — |
+| 효과음 | `assets/sounds/<이름>.wav` — `click`, `hit`(상대 맞힘), `hurt`(내가 맞음), `defeated`, `ready`, `fight`, `match_start`, `win`, `lose`, `draw`, `heal`, `cast`, `meteor`, `blink`, `barrier`, `haste`, `tick` | PCM WAV 44.1kHz 모노 16비트 | — | — |
 
 **폴더 한눈에 보기**
 
@@ -48,7 +48,7 @@ assets/
   ui/cards/               카드 그림
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)
-  sounds/                 효과음(선택)
+  sounds/                 효과음(wav 17개)
   raw/<id>/               원본(시트·설정화·생성 스크립트). 게임은 읽지 않는다
   temporary/              받은 임시 결과물 보관
 ```
