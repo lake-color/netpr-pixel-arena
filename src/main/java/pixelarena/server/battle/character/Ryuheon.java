@@ -11,9 +11,10 @@ import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
-// 류헌.
-// 기본 공격: 비도 count 개를 정면 기준 부채꼴(양 끝 사이 각 spreadDegrees)로 던짐 → 각자 처음 닿는 벽에 박힘 → 피격선 → 회수(돌아오며 한 번 더 피해).
-// 궁극기: durationMs 동안 숨음(HIDDEN). 숨음이 끝나는 순간 상대 진영 3×3 칸에 원형 피해.
+// 류헌
+// - 기본 공격: 비도 count 개를 정면 기준 부채꼴(양 끝 사이 각 spreadDegrees)로 던짐
+//   → 각자 처음 닿는 벽에 박힘 → 피격선 → 회수(돌아오며 한 번 더 피해)
+// - 궁극기: durationMs 동안 숨음(HIDDEN) → 끝나는 순간 상대 진영 3×3 칸에 원형 피해
 public final class Ryuheon extends GameCharacter {
 
     private static final double HIT_MS = 300;          // 적중·베기 이펙트, 임시값

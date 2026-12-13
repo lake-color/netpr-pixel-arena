@@ -3,8 +3,10 @@ package pixelarena.server.battle;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 날아가는 투사체 하나(카드 스킬). 스스로 날아가고, 상대에게 닿으면 피해를 준다.
-// 카드 수치에 explodeRadius 가 있으면 닿거나 벽·사거리 끝에서 터지고(범위 피해), slowMs·knockback 은 맞힌 뒤 효과.
+// 날아가는 투사체 하나(카드 스킬)
+// - 스스로 날아가고, 상대에게 닿으면 피해
+// - explodeRadius 가 있으면: 닿거나 벽·사거리 끝에서 터짐(범위 피해)
+// - slowMs · knockback: 맞힌 뒤 효과
 final class Projectile {
     final int owner;
     final GameData.Skill skill;

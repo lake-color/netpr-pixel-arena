@@ -11,8 +11,9 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 import pixelarena.server.battle.Battle;
 
-// 경기 한 판을 돌린다: 1/60초마다 Battle을 한 틱 진행시키고, 그 결과(상태·이벤트·결과)를 두 클라이언트에 보낸다.
-// 입력·기권·접속 끊김을 받아 Battle에 넘기거나 경기를 끝낸다.
+// 경기 한 판 진행
+// - 1/60초마다 Battle 을 한 틱 진행 → 상태·이벤트·결과를 두 클라이언트에 보낸다
+// - 입력 · 기권 · 접속 끊김을 받아 Battle 에 넘기거나 경기를 끝낸다
 final class MatchRunner {
     private final int id;
     private final GameData data;

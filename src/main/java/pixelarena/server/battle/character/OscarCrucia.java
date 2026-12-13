@@ -10,10 +10,11 @@ import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
-// 오스카 크루시아.
-// 기본 공격: 공격 동작 발사 프레임(castMs 뒤)에 지팡이 줄(muzzleX)에서 정면 벽까지 곧은 레이저(즉시). 벽에 닿은 자리에서 그 벽을 벗어나는 양쪽 45도 두 줄기로 굴절해 다음 벽까지.
-//            줄기마다 직사각형 판정, 맞은 줄기마다 따로 피해.
-// 궁극기: durationMs 동안 상대 진영 전체에 역장(tickMs 마다 지속 피해 + 강한 둔화).
+// 오스카 크루시아
+// - 기본 공격: 발사 프레임(castMs 뒤)에 지팡이 줄(muzzleX)에서 정면 벽까지 곧은 레이저(즉시)
+//   → 벽에 닿은 자리에서 양쪽 45도 두 줄기로 굴절해 다음 벽까지
+//   → 줄기마다 직사각형 판정, 맞은 줄기마다 따로 피해
+// - 궁극기: durationMs 동안 상대 진영 전체에 역장(tickMs 마다 지속 피해 + 강한 둔화)
 public final class OscarCrucia extends GameCharacter {
 
     private static final double LASER_MS = 250;      // 레이저가 남는 시간, 임시값

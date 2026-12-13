@@ -5,9 +5,10 @@ import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
-// 다음 실행에도 남는 설정: 닉네임, 서버 주소, 음소거, 키 설정, 덱, 캐릭터.
-// 실제 실행은 사용자 설정 저장소(Windows 레지스트리 등), 테스트는 메모리(memory)에만 둔다.
-final class Settings {
+// 다음 실행에도 남는 설정
+// - 항목: 닉네임, 음소거, 키 설정, 덱, 캐릭터
+// - 실행 중: 사용자 설정 저장소(Windows 레지스트리 등) / 테스트: 메모리(memory)
+public final class Settings {
     private final Preferences prefs;                       // null = 메모리에만
     private final Map<String, String> memory = new HashMap<>();
 
@@ -29,7 +30,7 @@ final class Settings {
         return new Settings(null);
     }
 
-    String get(String key, String def) {
+    public String get(String key, String def) {
         if (prefs == null) {
             return memory.getOrDefault(key, def);
         }
@@ -40,7 +41,7 @@ final class Settings {
         }
     }
 
-    void put(String key, String value) {
+    public void put(String key, String value) {
         if (prefs == null) {
             memory.put(key, value);
             return;

@@ -8,7 +8,7 @@ import java.nio.charset.Charset;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
-// 서버 터미널 로그: 시각과 함께 터미널 인코딩에 맞춰 출력한다. (네트워크로 보내지 않는다)
+// 서버 터미널 로그(시각 + 터미널 인코딩에 맞춰 출력, 네트워크로 보내지 않는다)
 final class ServerLog {
 
     private static final PrintStream OUT = new PrintStream(

@@ -12,10 +12,10 @@ import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
-// 페르세포네.
-// 기본 공격: 공격 동작 시작 → castMs 뒤(GameCharacter 가 기다림) 손끝 줄을 따라 정면 벽까지 빔. 맞으면 피해 + 속박(ROOT).
-// 궁극기: 큰 보호막(shield, 궁극기가 끝나면 사라짐). 왕좌에 앉아(CHANNELING: 이동·기본 공격 멈춤) 상대 진영에 밤.
-//         대각선 참격 slashCount번(둔화 SLOW) → 마지막 큰 참격.
+// 페르세포네
+// - 기본 공격: castMs 뒤(GameCharacter 가 기다림) 손끝 줄을 따라 정면 벽까지 빔 → 맞으면 피해 + 속박(ROOT)
+// - 궁극기: 큰 보호막(궁극기가 끝나면 사라짐) + 왕좌에 앉음(CHANNELING: 이동·기본 공격 멈춤) + 상대 진영에 밤
+//   → 대각선 참격 slashCount 번(둔화 SLOW) → 마지막 큰 참격
 public final class Persephone extends GameCharacter {
 
     private static final double BEAM_MS = 250;          // 빔이 남는 시간, 임시값

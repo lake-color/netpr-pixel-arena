@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.asset;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -17,14 +17,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 
-// 캐릭터 그림 한 벌: assets/characters/<id>/ (원본 시트에서 tools/export_character_art.py 로 내보낸 것).
-//   motion/<facing>_<motion>.png  동작 한 줄(64칸 프레임을 가로로 이어 붙임), facing = back(나) / front(상대)
-//   motion/motion.json            동작별 durations_ms, fire_frame
-//   fx/<name>.png                 기술 이펙트 한 줄(64칸)
-// 파일이 없거나 못 읽으면 기본 시간·null(호출자는 그리지 않는다).
-final class Sprites {
-    static final int CELL = 64;
-    static final int FOOT_Y = 60; // 칸 안 발바닥 y
+// 캐릭터 그림 한 벌: assets/characters/<id>/ (tools/export_character_art.py 로 내보낸 것)
+// - motion/<facing>_<motion>.png : 동작 한 줄(64칸 프레임을 가로로 이음), facing = back(나) / front(상대)
+// - motion/motion.json           : 동작별 durations_ms, fire_frame
+// - fx/<name>.png                : 기술 이펙트 한 줄(64칸)
+// - 파일이 없거나 못 읽으면 기본 시간 · null(호출자는 그리지 않는다)
+public final class Sprites {
+    public static final int CELL = 64;
+    public static final int FOOT_Y = 60; // 칸 안 발바닥 y
 
     // 동작 이름 → 기본 프레임 시간(JSON이 없을 때).
     private static final Map<String, Integer> DEFAULT_MS = Map.of(
@@ -93,11 +93,11 @@ final class Sprites {
     }
 
     // 정면 그림을 좌우 반전해서 쓰는가(정면 그림에 겹쳐 그리는 그림도 같이 반전해야 한다).
-    boolean mirrorFront() {
+    public boolean mirrorFront() {
         return mirrorFront;
     }
 
-    static BufferedImage flipped(BufferedImage src) {
+    public static BufferedImage flipped(BufferedImage src) {
         BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < src.getHeight(); y++) {
             for (int x = 0; x < src.getWidth(); x++) {
@@ -118,7 +118,7 @@ final class Sprites {
     }
 
     // 가로로 이어 붙인 한 줄을 너비 size 칸들로 나눈다(칸 높이는 size 까지).
-    static BufferedImage[] cells(BufferedImage strip, int size) {
+    public static BufferedImage[] cells(BufferedImage strip, int size) {
         int n = Math.max(1, strip.getWidth() / size);
         BufferedImage[] out = new BufferedImage[n];
         for (int i = 0; i < n; i++) {
@@ -151,7 +151,7 @@ final class Sprites {
     }
 
     // 동작 시작부터 발사 프레임이 시작될 때까지 걸리는 시간(ms). 발사 프레임이 없으면 0.
-    int fireLeadMs(String name) {
+    public int fireLeadMs(String name) {
         Anim a = anims.get(name);
         int t = 0;
         for (int i = 0; i < a.fireFrame(); i++) {
@@ -161,12 +161,12 @@ final class Sprites {
     }
 
     // 동작 하나의 전체 길이(ms).
-    int length(String name) {
+    public int length(String name) {
         return anims.get(name).total();
     }
 
     // elapsedMs 시점의 프레임. loop가 아니면 마지막 프레임에서 멈춘다.
-    BufferedImage frame(String name, long elapsedMs, boolean loop) {
+    public BufferedImage frame(String name, long elapsedMs, boolean loop) {
         Anim a = anims.get(name);
         long t = loop ? Math.floorMod(elapsedMs, a.total()) : Math.min(elapsedMs, a.total() - 1);
         int i = 0;
@@ -178,18 +178,18 @@ final class Sprites {
     }
 
     // 이펙트 fx/<name>.png 의 i번째 프레임(0부터, 넘치면 마지막). 파일이 없으면 null.
-    BufferedImage fx(String name, int i) {
+    public BufferedImage fx(String name, int i) {
         BufferedImage[] f = fx.computeIfAbsent(name, n -> Optional.ofNullable(frames(new File(dir, "fx/" + n + ".png"))))
                 .orElse(null);
         return f == null ? null : f[Math.max(0, Math.min(f.length - 1, i))];
     }
 
-    BufferedImage fx(String name) {
+    public BufferedImage fx(String name) {
         return fx(name, 0);
     }
 
     // 얼굴 아이콘: 정면 대기 그림의 머리 부분을 (x, y) 지름 d 원 안에 그린다.
-    void drawFace(Graphics2D g, double x, double y, double d) {
+    public void drawFace(Graphics2D g, double x, double y, double d) {
         Graphics2D c = (Graphics2D) g.create();
         c.clip(new Ellipse2D.Double(x, y, d, d));
         c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);

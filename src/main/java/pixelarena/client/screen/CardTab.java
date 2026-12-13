@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -19,14 +19,17 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 
-// 1번 탭: 스킬 카드 덱. 위에 장착한 카드 3장, 아래에 전체 카드 목록.
-// 목록의 카드를 누른 뒤 덱 칸을 누르면(순서는 반대여도 됨) 그 칸의 카드가 바뀐다. 덱 칸끼리 누르면 자리를 바꾼다.
-// 덱 1·2·3번 칸 = 스킬 1·2·3 키.
-final class CardTab extends JPanel {
+// 1번 탭: 스킬 카드 덱
+// - 위: 장착한 카드 3장(1·2·3번 칸 = 스킬 1·2·3 키) / 아래: 전체 카드 목록
+// - 목록 카드 + 덱 칸을 누르면(순서 무관) 그 칸의 카드가 바뀐다
+// - 덱 칸끼리 누르면 자리를 바꾼다
+public final class CardTab extends JPanel {
     private static final Action[] SLOT_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
 
     private final ClientMain app;
@@ -144,7 +147,7 @@ final class CardTab extends JPanel {
     }
 
     // 키 설정이 바뀌면 칸 아래 키 이름을 다시 쓴다.
-    void refresh() {
+    public void refresh() {
         app.settings.put("deck", String.join(",", deck));
         for (int i = 0; i < 3; i++) {
             deckViews[i].cardId = deck[i];

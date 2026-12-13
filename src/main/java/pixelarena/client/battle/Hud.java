@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -10,11 +10,15 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.geom.Arc2D;
 import java.awt.image.BufferedImage;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
 import pixelarena.common.GameData;
 
-// 대전 화면 아래 HUD(96px): 내 체력·보호막, 남은 시간, 기술 칸 5개(쿨타임·이름·키).
+// 대전 화면 아래 HUD(96px)
+// - 내 체력·보호막, 남은 시간
+// - 기술 칸 5개(쿨타임·이름·키)
 final class Hud {
     private final ClientMain app;
 

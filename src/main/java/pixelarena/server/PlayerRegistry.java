@@ -7,8 +7,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import pixelarena.common.Net;
 
-// 닉네임을 정한 접속자 목록. 닉네임 검사·등록과 방 목록을 보낼 대상을 맡는다.
-// 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다.
+// 닉네임을 정한 접속자 목록
+// - 닉네임 검사 · 등록, 방 목록을 보낼 대상
+// - 스레드 안전하지 않음 → 로비 잠금(GameServer.lobbyLock) 안에서만 호출
 final class PlayerRegistry {
     private final Map<String, ClientSession> sessions = new LinkedHashMap<>(); // 닉네임 → 접속
 

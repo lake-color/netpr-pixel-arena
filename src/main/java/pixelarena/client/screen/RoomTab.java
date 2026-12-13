@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -27,12 +27,17 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
+import pixelarena.client.ClientMain;
+import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 3번 탭: 방 목록(만들기·입장) / 방 안(두 사람·전장 고르기·준비·나가기).
+// 3번 탭: 방
+// - 방 목록: 만들기 · 입장
+// - 방 안: 두 사람 · 전장 고르기 · 준비 · 나가기
 final class RoomTab extends JPanel {
     private final ClientMain app;
     private final Supplier<Loadout> readyLoadout; // 방에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null

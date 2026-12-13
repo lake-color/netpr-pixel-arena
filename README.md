@@ -4,7 +4,7 @@
 
 ## 개요
 
-- **서버 1개(터미널) + 클라이언트 2개 이상(Swing 창)** 구조다. 우선 한 PC 안(127.0.0.1)에서만 접속한다.
+- **서버 1개(터미널) + 클라이언트 2개 이상(Swing 창)** 구조다. 한 PC 안(127.0.0.1:7777)에서만 접속한다.
 - 클라이언트는 **키 입력과 선택만** 서버로 보낸다. 이동·발사·충돌·피해·승패는 **서버가 판정**하고 결과를 두 클라이언트에 보낸다.
 - 대전은 1:1이고, 클라이언트가 많으면 여러 경기가 동시에 진행된다.
 - 각 플레이어는 항상 **자기가 화면 아래쪽**, 상대가 위쪽(180도 뒤집힌 모습)으로 보인다.
@@ -25,9 +25,8 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 .\client.bat
 ```
 
-- 서버를 먼저 켠다. 클라이언트는 타이틀의 `서버` 칸 주소(기본 `127.0.0.1`, 포트 7777)로 접속한다.
-- 다른 PC와 할 때: 서버 터미널에 나오는 `다른 PC에서 접속할 주소`(예: 192.168.0.10)를 `서버` 칸에 넣는다. 서버 인자: `server.bat [포트] [--local]`.
-- 닉네임·서버 주소·키·덱·캐릭터·소리 설정은 다음 실행에도 남는다.
+- 서버를 먼저 켠다. 클라이언트는 이 PC의 서버(`127.0.0.1:7777`)에 접속한다.
+- 닉네임·키·덱·캐릭터·소리 설정은 다음 실행에도 남는다.
 - 한 PC에서 두 창을 같이 조작할 수 있다. 대전 중 키는 창 포커스와 관계없이 읽고(Windows), 먼저 뜬 창이 **1P**(WASD 이동, J·K·L 스킬, H 궁극기), 다음 창이 **2P**(방향키 이동, 넘버패드 1·2·3 스킬, 넘버패드 0 궁극기)다. 창 제목에 1P/2P가 표시된다. 넘버패드는 Num Lock을 켠다.
 - 두 스크립트는 실행 전에 자동으로 빌드한다(`gradlew jar`).
 - macOS/Linux 또는 스크립트 없이: `./gradlew -q runServer`, `./gradlew -q runClient`
@@ -79,28 +78,32 @@ src/main/java/pixelarena/
       character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
     ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결·메시지 처리, 그림 폴더 찾기, 전적, 음소거
-    Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
-    Settings.java        다음 실행에도 남는 설정(닉네임·서버 주소·키·덱·캐릭터·소리)
-    Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
-    SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
-    TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
-    MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록) 전환, 매칭·방 동안 잠금
-    CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
-    MatchTab.java        캐릭터·매칭 탭: 일러스트·얼굴 줄·능력치로 캐릭터 고르기 + 빠른 매칭
-    RoomTab.java         방 목록 탭: 방 목록·만들기·입장 / 방 안(두 사람, 전장 고르기, 준비, 나가기)
-    CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
-    KeyPanel.java        키 설정 창
-    ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
-    Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
-    BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
-    ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
-    BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
-    Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
-    CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
-    EffectRenderer.java  기술 이펙트: 주인 색 테두리, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
-    Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
+    Settings.java        다음 실행에도 남는 설정(닉네임·키·덱·캐릭터·소리)
     Keys.java            키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
-    Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소, 임시 상자)
+    Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
+    screen/              대전 밖 화면
+      TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
+      MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록) 전환, 매칭·방 동안 잠금
+      CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
+      CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
+      MatchTab.java        캐릭터·매칭 탭: 일러스트·얼굴 줄·능력치로 캐릭터 고르기 + 빠른 매칭
+      RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람, 전장 고르기, 준비, 나가기)
+      KeyPanel.java        키 설정 창
+      ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
+    battle/              대전 화면
+      BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
+      BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
+      Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
+      EffectRenderer.java  기술 이펙트: 주인 색 테두리, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
+      CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
+    asset/               그림·소리
+      Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
+      Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
+      Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
+      SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
+    ui/                  화면 공통
+      Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소, 임시 상자)
+      ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
 src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
   character_skills.properties  캐릭터 기술 수치(임시값). 기술별 키 설명은 파일 안 주석
@@ -114,8 +117,8 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 1. `character_skills.properties`에 기술과 필요한 키를 추가한다(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `Battle.create()`와 `GameCharacter`의 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
-3. 그리기: `client/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
-4. `server/battle/BattleTest`에 판정 테스트를 추가한다. 새 이펙트 종류는 `ClientTest.모든_이펙트를_그릴_수_있다`가 자동으로 그려 본다.
+3. 그리기: `client/battle/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
+4. 꼭 필요하면 `server/battle/BattleTest`에 판정 테스트를 추가한다.
 
 ### 화면 확인 방법
 
@@ -165,12 +168,12 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
 | 효과음 | 코드로 만든 소리 18종(버튼·피격·기술·시작·결과·초읽기). wav 파일을 넣으면 그것으로 바뀜 | `SoundBank`, `ClientMain.playSound` |
-| 후속 기능 | 닉네임·전적 저장, 키 설정 저장, 관전, 다른 PC 접속 | - |
+| 후속 기능 | 전적 저장, 관전, 다른 PC 접속(지금은 한 PC 안에서만) | - |
 | 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
 
 ## 직접 확인이 필요한 항목
 
-자동 테스트(엔진 규칙, 실제 소켓으로 매칭·방·경기 흐름, 키 처리, 시점 렌더링)로 확인하지 못하는 부분이다.
+자동 테스트(핵심 전투 규칙, 실제 소켓으로 매칭·방·경기 흐름, 키 입력, 시점 렌더링)로 확인하지 못하는 부분이다.
 
 - 실제 창 3개(서버 터미널 + 클라이언트 2)로 타이틀 → 매칭/방 → 대전 → 결과 → 메인 흐름
 - 실제 키보드에서 이동 + 스킬 동시 입력, 키 변경

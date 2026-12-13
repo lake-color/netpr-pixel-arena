@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.ui;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -11,9 +11,10 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.Timer;
 
-// 창 전체 위에 덮는 층(JFrame 의 glass pane): 화면 전환 페이드, 위쪽 알림(토스트).
-// 마우스 리스너가 없어서 클릭은 아래 화면으로 그대로 간다.
-final class ScreenFx extends JComponent {
+// 창 전체를 덮는 층(JFrame 의 glass pane)
+// - 화면 전환 페이드, 위쪽 알림(토스트)
+// - 마우스 리스너가 없어 클릭은 아래 화면으로 그대로 간다
+public final class ScreenFx extends JComponent {
     private static final long FADE_MS = 260;
     private static final long TOAST_MS = 2600;
     private static final long SLIDE_MS = 180;
@@ -25,18 +26,18 @@ final class ScreenFx extends JComponent {
     private long fadeAt = Long.MIN_VALUE / 2;
     private final Timer timer = new Timer(16, e -> tick());
 
-    ScreenFx() {
+    public ScreenFx() {
         setOpaque(false);
         timer.setCoalesce(true);
     }
 
     // 새 화면이 검은색에서 밝아지며 나타난다.
-    void fadeIn() {
+    public void fadeIn() {
         fadeAt = Ui.millis();
         start();
     }
 
-    void toast(String text, Color color) {
+    public void toast(String text, Color color) {
         toasts.removeIf(t -> t.text().equals(text)); // 같은 알림은 하나만(새로 띄움)
         toasts.add(new Toast(text, color, Ui.millis()));
         if (toasts.size() > 3) {

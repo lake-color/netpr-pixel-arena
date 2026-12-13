@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -7,9 +7,12 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.image.BufferedImage;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.GameData;
 
-// 스킬 카드 앞면 그리기(카드 탭): 카드 색 틀 + 카드 그림(assets/ui/cards/<id>.png) + 이름 띠 + 쿨타임·종류 표.
+// 스킬 카드 앞면 그리기(카드 탭)
+// - 카드 색 틀 + 카드 그림(assets/ui/cards/<id>.png) + 이름 띠 + 쿨타임·종류 표
 final class CardArt {
     private CardArt() {
     }

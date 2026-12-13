@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.Color;
 import java.awt.Dimension;
@@ -16,24 +16,26 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
-import pixelarena.common.Game;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 
-// 타이틀 화면: 배경 그림(로고 포함) 위에 닉네임·서버 주소, 시작, 종료. 우측 상단 음소거, 우측 하단 버전.
-// 닉네임·서버 주소는 다음 실행에도 남는다(Settings).
-final class TitleScreen extends JPanel {
+// 타이틀 화면
+// - 배경 그림(로고 포함) 위에 닉네임 · 시작 · 종료
+// - 우측 상단 음소거, 우측 하단 버전
+// - 닉네임은 다음 실행에도 남는다(Settings)
+public final class TitleScreen extends JPanel {
     static final String BACKGROUND = "ui/title_bg.png"; // 원본: assets/raw/title/title.webp (940×1672)
 
     private static final int PANEL_W = 330;
 
     private final ClientMain app;
     private final JTextField nickname = Ui.field(new JTextField(12));
-    private final JTextField server = Ui.field(new JTextField(12));
     private final JButton start = Ui.bigButton("시작");
     private final JLabel status = Ui.muted(" ");
     private final JToggleButton mute;
     private final JPanel controls;
 
-    TitleScreen(ClientMain app) {
+    public TitleScreen(ClientMain app) {
         this.app = app;
         setBackground(Ui.BG);
         setLayout(null); // 위치는 doLayout 에서 창 크기 비율로 정한다
@@ -55,16 +57,12 @@ final class TitleScreen extends JPanel {
         Ui.pad(controls, 16);
 
         nickname.setText(app.settings.get("nickname", ""));
-        server.setText(app.settings.get("server", Game.HOST));
-        server.setFont(Ui.font(Font.PLAIN, 14));
-        server.setToolTipText("서버 PC의 IP 주소. 포트가 기본(" + Game.PORT + ")이 아니면 주소:포트");
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints k = new GridBagConstraints();
         k.insets = new Insets(3, 4, 3, 4);
         k.fill = GridBagConstraints.HORIZONTAL;
         addRow(form, k, 0, "닉네임", nickname);
-        addRow(form, k, 1, "서버", server);
         form.setMaximumSize(form.getPreferredSize());
         controls.add(form);
         controls.add(Box.createVerticalStrut(12));
@@ -89,11 +87,10 @@ final class TitleScreen extends JPanel {
                 return;
             }
             status.setText(" ");
-            app.start(nick, server.getText());
+            app.start(nick);
         };
         start.addActionListener(e -> go.run());
         nickname.addActionListener(e -> go.run());
-        server.addActionListener(e -> go.run());
         exit.addActionListener(e -> app.exit());
     }
 
@@ -108,10 +105,6 @@ final class TitleScreen extends JPanel {
         k.gridx = 1;
         k.weightx = 1;
         form.add(field, k);
-    }
-
-    void setServer(String address) {
-        server.setText(address);
     }
 
     // 로고가 그림 위쪽 약 35%에 있으니 조작판은 그 아래(높이 약 62% 지점부터)에 둔다.
@@ -144,7 +137,7 @@ final class TitleScreen extends JPanel {
         v.dispose();
     }
 
-    void setBusy(boolean busy) {
+    public void setBusy(boolean busy) {
         start.setEnabled(!busy);
         if (busy) {
             status.setForeground(Ui.MUTED);
@@ -152,7 +145,7 @@ final class TitleScreen extends JPanel {
         }
     }
 
-    void showError(String text) {
+    public void showError(String text) {
         status.setForeground(Ui.WARN);
         // 긴 문구(접속 실패 안내)는 판 너비에서 줄바꿈
         status.setText("<html><div style='text-align:center'>" + Ui.escape(text) + "</div></html>");

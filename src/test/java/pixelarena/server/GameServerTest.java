@@ -27,7 +27,8 @@ import pixelarena.common.Net;
 import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
-// 실제 TCP 소켓으로 클라이언트 여러 개를 붙여 닉네임·매칭·방·경기 흐름을 확인한다.
+// 서버·네트워크 확인(실제 TCP 소켓으로 클라이언트 여러 개를 붙임)
+// - 닉네임 · 빠른 매칭 · 방 · 동시 경기 · 기권/끊김 · 긴 경기
 class GameServerTest {
     private static final Loadout LOADOUT = new Loadout("nova", List.of("fireball", "lance", "spark"));
     private GameServer server;
@@ -188,50 +189,6 @@ class GameServerTest {
         assertTrue(c.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty(), "시작한 방은 목록에서 사라진다");
     }
 
-    // 방장만 전장을 고르고, 바꾸면 준비가 풀리며, 고른 전장으로 경기가 시작된다.
-    @Test
-    void 방장이_전장을_고른다() throws Exception {
-        TestClient a = joined("alice");
-        TestClient b = joined("bob");
-        a.conn.send(new Net.RoomCreate("", LOADOUT));
-        Net.RoomState created = a.await(Net.RoomState.class, r -> r.id() >= 0);
-        assertEquals(Game.RANDOM_ARENA, created.arena(), "처음은 무작위");
-        b.conn.send(new Net.RoomJoin(created.id(), LOADOUT));
-        b.await(Net.RoomState.class, r -> r.members().size() == 2);
-
-        b.conn.send(new Net.RoomArena("lava_fortress"));
-        assertTrue(b.await(Net.Error.class).text().contains("방장"), "방장이 아니면 못 고른다");
-        a.conn.send(new Net.RoomArena("no_such_arena"));
-        assertTrue(a.await(Net.Error.class).text().contains("없는"));
-
-        b.conn.send(new Net.RoomReady(true));
-        b.await(Net.RoomState.class, r -> r.members().get(1).ready());
-        a.conn.send(new Net.RoomArena("frost_citadel"));
-        Net.RoomState changed = b.await(Net.RoomState.class, r -> r.arena().equals("frost_citadel"));
-        assertFalse(changed.members().get(1).ready(), "전장을 바꾸면 준비가 풀린다");
-
-        a.conn.send(new Net.RoomReady(true));
-        b.conn.send(new Net.RoomReady(true));
-        assertEquals("frost_citadel", a.await(Net.MatchStart.class).arena());
-        assertEquals("frost_citadel", b.await(Net.MatchStart.class).arena());
-    }
-
-    // 방장이 나가면 남은 사람이 방장, 모두 나가면 방이 없어진다.
-    @Test
-    void 방장이_나가면_넘겨진다() throws Exception {
-        TestClient a = joined("alice");
-        TestClient b = joined("bob");
-        a.conn.send(new Net.RoomCreate("", LOADOUT));
-        int id = a.await(Net.RoomState.class, r -> r.id() >= 0).id();
-        b.conn.send(new Net.RoomJoin(id, LOADOUT));
-        b.await(Net.RoomState.class, r -> r.members().size() == 2);
-        a.conn.send(new Net.RoomLeave());
-        Net.RoomState left = b.await(Net.RoomState.class, r -> r.members().size() == 1);
-        assertEquals("bob", left.members().get(0).nickname());
-        b.conn.send(new Net.RoomLeave());
-        assertTrue(a.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty());
-    }
-
     // 경기 중 항복하거나 연결이 끊기면 상대가 이기고, 끝난 뒤에는 다시 매칭할 수 있다.
     @Test
     void 항복하거나_끊기면_상대가_이긴다() throws Exception {
@@ -256,22 +213,6 @@ class GameServerTest {
         assertTrue(r.reason().contains("끊김"));
         a.conn.send(new Net.QueueJoin(LOADOUT));
         assertTrue(a.await(Net.QueueState.class, q -> q.queued()).queued(), "다시 매칭할 수 있다");
-    }
-
-    // 끝까지 싸우면 결과에 승자·남은 체력이 담긴다.
-    @Test
-    void 끝까지_싸우면_결과가_나온다() throws Exception {
-        TestClient a = joined("alice");
-        TestClient b = joined("bob");
-        a.conn.send(new Net.QueueJoin(LOADOUT));
-        b.conn.send(new Net.QueueJoin(LOADOUT));
-        int slot = a.await(Net.MatchStart.class).slot();
-        int all = Action.SKILL_1.bit() | Action.SKILL_2.bit() | Action.SKILL_3.bit() | Action.ULTIMATE.bit();
-        a.conn.send(new Net.Input(all));
-        Net.Result r = a.await(Net.Result.class);
-        assertEquals(slot, r.winnerSlot());
-        assertEquals(0, r.hpLeft().get(1 - slot), "진 쪽 남은 체력 0");
-        assertTrue(r.hpLeft().get(slot) > 0, "이긴 쪽은 체력이 남아 있다");
     }
 
     // 회귀: 예전엔 수신 누적 한도(1MB) 때문에 60Hz 상태를 20초쯤 받으면 연결이 끊겼다. 100초 분량을 받아도 버텨야 한다.

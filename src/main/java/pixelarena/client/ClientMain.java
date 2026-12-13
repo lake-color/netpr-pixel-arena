@@ -22,14 +22,25 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
+import pixelarena.client.asset.Assets;
+import pixelarena.client.asset.Sound;
+import pixelarena.client.asset.SoundBank;
+import pixelarena.client.battle.BattleScreen;
+import pixelarena.client.screen.MainScreen;
+import pixelarena.client.screen.ResultScreen;
+import pixelarena.client.screen.TitleScreen;
+import pixelarena.client.ui.ScreenFx;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
-// 클라이언트 진입점. 화면 전환(타이틀 → 메인 3탭 → 대전 → 결과)과 서버 연결을 맡는다.
-// 클라이언트는 입력과 선택만 서버로 보내고, 판정은 하지 않는다.
+// 클라이언트 진입점
+// - 화면 전환: 타이틀 → 메인(3탭) → 대전 → 결과
+// - 서버 연결: 이 PC의 서버(Game.HOST:Game.PORT)에 접속
+// - 입력·선택만 서버로 보내고, 판정은 하지 않는다
 public final class ClientMain implements Connection.Listener {
 
     public static void main(String[] args) {
@@ -42,9 +53,6 @@ public final class ClientMain implements Connection.Listener {
             ClientMain app = new ClientMain(GameData.load(), findAssets(), Settings.load());
             app.keys.useWindowsKeyState(); // 한 PC에 두 창: 포커스 없어도 대전 키를 받는다(1P/2P 키 자동)
             app.keys.decode(app.settings.get(app.keysSetting(), null));
-            if (args.length > 0) { // 실행 인자로 서버 주소를 줄 수 있다: client.bat 192.168.0.10:7777
-                app.title.setServer(args[0]);
-            }
             app.main.cards.refresh();
             Ui.clickSound = () -> app.playSound("click");
             Thread warm = new Thread(() -> app.sound.preload(SoundBank.NAMES), "sound-preload"); // 첫 재생 때 멈칫하지 않게
@@ -81,7 +89,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 실행 파일 버전(jar 의 Implementation-Version). IDE 등에서 바로 돌리면 "dev".
-    static final String VERSION = Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
+    public static final String VERSION = Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
             .orElse("dev");
 
     static final String TITLE = "title";
@@ -89,11 +97,11 @@ public final class ClientMain implements Connection.Listener {
     static final String BATTLE = "battle";
     static final String RESULT = "result";
 
-    final GameData data;
-    final Settings settings;
-    final Keys keys = new Keys();
+    public final GameData data;
+    public final Settings settings;
+    public final Keys keys = new Keys();
     private final Sound sound;
-    final Assets assets;
+    public final Assets assets;
     private final CardLayout cards = new CardLayout();
     final JPanel root = new JPanel(cards);
     final TitleScreen title;
@@ -105,16 +113,16 @@ public final class ClientMain implements Connection.Listener {
     private String current = TITLE;
 
     boolean muted;
-    String nickname;               // Welcome을 받은 뒤 설정
-    int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터). 저장은 후속 기능
+    public String nickname;               // Welcome을 받은 뒤 설정
+    public int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터). 저장은 후속 기능
     private Connection conn;
 
     // 경기 상태. 수신 스레드가 쓰고 EDT가 읽는다.
-    volatile Game.Snapshot snapshot;
-    volatile int mySlot;
-    volatile List<String> names = List.of("", "");
-    volatile List<String> characterIds = List.of("", "");
-    final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
+    public volatile Game.Snapshot snapshot;
+    public volatile int mySlot;
+    public volatile List<String> names = List.of("", "");
+    public volatile List<String> characterIds = List.of("", "");
+    public final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
 
     // 테스트용: 설정을 저장하지 않는다.
     ClientMain(GameData data, File assetDir) {
@@ -189,7 +197,7 @@ public final class ClientMain implements Connection.Listener {
         return nickname == null ? title : title + " - " + nickname;
     }
 
-    void exit() {
+    public void exit() {
         if (conn != null) {
             conn.close();
         }
@@ -200,25 +208,25 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 위쪽 알림. warn = 오류(붉은 표), 아니면 안내(금색 표).
-    void toast(String text, boolean warn) {
+    public void toast(String text, boolean warn) {
         if (frame != null) {
             fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
         }
     }
 
     // 효과음. 음소거면 재생하지 않는다.
-    void playSound(String name) {
+    public void playSound(String name) {
         playSound(name, 1f);
     }
 
-    void playSound(String name, float gain) {
+    public void playSound(String name, float gain) {
         if (!muted) {
             sound.play(name, gain);
         }
     }
 
     // 우측 상단 음소거 토글(타이틀·메인). 상태는 앱 전체에서 하나.
-    JToggleButton muteButton() {
+    public JToggleButton muteButton() {
         JToggleButton b = Ui.styled(new JToggleButton(), Ui.Style.NORMAL, 13);
         Runnable sync = () -> {
             b.setSelected(muted);
@@ -244,46 +252,25 @@ public final class ClientMain implements Connection.Listener {
         return "keys." + keys.player();
     }
 
-    void saveKeys() {
+    public void saveKeys() {
         settings.put(keysSetting(), keys.encode());
     }
 
     // ===== 서버 연결 =====
 
-    // 타이틀에서 '시작'. 처음이면 접속하고, 이미 접속돼 있으면 닉네임만 다시 보낸다.
-    void start(String nick, String server) {
+    // 타이틀에서 '시작'. 처음이면 이 PC의 서버(Game.HOST:Game.PORT)에 접속하고, 이미 접속돼 있으면 닉네임만 다시 보낸다.
+    public void start(String nick) {
         if (conn != null) {
             conn.send(new Net.Hello(nick));
             return;
         }
-        String host = Game.HOST;
-        int port = Game.PORT;
-        String s = server == null ? "" : server.strip();
-        if (!s.isEmpty()) {
-            int colon = s.lastIndexOf(':');
-            host = colon > 0 ? s.substring(0, colon) : s;
-            if (colon > 0) {
-                try {
-                    port = Integer.parseInt(s.substring(colon + 1));
-                } catch (NumberFormatException e) {
-                    port = -1;
-                }
-            }
-        }
-        if (port <= 0 || port > 65535) {
-            title.showError("서버 주소가 올바르지 않습니다. 예: 192.168.0.10 또는 192.168.0.10:7777");
-            return;
-        }
         settings.put("nickname", nick);
-        settings.put("server", s);
-        String finalHost = host;
-        int finalPort = port;
         title.setBusy(true);
         new SwingWorker<Connection, Void>() {
             @Override
             protected Connection doInBackground() throws IOException {
                 Socket socket = new Socket();
-                socket.connect(new InetSocketAddress(finalHost, finalPort), 3000);
+                socket.connect(new InetSocketAddress(Game.HOST, Game.PORT), 3000);
                 return new Connection(socket);
             }
 
@@ -295,14 +282,13 @@ public final class ClientMain implements Connection.Listener {
                     conn.start(ClientMain.this);
                     conn.send(new Net.Hello(nick));
                 } catch (Exception e) {
-                    title.showError("서버에 접속할 수 없습니다. 서버가 켜져 있는지, 주소가 맞는지 확인하세요. ("
-                            + finalHost + ":" + finalPort + ")");
+                    title.showError("서버에 접속할 수 없습니다. 서버가 켜져 있는지 확인하세요.");
                 }
             }
         }.execute();
     }
 
-    void send(Msg msg) {
+    public void send(Msg msg) {
         if (conn != null) {
             conn.send(msg);
         }
@@ -390,7 +376,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     // 결과 화면에서 메인으로 돌아갈 때.
-    void backToMain() {
+    public void backToMain() {
         main.showTab(MainScreen.MATCH);
         show(MAIN);
         send(new Net.RoomListRequest());

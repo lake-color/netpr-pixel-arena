@@ -11,11 +11,13 @@ import pixelarena.server.battle.GameCharacter;
 import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
-// 나자르.
-// 기본 공격: 상대 위치를 고정(숨었으면 상대 진영 안 무작위) → delayMs 뒤 상대 진영 벽부터 그 위치까지 촉수(세로 직사각형).
-//            맞으면 피해 + 받는 피해 증가(VULNERABLE, 중첩 없음, 다시 맞으면 시간만 다시 채움).
-// 궁극기: durationMs 동안 상대와 실로 연결. 받는 피해를 줄이고(줄인 피해가 ignoreBelow 이하면 무시),
-//         줄이기 전 피해의 reflectPercent% 를 상대에게 준다(무시돼도 똑같이).
+// 나자르
+// - 기본 공격: 상대 위치 고정(숨었으면 상대 진영 안 무작위)
+//   → delayMs 뒤 상대 진영 벽부터 그 위치까지 촉수(세로 직사각형)
+//   → 맞으면 피해 + 받는 피해 증가(VULNERABLE, 중첩 없음, 다시 맞으면 시간만 다시 채움)
+// - 궁극기: durationMs 동안 상대와 실로 연결
+//   → 받는 피해 감소(줄인 피해가 ignoreBelow 이하면 무시)
+//   → 줄이기 전 피해의 reflectPercent% 를 상대에게(무시돼도 똑같이)
 public final class Nazar extends GameCharacter {
 
     private static final double TENTACLE_MS = 350; // 촉수 타격 이펙트, 임시값

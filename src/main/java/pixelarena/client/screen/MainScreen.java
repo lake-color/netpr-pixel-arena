@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -14,14 +14,18 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 메인 화면: 위쪽 바(닉네임·전적·키 설정·소리) + 하단 탭으로 3개 화면을 오간다. (1 카드 / 2 캐릭터·매칭 / 3 방 목록)
-final class MainScreen extends JPanel {
+// 메인 화면
+// - 위쪽 바: 닉네임·전적·키 설정·소리
+// - 아래 탭: 1 카드 / 2 캐릭터·매칭 / 3 방 목록
+public final class MainScreen extends JPanel {
     static final String CARDS = "cards";
-    static final String MATCH = "match";
+    public static final String MATCH = "match";
     static final String ROOMS = "rooms";
 
     private final ClientMain app;
@@ -30,12 +34,12 @@ final class MainScreen extends JPanel {
     private final JToggleButton[] tabButtons = new JToggleButton[3];
     private final JComponent profile = profileView();
     private final JButton keyButton = Ui.button("키 설정");
-    final CardTab cards;
+    public final CardTab cards;
     final KeyPanel keySettings;
     private final MatchTab match;
     private final RoomTab rooms;
 
-    MainScreen(ClientMain app) {
+    public MainScreen(ClientMain app) {
         this.app = app;
         setBackground(Ui.BG);
         setLayout(new BorderLayout(0, 8));
@@ -88,27 +92,27 @@ final class MainScreen extends JPanel {
         Ui.paintBackdrop((Graphics2D) g, getWidth(), getHeight());
     }
 
-    void showTab(String id) {
+    public void showTab(String id) {
         keySettings.cancelCapture();
         tabs.show(tabPanel, id);
         tabButtons[id.equals(CARDS) ? 0 : id.equals(MATCH) ? 1 : 2].setSelected(true);
     }
 
-    void onWelcome() {
+    public void onWelcome() {
         updateRecord();
         showTab(MATCH);
     }
 
-    void updateRecord() {
+    public void updateRecord() {
         profile.repaint();
     }
 
-    void reset() {
+    public void reset() {
         onQueue(false);
         onRoomState(Net.RoomState.NONE);
     }
 
-    void showError(String text) {
+    public void showError(String text) {
         app.toast(text, true);
     }
 
@@ -164,16 +168,16 @@ final class MainScreen extends JPanel {
     }
 
 
-    void onQueue(boolean queued) {
+    public void onQueue(boolean queued) {
         match.onQueue(queued);
         updateLock();
     }
 
-    void onRoomList(List<Net.RoomInfo> list) {
+    public void onRoomList(List<Net.RoomInfo> list) {
         rooms.onRoomList(list);
     }
 
-    void onRoomState(Net.RoomState state) {
+    public void onRoomState(Net.RoomState state) {
         if (rooms.onRoomState(state)) {
             showTab(ROOMS);
         }

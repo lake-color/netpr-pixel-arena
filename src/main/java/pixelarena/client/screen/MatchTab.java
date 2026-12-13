@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -22,11 +22,14 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 2번 탭: 캐릭터 선택(일러스트·얼굴 줄·능력치) + 빠른 매칭.
+// 2번 탭: 캐릭터 선택 + 빠른 매칭
+// - 일러스트 · 얼굴 줄 · 능력치
 final class MatchTab extends JPanel {
     private final ClientMain app;
     private final Supplier<Loadout> readyLoadout; // 매칭에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null

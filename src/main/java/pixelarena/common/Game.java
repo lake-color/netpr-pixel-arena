@@ -4,13 +4,14 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-// 서버·클라이언트 공용 규칙 상수와 게임 상태 자료형.
-// 좌표계: 논리 전장 하나, y는 아래로 증가. 슬롯 0은 아래(남쪽), 슬롯 1은 위(북쪽)에서 시작한다.
+// 서버·클라이언트 공용 규칙 상수와 게임 상태 자료형
+// - 좌표계: 논리 전장 하나, y는 아래로 증가
+// - 슬롯 0은 아래(남쪽), 슬롯 1은 위(북쪽)에서 시작
 public final class Game {
     private Game() {
     }
 
-    public static final String HOST = "127.0.0.1"; // 클라이언트 기본 접속 주소(타이틀 화면에서 바꾼다)
+    public static final String HOST = "127.0.0.1"; // 서버·클라이언트 모두 이 PC에서만(로컬 전용)
     public static final int PORT = 7777;
     public static final int INTRO_MS = 3000; // 경기 시작 연출(VS → READY → FIGHT) 동안 전투가 멈춰 있다
     public static final int TICK_RATE = 60;        // 120은 테스트 후 결정
@@ -138,9 +139,11 @@ public final class Game {
         }
     }
 
-    // abilityIds / cooldown 목록은 Ability 순서.
-    // empowered = 노바 궁극기 강화 중. hidden = 류헌 궁극기로 숨은 중(본인 화면에만 오고, 상대 화면에는 아예 안 온다).
-    // shield = 남은 보호막(체력보다 먼저 깎임, 페르세포네 궁극기).
+    // 캐릭터 한 명의 화면 정보
+    // - abilityIds / cooldown 목록: Ability 순서
+    // - empowered: 노바 궁극기 강화 중
+    // - hidden   : 류헌 궁극기로 숨은 중(본인 화면에만 온다. 상대 화면에는 아예 안 온다)
+    // - shield   : 남은 보호막(체력보다 먼저 깎임)
     public record PlayerView(int slot, String characterId, float x, float y, int hp, int maxHp, int shield, List<String> abilityIds,
                              List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs,
                              boolean empowered, boolean hidden) implements Serializable {

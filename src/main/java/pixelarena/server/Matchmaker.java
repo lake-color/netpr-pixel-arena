@@ -16,8 +16,9 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 경기 상대 잡기: 빠른 매칭 대기열과 방. 두 명이 모이면 MatchRunner을 시작한다.
-// 스레드 안전하지 않다. 로비 잠금(GameServer.lobbyLock) 안에서만 호출한다. (잠금 순서: 로비 → MatchRunner)
+// 경기 상대 잡기: 빠른 매칭 대기열과 방
+// - 두 명이 모이면 MatchRunner 를 시작한다
+// - 스레드 안전하지 않음 → 로비 잠금(GameServer.lobbyLock) 안에서만 호출(잠금 순서: 로비 → MatchRunner)
 final class Matchmaker {
 
     private static final class Room {

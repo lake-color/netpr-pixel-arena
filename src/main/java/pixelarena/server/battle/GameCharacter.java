@@ -7,11 +7,10 @@ import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 
-// 전장 위 캐릭터 한 명. 모든 캐릭터에 공통인 것은 여기서, 캐릭터마다 다른 것은 자식 클래스(character/)가 한다.
-//   공통: 위치·체력·이동, 누르는 키, 버프/디버프, 쿨타임(기본 공격·궁극기), 카드 슬롯 3칸
-//   자식: 기본 공격(basicAttack), 궁극기(ultimateAttack), 진행 중인 기술(update), 보낼 이펙트 정보(addEffects)
-//
-// 새 캐릭터 추가: character/ 에 extends GameCharacter 클래스를 만들고 Battle.create() 와 두 순서 목록에 ID를 넣는다.
+// 전장 위 캐릭터 한 명(공통은 여기, 캐릭터마다 다른 것은 character/ 의 자식 클래스)
+// - 공통: 위치·체력·이동, 누르는 키, 버프/디버프, 쿨타임(기본 공격·궁극기), 카드 슬롯 3칸
+// - 자식: 기본 공격(basicAttack), 궁극기(ultimateAttack), 진행 중인 기술(update), 보낼 이펙트(addEffects)
+// - 새 캐릭터 추가: character/ 에 extends GameCharacter 클래스 → Battle.create() 와 두 순서 목록에 ID 추가
 public abstract class GameCharacter {
 
     // 판정 순서. 같은 틱 안의 기술 진행(update)·피해·이벤트·로그 순서가 이 순서를 따른다.
@@ -288,9 +287,10 @@ public abstract class GameCharacter {
         return new double[]{vx / len * sign, vy / len * sign};
     }
 
-    // 숨은 동안은 기본 공격이 나가지 않는다(던지는 순간 위치가 드러나므로). 행동 불가 중에도 멈춘다(임시 결정).
-    // castMs(기술 데이터)가 있으면 공격 동작을 시작하고(쿨타임·ABILITY_USED는 지금) castMs 뒤 발사 프레임에 basicAttack.
-    // castMs = 캐릭터 시트 공격 동작에서 발사 프레임 앞까지의 프레임 시간 합.
+    // 기본 공격(쿨타임마다 자동)
+    // - 숨은 동안·행동 불가 중에는 나가지 않는다(던지는 순간 위치가 드러나므로)
+    // - castMs 가 있으면: 지금 공격 동작 시작(쿨타임·ABILITY_USED) → castMs 뒤 발사 프레임에 basicAttack
+    // - castMs = 캐릭터 시트 공격 동작에서 발사 프레임 앞까지의 프레임 시간 합
     private void tryBasic(Battle battle) {
         if (hp <= 0 || basicCooldownMs > 0 || basicCastLeftMs >= 0 || hidden() || has(StatusEffect.CHANNELING)) {
             return;

@@ -16,8 +16,9 @@ import pixelarena.common.Game.EventType;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.Game.Snapshot;
 
-// 클라이언트-서버 메시지와 TCP 연결.
-// 메시지는 Java 직렬화(ObjectStream)로 주고받고, 받을 때는 허용한 클래스만 역직렬화한다.
+// 클라이언트-서버 메시지와 TCP 연결
+// - 메시지: Java 직렬화(ObjectStream)
+// - 받을 때는 허용한 클래스만 역직렬화한다
 public final class Net {
     private Net() {
     }

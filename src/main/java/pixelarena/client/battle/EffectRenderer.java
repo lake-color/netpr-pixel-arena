@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import static pixelarena.common.Game.EffectKind.*;
 
@@ -11,14 +11,19 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
+import pixelarena.client.ClientMain;
+import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.GameData;
 
-// 서버가 보낸 기술 이펙트(EffectView)와 투사체 그리기.
-//   캐릭터 기술: assets/characters/<id>/fx/<이름>.png. 그림이 없으면 그리지 않는다.
-//   카드 스킬: assets/skills/fx/<카드>_<이름>.png, 투사체는 assets/skills/projectile/<카드>.png. 그림이 없으면 그리지 않는다.
-// 모든 기술에 주인 색 얇은 테두리(내 것 파랑, 상대 것 빨강). 파일 순서: 공통 → 그림 놓기 → 캐릭터별 → 카드.
+// 기술 이펙트(EffectView)와 투사체 그리기
+// - 캐릭터 기술: assets/characters/<id>/fx/<이름>.png
+// - 카드 스킬  : assets/skills/fx/<카드>_<이름>.png, 투사체 = assets/skills/projectile/<카드>.png
+// - 그림이 없으면 그리지 않는다
+// - 모든 기술에 주인 색 얇은 테두리(내 것 파랑, 상대 것 빨강)
+// - 파일 순서: 공통 → 그림 놓기 → 캐릭터별 → 카드
 final class EffectRenderer {
     // 노바 기본 공격처럼 이펙트에 맞춰 캐릭터 공격 동작을 시작해야 할 때 대전 화면에 알린다.
     interface AttackSync {
@@ -339,9 +344,10 @@ final class EffectRenderer {
         drawCell(g, outlined(img, team), x, y, Sprites.CELL, dx, dy, 1);
     }
 
-    // 류헌 궁극기 칸 하나(행 × 3 + 열). 칸마다 그림·방향·반전을 다르게 한다.
-    // 수리검(1·3·8번, 12행 1~4열): 오래 남아 1.5바퀴 돌며 가른다.
-    // 단검(0·4·6번, 11행 1~6열): 바닥에 꽂힌다. 베기(2·5·7번, 10행 1~6열): 초승달 베기.
+    // 류헌 궁극기 칸 하나(행 × 3 + 열). 칸마다 그림·방향·반전을 다르게 한다
+    // - 수리검(1·3·8번, 12행 1~4열): 오래 남아 1.5바퀴 돌며 가른다
+    // - 단검  (0·4·6번, 11행 1~6열): 바닥에 꽂힌다
+    // - 베기  (2·5·7번, 10행 1~6열): 초승달 베기
     private void drawStrike(Graphics2D g, Sprites ryuheon, Game.EffectView e, double x, double y, float t,
                             Color team) {
         int col = Math.max(0, Math.min(2, (int) (e.x() / (Game.FIELD_WIDTH / 3.0))));
@@ -401,9 +407,11 @@ final class EffectRenderer {
         }
     }
 
-    // 오스카 궁극기 역장(공간 마법): 상대 진영을 남색으로 어둡게 덮고, 진영보다 큰 마법진(6행 7열)을 진영 안에 잘라
-    // 천천히 돌리며 숨 쉬듯 밝아졌다 어두워지게 한다. 그 위로 결정 조각(8행 4열)들을 짙은 파랑·보라로 물들여
-    // 자리마다 시간차를 두고 떠오르듯 반짝이게 한다. 시작·끝은 서서히.
+    // 오스카 궁극기 역장(공간 마법)
+    // - 상대 진영을 남색으로 어둡게 덮는다
+    // - 진영보다 큰 마법진(6행 7열)을 진영 안에 잘라 천천히 돌리며 숨 쉬듯 밝기 변화
+    // - 결정 조각(8행 4열)을 짙은 파랑·보라로 물들여 자리마다 시간차를 두고 반짝임
+    // - 시작·끝은 서서히
     private static final double[][] FIELD_GLINTS = { // 역장 안 위치(가로·세로 비율), 반짝이는 시간차(ms), 색(0 파랑, 1 보라)
             {0.10, 0.20, 0, 0}, {0.30, 0.10, 900, 1}, {0.52, 0.28, 1800, 0}, {0.74, 0.12, 450, 1},
             {0.92, 0.30, 1350, 0}, {0.18, 0.55, 2250, 1}, {0.40, 0.62, 300, 0}, {0.63, 0.50, 1200, 1},
@@ -477,8 +485,9 @@ final class EffectRenderer {
     }
 
     // ===== 페르세포네 =====
-    // 페르세포네: 장미 빔(손끝에서), 적중 꽃·속박, 궁극기 밤·참격 예고·참격·마지막 큰 참격.
-    // 왕좌(PERSEPHONE_THRONE)는 대전 화면이 캐릭터 그림을 바꿔 그린다.
+    // - 기본 공격: 장미 빔(손끝에서), 적중 꽃·속박
+    // - 궁극기: 밤 · 참격 예고 · 참격 · 마지막 큰 참격
+    // - 왕좌(PERSEPHONE_THRONE)는 대전 화면이 캐릭터 그림을 바꿔 그린다
 
     // 페르세포네 공격 동작 발사 프레임(5번째 칸)의 손끝 위치(칸 안 좌표). 뒷모습 / 정면(좌우 반전해서 씀).
     private static final int[] FINGER_BACK = {43, 26};
@@ -512,9 +521,10 @@ final class EffectRenderer {
         }
     }
 
-    // 페르세포네 빔 = 장미 한 줄기: 그림(fx/beam.png, 1열 7행)은 왼쪽이 가는 줄기, 오른쪽 끝(x 49 ~ 63)이 꽃.
-    //   꽃을 손끝 (x1, y1)에 두고, 줄기는 벽 (x2, y2)까지 한 줄로: 벽 쪽 끝은 가늘어지는 부분(x 1 ~ 12),
-    //   나머지는 줄기에서 가장 고른 세로 한 줄(x 30)을 늘려 이음매 없이 그린다.
+    // 페르세포네 빔 = 장미 한 줄기(그림 fx/beam.png 7행 1열: 왼쪽 = 가는 줄기, 오른쪽 끝 x 49~63 = 꽃)
+    // - 꽃: 손끝 (x1, y1)
+    // - 벽 (x2, y2) 쪽 끝: 가늘어지는 부분(x 1~12)
+    // - 그 사이: 줄기에서 가장 고른 세로 한 줄(x 30)을 늘려 이음매 없이
     private static final int[] ROSE_TAPER = {1, 12};
     private static final int ROSE_STEM_COLUMN = 30;
     private static final int[] ROSE_BLOOM = {49, 64};
@@ -655,8 +665,9 @@ final class EffectRenderer {
     }
 
     // ===== 카드 스킬 =====
-    // 그림 = 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이). 이펙트는 진행도대로 한 번, 결계·둔화·질풍·투사체는 칸마다 80ms 로 반복.
-    // 지금 그림은 예전 코드 도형을 그대로 구운 임시 그림이다. 주인 색 테두리는 캐릭터 기술과 같다.
+    // - 그림 = 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이)
+    // - 이펙트는 진행도대로 한 번 / 결계·둔화·질풍·투사체는 칸마다 80ms 로 반복
+    // - 지금 그림은 예전 코드 도형을 그대로 구운 임시 그림. 주인 색 테두리는 캐릭터 기술과 같다
 
     private final Map<String, BufferedImage[]> frameCache = new HashMap<>();
     private static final BufferedImage[] NO_FRAMES = new BufferedImage[0];

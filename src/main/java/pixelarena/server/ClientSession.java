@@ -7,8 +7,9 @@ import pixelarena.common.Net;
 import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
-// 접속한 클라이언트 하나. 받은 메시지를 로비(PlayerRegistry·Matchmaker)나 진행 중인 경기(MatchRunner)로 넘긴다.
-// 로비 메시지는 모든 접속이 함께 쓰는 로비 잠금 안에서 처리한다. (잠금 순서: 로비 → MatchRunner)
+// 접속한 클라이언트 하나
+// - 받은 메시지를 로비(PlayerRegistry · Matchmaker) 또는 진행 중인 경기(MatchRunner)로 넘긴다
+// - 로비 메시지는 로비 잠금 안에서 처리(잠금 순서: 로비 → MatchRunner)
 final class ClientSession implements Connection.Listener {
     private final Connection conn;
     private final Object lobbyLock;

@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -21,10 +21,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 
-// 궁극기 컷인: 기운 띠 위에 캐릭터 키프레임(assets/characters/<id>/cutin/)을 차례로 보여 준다.
-// 그림은 대전에 처음 보이는 캐릭터·새 화면 배율이 생길 때 백그라운드에서 미리 기울여 그려 둔다.
+// 궁극기 컷인
+// - 기운 띠 위에 캐릭터 키프레임(assets/characters/<id>/cutin/)을 차례로 보여 준다
+// - 처음 보는 캐릭터 · 새 화면 배율이 생기면 백그라운드에서 미리 기울여 그려 둔다
 final class CutinRenderer {
     private final ClientMain app;
 
@@ -147,11 +150,11 @@ final class CutinRenderer {
         g.dispose();
     }
 
-    // ===== 컷신 그림 미리 준비 =====
-    // 원본(1920×1080 여러 장)을 컷신 순간에 읽고 줄이고 기울여 그리면 화면이 멈추고 끊긴다.
-    // 그래서 대전 화면에 처음 보이는 캐릭터나 새 화면 배율이 생기면, 백그라운드 스레드가
-    // 그림을 읽어 띠 두께·각도마다 화면 픽셀 크기로 줄여 미리 기울여 그려 둔다.
-    // 그리는 쪽은 준비된 그림(baked)을 복사만 한다.
+    // ===== 컷인 그림 미리 준비 =====
+    // - 문제: 원본(1920×1080 여러 장)을 컷인 순간에 읽고·줄이고·기울이면 화면이 끊긴다
+    // - 해결: 처음 보는 캐릭터 · 새 화면 배율이 생기면 백그라운드 스레드가
+    //         띠 두께·각도마다 화면 픽셀 크기로 줄여 미리 기울여 그려 둔다
+    // - 그리는 쪽은 준비된 그림(baked)을 복사만 한다
 
     // img 안에서 띠 중심이 놓이는 위치(anchor), 준비한 화면 배율(dev).
     private record Baked(BufferedImage img, double anchorX, double anchorY, double dev) {
@@ -235,9 +238,10 @@ final class CutinRenderer {
         return List.copyOf(frames);
     }
 
-    // 키프레임 한 장을 띠 두께 thick, 각도 angleDeg, 화면 배율 dev 로 기울여 그린 그림.
-    // 얼굴(가로 50%, 세로 420/1080)이 띠 가운데 조금 위에 오도록, 띠 두께에 맞춰 줄인다.
-    // 띠 밖(위아래)은 잘라 낸다. 가장자리 흰 줄(3px) 안쪽까지만 남겨, 띠와 1px 어긋나도 줄에 가려지게 한다.
+    // 키프레임 한 장을 띠 두께 thick, 각도 angleDeg, 화면 배율 dev 로 기울여 그린 그림
+    // - 얼굴(가로 50%, 세로 420/1080)이 띠 가운데 조금 위에 오게 띠 두께에 맞춰 줄인다
+    // - 띠 밖(위아래)은 잘라 낸다
+    // - 가장자리 흰 줄(3px) 안쪽까지만 남긴다(띠와 1px 어긋나도 줄에 가려지게)
     private static Baked bake(BufferedImage art, double thick, int angleDeg, double dev) {
         double scale = thick * 1.45 / art.getHeight();
         int w = (int) (art.getWidth() * scale);

@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.Color;
 import java.awt.Dialog;
@@ -27,9 +27,12 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import pixelarena.client.ClientMain;
+import pixelarena.client.Keys;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Action;
 
-// 키 설정 창. 메인 화면 위쪽 바의 '키 설정' 버튼으로 연다.
+// 키 설정 창(메인 화면 위쪽 바의 '키 설정' 버튼으로 연다)
 final class KeyPanel extends JPanel {
     private final ClientMain app;
     private final Runnable onChange;

@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.asset;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -14,10 +14,11 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 
-// 효과음. assets/sounds/<이름>.wav 가 있으면 그것을, 없으면 SoundBank 가 만든 소리를 낸다.
-// 출력 줄 하나에 여러 소리를 섞어 보낸다(겹쳐도 끊기거나 '딱' 소리가 나지 않게).
-// 소리 장치가 없거나 열 수 없으면 조용히 끈다(게임은 그대로 진행).
-final class Sound {
+// 효과음 재생
+// - assets/sounds/<이름>.wav 가 있으면 그것, 없으면 SoundBank 가 만든 소리
+// - 출력 줄 하나에 여러 소리를 섞는다(겹쳐도 끊기거나 '딱' 소리가 나지 않게)
+// - 소리 장치를 못 열면 조용히 끈다(게임은 그대로 진행)
+public final class Sound {
     private static final int RATE = SoundBank.RATE;
     private static final AudioFormat FORMAT = new AudioFormat(RATE, 16, 1, true, false);
     private static final int BLOCK = 512;          // 한 번에 섞는 샘플 수(약 12ms)
@@ -35,11 +36,11 @@ final class Sound {
     private volatile boolean broken;
     private Thread mixer;
 
-    Sound(File assetDir) {
+    public Sound(File assetDir) {
         this.assetDir = assetDir;
     }
 
-    void play(String name, float gain) {
+    public void play(String name, float gain) {
         if (broken) {
             return;
         }
@@ -58,7 +59,7 @@ final class Sound {
     }
 
     // 그 이름의 소리를 미리 만들어 둔다(처음 재생 때 멈칫하지 않게).
-    void preload(String... names) {
+    public void preload(String... names) {
         for (String n : names) {
             cache.computeIfAbsent(n, this::load);
         }

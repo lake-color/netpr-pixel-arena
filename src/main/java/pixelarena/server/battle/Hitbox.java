@@ -2,7 +2,8 @@ package pixelarena.server.battle;
 
 import pixelarena.common.Game;
 
-// 공격 범위와 몸통 사각형(Game.BODY_HALF_W/H)의 충돌 계산. 쓰러진 대상(체력 0)은 맞지 않는다.
+// 공격 범위와 몸통 사각형(Game.BODY_HALF_W/H)의 충돌 계산
+// - 쓰러진 대상(체력 0)은 맞지 않는다
 public final class Hitbox {
     private Hitbox() {
     }

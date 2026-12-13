@@ -17,13 +17,15 @@ import java.util.Map;
 import java.util.Set;
 import pixelarena.common.Game.Action;
 
-// 키 설정과 키보드 상태. 설정은 1P/2P 별로 저장한다(Settings, encode/decode).
-// 한 PC에 클라이언트 둘을 띄워 같이 조작할 수 있게, 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다
-// (useWindowsKeyState). 그러면 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다.
-final class Keys implements KeyEventDispatcher {
+// 키 설정과 키보드 상태
+// - 키 설정은 1P / 2P 따로 저장(Settings, encode / decode)
+// - 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다(useWindowsKeyState)
+//   → 한 PC에 창 두 개를 띄워 같이 조작 가능
+//   → 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다
+public final class Keys implements KeyEventDispatcher {
 
     // 물리 키 하나. 키 위치까지 저장해서 넘버패드 Enter와 일반 Enter를 구별한다.
-    record Key(int code, int location) {
+    public record Key(int code, int location) {
         static Key of(int code) {
             return new Key(code, KeyEvent.KEY_LOCATION_STANDARD);
         }
@@ -33,7 +35,7 @@ final class Keys implements KeyEventDispatcher {
         }
 
         // Num Lock이 꺼진 넘버패드(0 → Insert, . → Delete 등)도 켜진 상태와 같은 키로 맞춘다.
-        static Key from(KeyEvent e) {
+        public static Key from(KeyEvent e) {
             int code = e.getKeyCode();
             int loc = e.getKeyLocation();
             if (loc == KeyEvent.KEY_LOCATION_NUMPAD) {
@@ -60,12 +62,12 @@ final class Keys implements KeyEventDispatcher {
         }
 
         // 좁은 칸(HUD)용 짧은 이름: 넘버패드 1 → Num1, 왼쪽 Shift → Shift
-        String shortLabel() {
+        public String shortLabel() {
             String base = base();
             return location == KeyEvent.KEY_LOCATION_NUMPAD ? "Num" + base : base;
         }
 
-        String label() {
+        public String label() {
             String base = base();
             return switch (location) {
                 case KeyEvent.KEY_LOCATION_NUMPAD -> "넘버패드 " + base;
@@ -124,21 +126,21 @@ final class Keys implements KeyEventDispatcher {
         return bindings.get(a);
     }
 
-    String label(Action a) {
+    public String label(Action a) {
         Key k = bindings.get(a);
         return k == null ? "없음" : k.label();
     }
 
-    String shortLabel(Action a) {
+    public String shortLabel(Action a) {
         Key k = bindings.get(a);
         return k == null ? "-" : k.shortLabel();
     }
 
-    void set(Action a, Key k) {
+    public void set(Action a, Key k) {
         bindings.put(a, k);
     }
 
-    void reset() {
+    public void reset() {
         bindings.clear();
         bindings.putAll(defaults(player));
     }
@@ -177,7 +179,7 @@ final class Keys implements KeyEventDispatcher {
     }
 
     // 다른 행동과 같은 키를 쓰는 행동들.
-    Set<Action> conflicts() {
+    public Set<Action> conflicts() {
         Set<Action> out = new LinkedHashSet<>();
         for (Map.Entry<Action, Key> a : bindings.entrySet()) {
             for (Map.Entry<Action, Key> b : bindings.entrySet()) {
@@ -204,7 +206,7 @@ final class Keys implements KeyEventDispatcher {
     }
 
     // 현재 입력 비트 마스크. 호출할 때마다 짧은 탭 기록을 비운다.
-    int poll() {
+    public int poll() {
         int mask = 0;
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
             if (held.contains(e.getValue()) || pressedSincePoll.contains(e.getValue()) || windowsDown(e.getValue())) {
@@ -216,7 +218,7 @@ final class Keys implements KeyEventDispatcher {
     }
 
     // 창이 포커스를 잃으면 KEY_RELEASED가 안 올 수 있으므로 모두 뗀 것으로 본다.
-    void clearHeld() {
+    public void clearHeld() {
         held.clear();
         pressedSincePoll.clear();
     }

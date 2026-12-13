@@ -14,7 +14,8 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-// 캐릭터·스킬·카드 정의. 수치는 data/*.properties 에서 읽는다(캐릭터 5종, 카드 8장. 수치는 임시값).
+// 캐릭터·스킬·카드 정의(캐릭터 5종, 카드 12장)
+// - 수치는 data/*.properties 에서 읽는다
 public final class GameData {
 
     // 기본 공격·궁극기·카드 스킬 공용 정의. 투사체가 아닌 기술(노바·류헌 등)의 추가 수치는 params.
@@ -47,10 +48,11 @@ public final class GameData {
                             int color, int cutinColor) {
     }
 
-    // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
-    // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막)
-    //        / heal(회복) / haste(이동 속도 증가).
-    // color = 0xRRGGBB 카드 색.
+    // 카드 하나 = 스킬 하나(스킬 ID = 카드 ID)
+    // - kind : 쓰는 방식
+    //          projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동)
+    //          barrier(보호막) / heal(회복) / haste(이동 속도 증가)
+    // - color: 0xRRGGBB 카드 색
     public record Card(String id, String name, String image, String skillId, String kind, int color) {
         public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
     }

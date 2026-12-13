@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -27,24 +27,30 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
+import pixelarena.client.ClientMain;
+import pixelarena.client.Outcome;
+import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.EventType;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 대전 화면. 서버가 보낸 상태를 그리기만 하고, 매 프레임 누른 키를 서버로 보낸다(바뀌었을 때 + 0.1초마다).
-// 내 캐릭터가 항상 아래에 보이도록 슬롯 1은 전장을 180도 돌려서 본다(viewX / viewY).
-// 그리는 순서: 전장 → 바닥 이펙트 → 투사체 → 캐릭터 → 위 이펙트 → HUD → 컷인 → 연출(BattleOverlay).
-//   이펙트 = EffectRenderer, 컷인 = CutinRenderer, HUD = Hud.
-final class BattleScreen extends JPanel {
+// 대전 화면
+// - 서버가 보낸 상태를 그리기만 한다
+// - 누른 키를 서버로 보낸다(바뀌었을 때 + 0.1초마다)
+// - 내 캐릭터가 항상 아래: 슬롯 1은 전장을 180도 돌려서 본다(viewX / viewY)
+// - 그리는 순서: 전장 → 바닥 이펙트 → 투사체 → 캐릭터 → 위 이펙트 → HUD → 컷인 → 연출
+//   (이펙트 = EffectRenderer, HUD = Hud, 컷인 = CutinRenderer, 연출 = BattleOverlay)
+public final class BattleScreen extends JPanel {
     // 캔버스 384×720 = 전장 384×624(벽 포함) + HUD 96. 창 크기에 맞춰 키운다(pixelScale).
-    static final int VIEW_W = 384;
-    static final int VIEW_H = 720;
-    static final int HUD_HEIGHT = 96;
-    static final int ARENA_H = VIEW_H - HUD_HEIGHT;
-    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
-    static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
+    public static final int VIEW_W = 384;
+    public static final int VIEW_H = 720;
+    public static final int HUD_HEIGHT = 96;
+    public static final int ARENA_H = VIEW_H - HUD_HEIGHT;
+    public static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
+    public static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
     private static final long FLASH_NANOS = 350_000_000L;
     private static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
 
@@ -98,7 +104,7 @@ final class BattleScreen extends JPanel {
     private long endingAt;      // Ui.millis()
     private long endHoldMs;
 
-    BattleScreen(ClientMain app) {
+    public BattleScreen(ClientMain app) {
         this.app = app;
         effects = new EffectRenderer(app, this::nowMs, this::startAttack);
         cutins = new CutinRenderer(app);
@@ -123,7 +129,7 @@ final class BattleScreen extends JPanel {
     }
 
     // 서버가 알려 준 경기 시작: 전장, 두 사람 닉네임·캐릭터, 시작 연출 시간.
-    void start(Net.MatchStart m) {
+    public void start(Net.MatchStart m) {
         overlay.start(m.introMs());
         introCue = m.introMs() > 0 ? 0 : 2;
         lastTickSecond = -1;
@@ -139,13 +145,13 @@ final class BattleScreen extends JPanel {
         timer.start();
     }
 
-    void stop() {
+    public void stop() {
         onEnded = null;
         timer.stop();
     }
 
     // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
-    void finish(boolean knockedOut, Net.Result r, Runnable then) {
+    public void finish(boolean knockedOut, Net.Result r, Runnable then) {
         Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
         if (knockedOut) {
             overlay.finish("K.O.", outcome.label, outcome.endColor, true);
@@ -204,11 +210,11 @@ final class BattleScreen extends JPanel {
 
     // ===== 시점 변환: 그릴 때만 쓴다. 서버 좌표는 바꾸지 않는다. =====
 
-    static double viewX(int mySlot, double worldX) {
+    public static double viewX(int mySlot, double worldX) {
         return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
     }
 
-    static double viewY(int mySlot, double worldY) {
+    public static double viewY(int mySlot, double worldY) {
         return mySlot == 0 ? worldY : Game.FIELD_HEIGHT - worldY;
     }
 
@@ -311,7 +317,7 @@ final class BattleScreen extends JPanel {
     }
 
     // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 맞춘 배율로 캔버스를 띄우는 크기.
-    static Dimension preferredWindowContent(GraphicsConfiguration gc) {
+    public static Dimension preferredWindowContent(GraphicsConfiguration gc) {
         double dpi = gc.getDefaultTransform().getScaleX();
         Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄

@@ -15,9 +15,11 @@ import pixelarena.server.battle.character.OscarCrucia;
 import pixelarena.server.battle.character.Persephone;
 import pixelarena.server.battle.character.Ryuheon;
 
-// 전투 한 판(1:1). 전장 위의 것(캐릭터 둘, 투사체, 잠깐 이펙트)을 들고 매 틱 순서대로 움직이게 한다.
-// 궁극기 정지·컷신과 승패를 정하고, 받는 사람별 화면 정보를 만든다. 네트워크는 모른다.
-// 스레드 안전하지 않다. MatchRunner가 동기화해서 호출한다.
+// 전투 한 판(1:1)
+// - 전장 위의 것(캐릭터 둘, 투사체, 잠깐 이펙트)을 매 틱 순서대로 움직인다
+// - 궁극기 정지·컷인, 승패를 정한다
+// - 받는 사람별 화면 정보를 만든다
+// - 네트워크는 모른다. 스레드 안전하지 않음(MatchRunner 가 동기화해서 호출)
 public final class Battle {
 
     // 피격 정보(로그용).
@@ -365,9 +367,10 @@ public final class Battle {
         return snapshot(tick, -1);
     }
 
-    // viewer 슬롯에게 보낼 상태. 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다.
-    // 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다:
-    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 메테오 예고 → 잠깐 이펙트.
+    // viewer 슬롯에게 보낼 상태
+    // - 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다
+    // - 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다
+    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 메테오 예고 → 잠깐 이펙트
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {

@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.asset;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -6,9 +6,11 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Supplier;
 
-// 게임 효과음을 코드로 만든다(44.1kHz 모노 float -1~1). assets/sounds/<이름>.wav 가 있으면 Sound 가 그것을 대신 쓴다.
-// 사인·부드러운 톱니·종소리 배음·걸러 낸 잡음을 짧은 시작 + 감쇠로 겹치고, 작은 잔향을 더해 정규화한다.
-final class SoundBank {
+// 효과음을 코드로 만든다(44.1kHz 모노, float -1~1)
+// - 재료: 사인 · 부드러운 톱니 · 종소리 배음 · 걸러 낸 잡음
+// - 만드는 법: 짧은 시작 + 감쇠로 겹침 → 작은 잔향 → 정규화
+// - assets/sounds/<이름>.wav 가 있으면 Sound 가 그것을 대신 쓴다
+public final class SoundBank {
     static final int RATE = 44100;
 
     // 게임이 쓰는 소리: 이름 → 만드는 방법.
@@ -36,7 +38,7 @@ final class SoundBank {
     }
 
     // 게임이 쓰는 소리 이름 전부(시작할 때 미리 만들어 둔다).
-    static final String[] NAMES = SOUNDS.keySet().toArray(new String[0]);
+    public static final String[] NAMES = SOUNDS.keySet().toArray(new String[0]);
 
     private SoundBank() {
     }

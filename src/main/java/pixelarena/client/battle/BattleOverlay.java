@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.battle;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -11,13 +11,18 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+import pixelarena.client.ClientMain;
+import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 대전 화면 위의 연출(서버 상태를 바꾸지 않는 보기 전용):
-//   시작 연출(VS → READY → FIGHT!), 상대 체력 막대(화면 위), 피해 숫자, 화면 흔들림, 맞았을 때·위험할 때 붉은 가장자리,
-//   경기 끝 문구(K.O. / 승리 / 패배).
-// 좌표: drawWorld 는 전장(월드를 내 시점으로 돌린 좌표), drawCanvas 는 캔버스(384×720).
+// 대전 화면 위 연출(보기 전용, 서버 상태는 바꾸지 않는다)
+// - 시작 연출: VS → READY → FIGHT!
+// - 상대 체력 막대(화면 위), 피해 숫자, 화면 흔들림
+// - 맞았을 때·위험할 때 붉은 가장자리
+// - 경기 끝 문구: K.O. / 승리 / 패배
+// - 좌표: drawWorld = 전장(내 시점으로 돌린 좌표), drawCanvas = 캔버스(384×720)
 final class BattleOverlay {
     private static final long READY_AT = 1700;    // 시작 연출에서 READY 가 뜨는 시각(ms). 끝(introMs)에 FIGHT!
     private static final long FIGHT_SHOW_MS = 700;
@@ -302,9 +307,9 @@ final class BattleOverlay {
         g.drawString(sub, mine ? tx : sx - 10 - sw, cy + 22);
     }
 
-    // 경기 끝 연출(캔버스 좌표).
-    //   K.O.: 흰 번쩍임 → 전장이 어두워지고 → 사선 띠가 펼쳐지며 → 큰 글자가 꽂히고(잔상이 퍼짐) → 방사선 → 승패 리본.
-    //   그 밖(시간 종료·기권): 같은 띠·글자에 승패를 크게, 까닭을 리본에.
+    // 경기 끝 연출(캔버스 좌표)
+    // - K.O.: 흰 번쩍임 → 전장 어두워짐 → 사선 띠 → 큰 글자(잔상) → 방사선 → 승패 리본
+    // - 그 밖(시간 종료·기권): 같은 띠·글자에 승패를 크게, 까닭은 리본에
     private void drawEnd(Graphics2D g, int w, int h) {
         if (endBig == null) {
             return;

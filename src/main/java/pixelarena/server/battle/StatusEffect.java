@@ -1,7 +1,8 @@
 package pixelarena.server.battle;
 
-// 캐릭터에게 걸리는 버프·디버프. 걸기는 GameCharacter.apply, 확인은 has / value.
-// value 의 뜻은 효과마다 다르다(대부분 비율 0~1). 괄호 안은 지금 쓰는 기술.
+// 캐릭터에게 걸리는 버프·디버프
+// - 걸기: GameCharacter.apply / 확인: has, value
+// - value 의 뜻은 효과마다 다르다(대부분 비율 0~1). 괄호 안은 지금 쓰는 기술
 public enum StatusEffect {
     // ----- 디버프 -----
     ROOT {          // 이동 불가 (페르세포네 빔, 속박 덩굴). 더 길거나 같은 속박만 덮어쓴다.

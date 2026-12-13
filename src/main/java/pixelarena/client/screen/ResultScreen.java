@@ -1,4 +1,4 @@
-package pixelarena.client;
+package pixelarena.client.screen;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -16,14 +16,21 @@ import java.awt.image.BufferedImage;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.Timer;
+import pixelarena.client.ClientMain;
+import pixelarena.client.Outcome;
+import pixelarena.client.asset.Sprites;
+import pixelarena.client.battle.BattleScreen;
+import pixelarena.client.ui.Ui;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 결과 화면: 결과 그림(승리·패배·무승부) 위에 두 사람의 남은 체력 판, 아래 '메인으로'.
-// 그림 = assets/ui/result_win.png · result_lose.png · result_draw.png (화면을 꽉 채워 그림, 넘치는 부분은 잘림).
-// 체력 판은 그림의 승패 글자 바로 아래에 두고, 그림과 같은 색(금색·남색·은보라)으로 그린다.
-// 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다. 그림이 없으면 어두운 배경에 승패 글자를 대신 쓴다.
-final class ResultScreen extends JPanel {
+// 결과 화면
+// - 결과 그림(assets/ui/result_win · lose · draw.png)을 화면에 꽉 채움(넘치면 잘림)
+// - 그 위에 두 사람의 남은 체력 판(그림의 승패 글자 바로 아래, 그림과 같은 색)
+// - 아래 '메인으로' 버튼
+// - 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다
+// - 그림이 없으면 어두운 배경에 승패 글자를 대신 쓴다
+public final class ResultScreen extends JPanel {
     private static final int VIEW_W = BattleScreen.VIEW_W; // 384
     private static final int VIEW_H = BattleScreen.VIEW_H; // 720
     private static final int PANEL_X = 22;
@@ -45,7 +52,7 @@ final class ResultScreen extends JPanel {
     private final int[] maxHp = new int[2];
     private int winner = -1; // 0 = 나, 1 = 상대, -1 = 무승부
 
-    ResultScreen(ClientMain app) {
+    public ResultScreen(ClientMain app) {
         this.app = app;
         setBackground(Ui.BG);
         setLayout(null);
@@ -62,7 +69,7 @@ final class ResultScreen extends JPanel {
 
     // 내 슬롯·닉네임·캐릭터는 ClientMain(mySlot, names, characterIds)에서 읽는다.
     // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
-    void showResult(Net.Result r) {
+    public void showResult(Net.Result r) {
         int mySlot = app.mySlot;
         outcome = Outcome.of(r.winnerSlot(), mySlot);
         winner = outcome == Outcome.DRAW ? -1 : outcome == Outcome.WIN ? 0 : 1;
