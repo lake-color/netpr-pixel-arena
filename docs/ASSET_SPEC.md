@@ -26,7 +26,7 @@
 | 캐릭터 소개 일러스트 | `assets/characters/<id>/illust.png` | **4:5** (832 × 1040 권장) | 칸 안에 전부 보이게 줄여 가운데(잘리지 않음, 남는 곳은 여백) | 불투명(배경까지 그림) |
 | 카드 스킬 아이콘 | `assets/skills/icon/<skill>.png` | 32 × 32 (지금 그림은 128 × 128) | HUD 기술 칸 | 투명 |
 | 카드 스킬 투사체 | `assets/skills/projectile/<skill>.png` | 16 × 16 / 32 × 32 (그림 크기 그대로 그림). 정사각형 칸을 가로로 이으면 칸마다 80ms 로 반복 | 중심 = 투사체 위치, **위쪽 = 진행 방향** | 투명 |
-| 캐릭터 시트 (원본, 게임이 읽지 않음) | `assets/raw/<id>/<id>_64.png` + `<id>_64.json` | 64칸 **12열** × 필요한 행 (가로 768) | 칸마다 발바닥 (32, 60) | 투명 |
+| 캐릭터 시트 (원본, 게임이 읽지 않음) | `assets/raw/characters/<id>/<id>_64.png` + `<id>_64.json` | 64칸 **12열** × 필요한 행 (가로 768) | 칸마다 발바닥 (32, 60) | 투명 |
 | 카드 스킬 이펙트 | `assets/skills/fx/<카드>_<이름>.png` | 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이) | 칸 중심 기준 | 투명 |
 | 카드 그림 | `assets/ui/cards/<card>.png` (12장) | **384 × 480** (4:5, 또는 2배 768 × 960) | 가운데 80% 안에 주제, 가장자리는 잘림 | 불투명 |
 | 결과 화면 | `assets/ui/result_win.png`, `result_lose.png`, `result_draw.png` | 세로 화면 **8:15 (768 × 1440 = 캔버스의 2배, 창과 같은 비율)**. 지금 그림은 `raw/result/result_set.png`(3칸 한 장)에서 칸별로 잘라 만든 것 | 화면을 꽉 채움(넘치면 가장자리 잘림). **아래 약 30%는 비워 둔다**: 체력 판(높이 118)과 '메인으로' 버튼이 그 위에 올라간다. 승패 글자는 그림에 넣는다 | 불투명 |
@@ -49,7 +49,7 @@ assets/
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)
   sounds/                 효과음(wav 17개)
-  raw/<id>/               원본(시트·설정화·생성 스크립트). 게임은 읽지 않는다
+  raw/characters/<id>/    원본(시트·설정화·생성 스크립트). 게임은 읽지 않는다
   temporary/              받은 임시 결과물 보관
 ```
 
@@ -176,9 +176,9 @@ assets/
 | (류헌) 10 | `fx_ult_dagger` 6 | | |
 | (류헌) 11 | `fx_ult_shuriken` 4 (반복) | | |
 
-**`assets/raw/<id>/` 파일 이름 규칙:** `<id>_64.png` + `<id>_64.json`(원본 시트, 내보내기 스크립트가 읽음), `<id>_anim_x1.gif`·`_x3.gif`(동작 미리보기, 노바는 `nova_walk_x1/x4.gif`도), `<id>_concept_sprites.*`(스프라이트 기획 시트, 여러 장이면 `_1`, `_2`), `<id>_concept_art.*`(캐릭터 설정화·일러스트, 컷신 원본), `<id>_fx_*.png`(이펙트 줄 원본), `gen_<id>_*.py`(코드로 그린 임시 그림의 생성 스크립트).
+**`assets/raw/characters/<id>/` 파일 이름 규칙:** `<id>_64.png` + `<id>_64.json`(원본 시트, 내보내기 스크립트가 읽음), `<id>_anim_x1.gif`·`_x3.gif`(동작 미리보기, 노바는 `nova_walk_x1/x4.gif`도), `<id>_concept_sprites.*`(스프라이트 기획 시트, 여러 장이면 `_1`, `_2`), `<id>_concept_art.*`(캐릭터 설정화·일러스트, 컷신 원본), `<id>_fx_*.png`(이펙트 줄 원본), `gen_<id>_*.py`(코드로 그린 그림의 생성 스크립트).
 
-류헌 8 ~ 11행(명세 표기 9 ~ 12행)은 코드로 그린 임시 그림이다(`assets/raw/ryuheon/gen_ryuheon_fx.py`). 이 표의 행 번호는 0부터, 4.4의 "N열 M행"은 1부터 센다.
+류헌 8 ~ 11행(명세 표기 9 ~ 12행)은 코드로 그린 그림이다(`assets/raw/characters/ryuheon/gen_ryuheon_fx.py`). 이 표의 행 번호는 0부터, 4.4의 "N열 M행"은 1부터 센다.
 
 JSON에 동작마다 적는 것:
 
@@ -209,7 +209,7 @@ JSON에 동작마다 적는 것:
 
 ### 4.4 기술 이펙트 그림 (기술 규칙은 요구사항 명세 5.1)
 
-이펙트 위치는 원본 시트(`assets/raw/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표). 그리는 코드는 `client/battle/EffectRenderer.java`(캐릭터별 메서드).
+이펙트 위치는 원본 시트(`assets/raw/characters/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표). 그리는 코드는 `client/battle/EffectRenderer.java`(캐릭터별 메서드).
 
 **공통**
 
@@ -238,7 +238,7 @@ JSON에 동작마다 적는 것:
 | 피격선 | 코드가 그림(붉은 띠, 테두리 = 주인 색) |
 | 궁극기 9칸 | 크림슨. 칸(행 × 3 + 열)마다 그림을 나눈다: 수리검 1·3·8번(12행 1~4열, 오래 남아 1.5바퀴 돌며 가름), 단검 0·4·6번(11행 1~6열, 바닥에 꽂힘), 베기 2·5·7번(10행 1~6열). 칸마다 방향·반전을 다르게 |
 
-- 9~12행(`fx/dagger`, `ult_slash`, `ult_dagger`, `ult_shuriken`)은 **코드로 그린 임시 그림**(생성 스크립트 `assets/raw/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/ryuheon/ryuheon_fx_*.png`.
+- 9~12행(`fx/dagger`, `ult_slash`, `ult_dagger`, `ult_shuriken`)은 **코드로 그린 그림**(생성 스크립트 `assets/raw/characters/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/characters/ryuheon/ryuheon_fx_*.png`.
 
 **오스카 크루시아**
 
@@ -272,7 +272,7 @@ JSON에 동작마다 적는 것:
 
 - 키프레임 여러 장(C안): `assets/characters/<id>/cutin/1.png`, `2.png` …(16:9, 투명 배경, 얼굴 중심 = 가로 50% · 세로 420/1080).
 - 큰 그림은 화면 크기로 미리 곱게 줄여서 그린다. 한 장당 X초씩 넘기고 마지막 장은 끝까지 유지. 없으면 캐릭터 색 띠만 그린다. 배경 그라데이션·집중선·띠 가장자리는 코드가 그린다.
-- 페르세포네 컷신 `cutin/1~6.png`는 장미 채찍을 휘두르는 임시 그림(생성 스크립트 `assets/raw/persephone/gen_persephone_cutin.py`).
+- 페르세포네 컷신 `cutin/1~6.png`는 장미 채찍을 휘두르는 그림(코드로 그림, 생성 스크립트 `assets/raw/characters/persephone/cutin_v1/gen_persephone_cutin.py`).
 
 ---
 
