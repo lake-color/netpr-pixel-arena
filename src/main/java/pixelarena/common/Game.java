@@ -37,9 +37,7 @@ public final class Game {
     // id 의 전장. 없으면 null.
     public static Arena arena(String id) {
         for (Arena a : ARENAS) {
-            if (a.id().equals(id)) {
-                return a;
-            }
+            if (a.id().equals(id)) return a;
         }
         return null;
     }
@@ -107,9 +105,7 @@ public final class Game {
         public static String describe(int mask) {
             List<String> names = new ArrayList<>();
             for (Action a : values()) {
-                if (a.isIn(mask)) {
-                    names.add(a.label);
-                }
+                if (a.isIn(mask)) names.add(a.label);
             }
             return names.isEmpty() ? "(없음)" : String.join("+", names);
         }
@@ -222,9 +218,7 @@ public final class Game {
             implements Serializable {
         public PlayerView player(int slot) {
             for (PlayerView p : players) {
-                if (p.slot() == slot) {
-                    return p;
-                }
+                if (p.slot() == slot) return p;
             }
             return null;
         }

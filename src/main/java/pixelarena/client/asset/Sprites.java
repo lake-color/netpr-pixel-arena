@@ -73,9 +73,7 @@ public final class Sprites {
                 String file = !flip ? name : name.replace("walk_left", "walk_@").replace("walk_right", "walk_left")
                         .replace("walk_@", "walk_right"); // 반전하면 왼쪽으로 걷는 그림 = 원래 오른쪽 그림
                 BufferedImage[] frames = frames(new File(dir, "motion/" + file + ".png"));
-                if (frames == null) {
-                    return null;
-                }
+                if (frames == null) return null;
                 if (flip) {
                     for (int i = 0; i < frames.length; i++) {
                         frames[i] = flipped(frames[i]);
@@ -131,13 +129,9 @@ public final class Sprites {
     private static int[] durations(String json, String name, int count) {
         Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\\{[^{}]*?\"durations_ms\"\\s*:\\s*\\[([^\\]]*)\\]")
                 .matcher(json);
-        if (!m.find()) {
-            return null;
-        }
+        if (!m.find()) return null;
         String[] parts = m.group(1).split(",");
-        if (parts.length != count) {
-            return null;
-        }
+        if (parts.length != count) return null;
         int[] out = new int[count];
         for (int i = 0; i < count; i++) {
             out[i] = Integer.parseInt(parts[i].trim());

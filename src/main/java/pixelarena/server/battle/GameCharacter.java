@@ -192,30 +192,22 @@ public abstract class GameCharacter {
             basicCastLeftMs -= dtMs;
             if (basicCastLeftMs <= 0) { // 공격 동작의 발사 프레임: 이때 실제로 나간다
                 basicCastLeftMs = -1;
-                if (hp > 0) {
-                    basicAttack(battle);
-                }
+                if (hp > 0) basicAttack(battle);
             }
         }
         tryBasic(battle);
         for (int i = 0; i < 3; i++) {
             cardCooldownMs[i] = Math.max(0, cardCooldownMs[i] - dtMs);
-            if (pressed(CARD_KEYS[i])) {
-                tryCard(i, battle);
-            }
+            if (pressed(CARD_KEYS[i])) tryCard(i, battle);
         }
         ultimateCooldownMs = Math.max(0, ultimateCooldownMs - dtMs);
-        if (pressed(Action.ULTIMATE)) {
-            tryUltimate(battle);
-        }
+        if (pressed(Action.ULTIMATE)) tryUltimate(battle);
         pressedLatch = 0;
     }
 
     // 궁극기 정지 중: 아무것도 움직이지 않고 궁극기만 쓸 수 있다.
     void actFrozen(Battle battle) {
-        if (pressed(Action.ULTIMATE)) {
-            tryUltimate(battle);
-        }
+        if (pressed(Action.ULTIMATE)) tryUltimate(battle);
         pressedLatch = 0;
     }
 
@@ -230,9 +222,7 @@ public abstract class GameCharacter {
             }
         }
         for (StatusEffect e : StatusEffect.values()) {
-            if (ended[e.ordinal()]) {
-                onStatusEnded(e, battle);
-            }
+            if (ended[e.ordinal()]) onStatusEnded(e, battle);
         }
     }
 
@@ -243,9 +233,7 @@ public abstract class GameCharacter {
             int byBarrier = (int) Math.min(barrier[StatusEffect.VALUE], amount);
             barrier[StatusEffect.VALUE] -= byBarrier;
             amount -= byBarrier;
-            if (barrier[StatusEffect.VALUE] <= 0) {
-                remove(StatusEffect.BARRIER);
-            }
+            if (barrier[StatusEffect.VALUE] <= 0) remove(StatusEffect.BARRIER);
         }
         int absorbed = Math.min(shield, amount);
         shield -= absorbed;
@@ -266,9 +254,7 @@ public abstract class GameCharacter {
     // 가운데 선을 넘지 못한다(자기 진영 안에서만).
     private void move(double dt) {
         double[] d = heldDirection();
-        if (d == null || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
-            return;
-        }
+        if (d == null || has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) return;
         double step = character.moveSpeed() * (1 + value(StatusEffect.MOVE_SPEED_UP) + value(StatusEffect.HASTE))
                 * (1 - value(StatusEffect.SLOW)) * dt * Game.MOVE_SPEED_SCALE;
         push(d[0] * step, d[1] * step); // 자기 진영 안
@@ -279,9 +265,7 @@ public abstract class GameCharacter {
         int mask = heldMask;
         double vx = (Action.MOVE_RIGHT.isIn(mask) ? 1 : 0) - (Action.MOVE_LEFT.isIn(mask) ? 1 : 0);
         double vy = (Action.MOVE_DOWN.isIn(mask) ? 1 : 0) - (Action.MOVE_UP.isIn(mask) ? 1 : 0);
-        if (vx == 0 && vy == 0) {
-            return null;
-        }
+        if (vx == 0 && vy == 0) return null;
         double len = Math.hypot(vx, vy);
         int sign = Game.viewSign(slot);
         return new double[]{vx / len * sign, vy / len * sign};
@@ -292,9 +276,7 @@ public abstract class GameCharacter {
     // - castMs 가 있으면: 지금 공격 동작 시작(쿨타임·ABILITY_USED) → castMs 뒤 발사 프레임에 basicAttack
     // - castMs = 캐릭터 시트 공격 동작에서 발사 프레임 앞까지의 프레임 시간 합
     private void tryBasic(Battle battle) {
-        if (hp <= 0 || basicCooldownMs > 0 || basicCastLeftMs >= 0 || hidden() || has(StatusEffect.CHANNELING)) {
-            return;
-        }
+        if (hp <= 0 || basicCooldownMs > 0 || basicCastLeftMs >= 0 || hidden() || has(StatusEffect.CHANNELING)) return;
         double castMs = basic.param("castMs", 0);
         if (castMs > 0) {
             basicCastLeftMs = castMs;
@@ -307,16 +289,12 @@ public abstract class GameCharacter {
 
     // 카드 쓰기. 쓰는 방식은 카드 종류(cards.properties 의 kind)마다 다르다.
     private void tryCard(int i, Battle battle) {
-        if (hp <= 0 || cardCooldownMs[i] > 0) {
-            return;
-        }
+        if (hp <= 0 || cardCooldownMs[i] > 0) return;
         GameData.Skill s = cards[i];
         switch (cardKinds[i]) {
             case "meteor" -> battle.dropMeteor(this, s);
             case "blink" -> {
-                if (!blink(s.range(), battle)) {
-                    return; // 속박·왕좌 중에는 못 쓴다(쿨타임도 돌지 않음)
-                }
+                if (!blink(s.range(), battle)) return; // 속박·왕좌 중에는 못 쓴다(쿨타임도 돌지 않음)
             }
             case "barrier" -> apply(StatusEffect.BARRIER, s.param("durationMs"), s.param("shield")); // 다시 쓰면 새로 채움
             case "heal" -> {
@@ -333,13 +311,9 @@ public abstract class GameCharacter {
 
     // 블링크: 누르는 방향으로 distance 만큼 순간이동. 안 누르면 뒤로(내 진영 쪽). 자기 진영 밖으로는 못 간다.
     private boolean blink(double distance, Battle battle) {
-        if (has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) {
-            return false;
-        }
+        if (has(StatusEffect.ROOT) || has(StatusEffect.CHANNELING)) return false;
         double[] d = heldDirection();
-        if (d == null) {
-            d = new double[]{0, -Game.forwardY(slot)};
-        }
+        if (d == null) d = new double[]{0, -Game.forwardY(slot)};
         double fromX = x;
         double fromY = y;
         push(d[0] * distance, d[1] * distance);
@@ -353,9 +327,7 @@ public abstract class GameCharacter {
     }
 
     private void tryUltimate(Battle battle) {
-        if (hp <= 0 || ultimateCooldownMs > 0) {
-            return;
-        }
+        if (hp <= 0 || ultimateCooldownMs > 0) return;
         ultimateAttack(battle);
         ultimateCooldownMs = ultimate.cooldownMs();
         ultimateCooldownTotalMs = ultimate.cooldownMs();
@@ -367,9 +339,7 @@ public abstract class GameCharacter {
     // 이 캐릭터에게 걸린 상태의 표시. owner = 건 쪽: 디버프는 상대, 카드 버프(질풍·결계)는 자기.
     // 이름(PERSEPHONE_ROOT 등)은 클라이언트 그림 이름이라 그대로 둔다. 숨은 캐릭터는 상대 화면에 넣지 않는다.
     void addStatusEffects(List<Game.EffectView> out, int viewer) {
-        if (viewer >= 0 && slot != viewer && hidden()) {
-            return;
-        }
+        if (viewer >= 0 && slot != viewer && hidden()) return;
         statusEffect(out, StatusEffect.ROOT, Game.EffectKind.PERSEPHONE_ROOT, 1 - slot);
         statusEffect(out, StatusEffect.VULNERABLE, Game.EffectKind.NAZAR_MARK, 1 - slot);
         statusEffect(out, StatusEffect.SLOW, Game.EffectKind.SLOWED, 1 - slot);
@@ -378,9 +348,7 @@ public abstract class GameCharacter {
     }
 
     private void statusEffect(List<Game.EffectView> out, StatusEffect e, Game.EffectKind kind, int owner) {
-        if (has(e)) {
-            out.add(Battle.effect(kind, owner, x, y, x, y, 0, progress(e)));
-        }
+        if (has(e)) out.add(Battle.effect(kind, owner, x, y, x, y, 0, progress(e)));
     }
 
     // 기술 칸 순서는 Game.Ability: 기본 공격, 스킬 1~3, 궁극기.

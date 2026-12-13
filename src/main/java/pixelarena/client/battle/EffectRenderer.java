@@ -48,9 +48,7 @@ final class EffectRenderer {
     // ground = true 면 바닥에 깔리는 것(캐릭터 아래), false 면 캐릭터 위에 그리는 것.
     void draw(Graphics2D g, Game.Snapshot snap, int me, boolean ground) {
         for (Game.EffectView e : snap.effects()) {
-            if (onGround(e.kind()) != ground) {
-                continue;
-            }
+            if (onGround(e.kind()) != ground) continue;
             Shot s = new Shot(snap, me, e, BattleScreen.viewX(me, e.x()), BattleScreen.viewY(me, e.y()),
                     BattleScreen.viewX(me, e.x2()), BattleScreen.viewY(me, e.y2()), e.progress(),
                     team(e.ownerSlot(), me)); // 내 것 파랑 / 상대 것 빨강 테두리
@@ -79,9 +77,7 @@ final class EffectRenderer {
     void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy, int me) {
         GameData.Skill skill = app.data.findSkill(p.skillId());
         BufferedImage img = skill == null ? null : loop(frames(skill.projectile()), team(p.ownerSlot(), me));
-        if (img != null) {
-            drawRotated(g, img, x, y, img.getWidth(), vx, vy);
-        }
+        if (img != null) drawRotated(g, img, x, y, img.getWidth(), vx, vy);
     }
 
     // ===== 캐릭터별 그리기가 쓰는 것 =====
@@ -98,9 +94,7 @@ final class EffectRenderer {
     // 주인 캐릭터 그림 칸 안의 (cx, cy) 지점 → 화면 좌표. 주인이 안 보이면 null.
     static double[] spritePoint(Game.Snapshot snap, int owner, int me, int[] back, int[] front) {
         Game.PlayerView p = snap.player(owner);
-        if (p == null) {
-            return null;
-        }
+        if (p == null) return null;
         boolean mine = owner == me;
         double left = BattleScreen.viewX(me, p.x()) - Sprites.CELL / 2.0;
         double top = BattleScreen.viewY(me, p.y()) + Game.BODY_HALF_H - Sprites.FOOT_Y;
@@ -129,9 +123,7 @@ final class EffectRenderer {
 
     // 그림 둘레에 1px 얇은 테두리(티만 나게). 그림 크기는 그대로(칸 여백 안에 그린다).
     BufferedImage outlined(BufferedImage src, Color team) {
-        if (src == null) {
-            return null;
-        }
+        if (src == null) return null;
         BufferedImage[] pair = outlines.computeIfAbsent(src, k -> new BufferedImage[2]);
         int i = team == Ui.MINE ? 0 : 1;
         if (pair[i] == null) {
@@ -158,9 +150,7 @@ final class EffectRenderer {
                             }
                         }
                     }
-                    if (own < 60 && near > 0) {
-                        out.setRGB(x, y, (near == 2 ? 170 : 70) << 24 | rgb);
-                    }
+                    if (own < 60 && near > 0) out.setRGB(x, y, (near == 2 ? 170 : 70) << 24 | rgb);
                 }
             }
             Graphics2D g = out.createGraphics();
@@ -176,9 +166,7 @@ final class EffectRenderer {
 
     BufferedImage beamBody(Sprites sprites, String name, int frame) {
         BufferedImage src = sprites == null ? null : sprites.fx(name, frame);
-        if (src == null) {
-            return null;
-        }
+        if (src == null) return null;
         return beamBodies.computeIfAbsent(src, img -> {
             int left = img.getWidth();
             int right = -1;
@@ -190,9 +178,7 @@ final class EffectRenderer {
                     }
                 }
             }
-            if (right - left < 4) {
-                return img;
-            }
+            if (right - left < 4) return img;
             int margin = (right - left) / 6; // 양 끝의 가늘어지는 부분은 빼고 고른 몸통만
             return img.getSubimage(left + margin, 0, right - left + 1 - margin * 2, img.getHeight());
         });
@@ -214,9 +200,7 @@ final class EffectRenderer {
     private static void drawBeam(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2,
                                  double alpha, int height) {
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) {
-            return;
-        }
+        if (img == null || len < 1) return;
         Graphics2D c = Ui.layer(g, alpha);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
@@ -235,9 +219,7 @@ final class EffectRenderer {
                                     double dirX, double dirY) {
         AffineTransform saved = g.getTransform();
         g.translate(cx, cy);
-        if (dirX != 0 || dirY != 0) {
-            g.rotate(Math.atan2(dirY, dirX) + Math.PI / 2);
-        }
+        if (dirX != 0 || dirY != 0) g.rotate(Math.atan2(dirY, dirX) + Math.PI / 2);
         g.drawImage(img, (int) (-size / 2), (int) (-size / 2), (int) size, (int) size, null);
         g.setTransform(saved);
     }
@@ -246,9 +228,7 @@ final class EffectRenderer {
     private static void drawBand(Graphics2D g, double x1, double y1, double x2, double y2, double width, float alpha,
                                  Color team, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
-        if (len < 1 || alpha <= 0) {
-            return;
-        }
+        if (len < 1 || alpha <= 0) return;
         int a = (int) (255 * Ui.clamp01(alpha));
         int hw = (int) Math.round(width / 2);
         Graphics2D c = (Graphics2D) g.create();
@@ -296,9 +276,7 @@ final class EffectRenderer {
     // 노바 공격 동작을 격발에 맞춘다: 발사 프레임(총구 반짝)이 레이저·타격이 뜨는 순간과 겹치도록
     // 격발까지 남은 시간이 '동작 시작 → 발사 프레임' 시간과 같아질 때 공격 동작을 시작한다.
     private void syncShot(Sprites nova, Shot s) {
-        if (nova == null) {
-            return;
-        }
+        if (nova == null) return;
         Game.EffectView aim = s.e();
         String face = aim.ownerSlot() == s.me() ? "back_" : "front_";
         double lead = nova.fireLeadMs(face + "attack");
@@ -333,9 +311,7 @@ final class EffectRenderer {
     // 류헌 비도: 9행 1~6열(초록 독 빛·꼬리가 그려진 비도, 반복) + 옅은 잔상. 칸 위쪽(칼끝)이 진행 방향.
     private void drawDagger(Graphics2D g, Sprites ryuheon, double x, double y, double dx, double dy, Color team) {
         double len = Math.hypot(dx, dy);
-        if (len < 1e-6) {
-            return;
-        }
+        if (len < 1e-6) return;
         double ux = dx / len;
         double uy = dy / len;
         BufferedImage img = ryuheon == null ? null : ryuheon.fx("dagger", (int) (now() / 60 % 6));
@@ -371,9 +347,7 @@ final class EffectRenderer {
             flipY = cell % 3 == 0;
         }
         double size = e.size() * 2.4;
-        if (img == null) {
-            return;
-        }
+        if (img == null) return;
         Graphics2D c = Ui.layer(g, alpha);
         c.translate(x, y);
         c.rotate(angle);
@@ -423,9 +397,7 @@ final class EffectRenderer {
     private final Map<BufferedImage, BufferedImage[]> fieldTinted = new IdentityHashMap<>();
 
     private BufferedImage tinted(BufferedImage src, int tint) {
-        if (src == null) {
-            return null;
-        }
+        if (src == null) return null;
         return fieldTinted.computeIfAbsent(src, img -> {
             BufferedImage[] out = new BufferedImage[FIELD_TINTS.length];
             for (int k = 0; k < out.length; k++) {
@@ -459,9 +431,7 @@ final class EffectRenderer {
                 new float[]{0f, 1f}, new Color[]{new Color(30, 14, 80, (int) (90 * fade)),
                 new Color(4, 4, 24, (int) (150 * fade))}));
         g.fillRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
-        if (oscar == null) {
-            return;
-        }
+        if (oscar == null) return;
         double pulse = 0.5 + 0.5 * Math.sin(now() / 500.0);
         Graphics2D c = (Graphics2D) g.create();
         c.clipRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
@@ -533,9 +503,7 @@ final class EffectRenderer {
     private static void drawRose(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2,
                                  float alpha) {
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) {
-            return;
-        }
+        if (img == null || len < 1) return;
         int h = (int) Math.round(Sprites.CELL * ROSE_SCALE);
         int bloomW = (int) Math.round((ROSE_BLOOM[1] - ROSE_BLOOM[0]) * ROSE_SCALE);
         int bloomCenter = (int) Math.round((56 - ROSE_BLOOM[0]) * ROSE_SCALE); // 꽃 가운데 = 칸 x 56
@@ -578,9 +546,7 @@ final class EffectRenderer {
                               Color team) {
         BufferedImage img = app.assets.image("characters/persephone/fx/slash_" + (t < 0.2f ? 1 : t < 0.65f ? 2 : 3) + ".png");
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) {
-            return;
-        }
+        if (img == null || len < 1) return;
         double k = width / SLASH_ART_BAND;
         int w = (int) Math.round(img.getWidth() * k);
         int h = (int) Math.round(img.getHeight() * k);
@@ -654,9 +620,7 @@ final class EffectRenderer {
         for (int i = 0; i < n; i++) {
             double d = (i + 0.5) * step;
             double lt = (t - 0.35 * d / len) / 0.65; // 벽에서 먼 촉수일수록 늦게
-            if (lt < 0 || lt >= 1) {
-                continue;
-            }
+            if (lt < 0 || lt >= 1) continue;
             double cx = x1 + (x2 - x1) * d / len;
             double cy = y1 + (y2 - y1) * d / len - Game.BODY_HALF_H; // drawFoot 은 (x, y) = 몸 중심이라 발밑을 맞춘다
             float a = lt < 0.7 ? 1 : (float) ((1 - lt) / 0.3);
@@ -677,9 +641,7 @@ final class EffectRenderer {
     private BufferedImage[] frames(String path) {
         return frameCache.computeIfAbsent(path, p -> {
             BufferedImage strip = p == null ? null : app.assets.image(p);
-            if (strip == null || strip.getHeight() == 0) {
-                return NO_FRAMES;
-            }
+            if (strip == null || strip.getHeight() == 0) return NO_FRAMES;
             return Sprites.cells(strip, strip.getHeight());
         });
     }

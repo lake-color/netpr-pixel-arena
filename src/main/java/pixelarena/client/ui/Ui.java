@@ -226,9 +226,7 @@ public final class Ui {
                     text = TEXT;
                 }
             }
-            if (hover && !on) {
-                face = mix(face, Color.WHITE, 0.12);
-            }
+            if (hover && !on) face = mix(face, Color.WHITE, 0.12);
             if (!b.isEnabled()) {
                 face = mix(face, PANEL, 0.6);
                 text = mix(text, PANEL, 0.55);
@@ -286,9 +284,7 @@ public final class Ui {
         JLabel msg = text("<html><div style='width:230px'>" + escape(message) + "</div></html>");
         msg.setFont(font(Font.PLAIN, 14));
         body.add(msg, BorderLayout.NORTH);
-        if (input != null) {
-            body.add(input, BorderLayout.CENTER);
-        }
+        if (input != null) body.add(input, BorderLayout.CENTER);
         p.add(body, BorderLayout.CENTER);
         String[] result = {null};
         JButton yes = styled(new JButton(ok), okStyle, 14);
@@ -299,9 +295,7 @@ public final class Ui {
         };
         yes.addActionListener(e -> accept.run());
         no.addActionListener(e -> d.dispose());
-        if (input != null) {
-            input.addActionListener(e -> accept.run());
-        }
+        if (input != null) input.addActionListener(e -> accept.run());
         JPanel buttons = new JPanel(new GridLayout(1, 2, 8, 0));
         buttons.setOpaque(false);
         buttons.add(no);
@@ -477,9 +471,7 @@ public final class Ui {
 
     // maxW 안에 들어가게 뒤를 잘라 '…'를 붙인다(들어가면 그대로).
     public static String ellipsize(FontMetrics fm, String text, int maxW) {
-        if (fm.stringWidth(text) <= maxW) {
-            return text;
-        }
+        if (fm.stringWidth(text) <= maxW) return text;
         String s = text;
         while (s.length() > 1 && fm.stringWidth(s + "…") > maxW) {
             s = s.substring(0, s.length() - 1);
@@ -582,9 +574,7 @@ public final class Ui {
 
     private static BufferedImage scaledCopy(BufferedImage img, int w, int h) {
         Map<Long, BufferedImage> sizes = SCALED.computeIfAbsent(img, k -> new HashMap<>());
-        if (sizes.size() > 8) {
-            sizes.clear();
-        }
+        if (sizes.size() > 8) sizes.clear();
         return sizes.computeIfAbsent((long) w << 32 | h, k -> downscaled(img, w, h));
     }
 
@@ -619,9 +609,7 @@ public final class Ui {
 
     // 굵은 테두리 글자(가운데 정렬, 글자 세로 가운데 = cy). 연출 문구·결과 숫자.
     public static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
-        if (size > 0) {
-            outlinedText(g, s, cx, cy, font(Font.BOLD, size), 0, fill, null, edge, stroke, null);
-        }
+        if (size > 0) outlinedText(g, s, cx, cy, font(Font.BOLD, size), 0, fill, null, edge, stroke, null);
     }
 
     // 기울어진 굵은 글자(K.O. 문구): 위→아래 그라데이션 채움, 두꺼운 어두운 테두리 + 얇은 밝은 안쪽 선.
@@ -638,15 +626,11 @@ public final class Ui {
     // 채우기: bottom 이 null 이면 top 단색, 아니면 위(top)→아래(bottom) 그라데이션.
     private static void outlinedText(Graphics2D g, String s, double cx, double cy, Font font, double shear, Color top,
                                      Color bottom, Color edge, float stroke, Color inner) {
-        if (s.isEmpty()) {
-            return;
-        }
+        if (s.isEmpty()) return;
         TextLayout tl = new TextLayout(s, font, g.getFontRenderContext());
         double asc = tl.getAscent() - tl.getDescent();
         AffineTransform at = AffineTransform.getTranslateInstance(cx - tl.getAdvance() / 2, cy + asc / 2);
-        if (shear != 0) {
-            at.shear(shear, 0);
-        }
+        if (shear != 0) at.shear(shear, 0);
         Shape shape = tl.getOutline(at);
         Graphics2D o = (Graphics2D) g.create();
         o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

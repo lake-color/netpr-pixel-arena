@@ -94,9 +94,7 @@ final class BattleOverlay {
 
     // 새 상태마다: 깎인 체력만큼 숫자, 내가 맞으면 흔들림·붉은 가장자리.
     void observe(Game.Snapshot snap, int me) {
-        if (snap.tick() == lastTick) {
-            return;
-        }
+        if (snap.tick() == lastTick) return;
         lastTick = snap.tick();
         long now = ms();
         for (Game.PlayerView p : snap.players()) {
@@ -164,9 +162,7 @@ final class BattleOverlay {
         Game.PlayerView mine = snap.player(me);
         Game.PlayerView foe = snap.player(1 - me);
         drawVignette(g, w, arenaH, mine);
-        if (!intro()) {
-            drawEnemyBar(g, foe, me, w);
-        }
+        if (!intro()) drawEnemyBar(g, foe, me, w);
         drawIntro(g, w, BattleScreen.VIEW_H);
         drawEnd(g, w, arenaH);
     }
@@ -179,9 +175,7 @@ final class BattleOverlay {
             low = 0.35 + 0.25 * Math.sin(ms() / 260.0);
         }
         double a = Math.max(hurt * 0.85, low);
-        if (a <= 0.01) {
-            return;
-        }
+        if (a <= 0.01) return;
         g.setPaint(new RadialGradientPaint(w / 2f, h / 2f, Math.max(w, h) * 0.62f, new float[]{0.55f, 1f},
                 new Color[]{new Color(200, 0, 0, 0), new Color(200, 10, 10, (int) (150 * a))}));
         g.fillRect(0, 0, w, h);
@@ -231,9 +225,7 @@ final class BattleOverlay {
     // 시작 연출: 위(상대)·아래(나) 판이 미끄러져 들어오고 VS → READY → FIGHT!
     private void drawIntro(Graphics2D g, int w, int h) {
         long t = ms();
-        if (introMs <= 0 || t > introMs + FIGHT_SHOW_MS) {
-            return;
-        }
+        if (introMs <= 0 || t > introMs + FIGHT_SHOW_MS) return;
         if (t < introMs) {
             double fadeOut = t > READY_AT ? Math.max(0, 1 - (t - READY_AT) / 400.0) : 1;
             g.setColor(Ui.black((int) (150 * Math.max(0.35, fadeOut))));
@@ -293,9 +285,7 @@ final class BattleOverlay {
         int tx = mine ? sx + size + 10 : dx + 30;
         g.setFont(Ui.font(Font.BOLD, 22));
         String nick = app.names.get(slot);
-        if (!mine) {
-            tx = sx - 10 - g.getFontMetrics().stringWidth(nick);
-        }
+        if (!mine) tx = sx - 10 - g.getFontMetrics().stringWidth(nick);
         g.setColor(Color.WHITE);
         g.drawString(nick, tx, cy + 2);
         g.setFont(Ui.font(Font.BOLD, 13));
@@ -309,9 +299,7 @@ final class BattleOverlay {
     // - K.O.: 흰 번쩍임 → 전장 어두워짐 → 사선 띠 → 큰 글자(잔상) → 방사선 → 승패 리본
     // - 그 밖(시간 종료·기권): 같은 띠·글자에 승패를 크게, 까닭은 리본에
     private void drawEnd(Graphics2D g, int w, int h) {
-        if (endBig == null) {
-            return;
-        }
+        if (endBig == null) return;
         long t = ms() - endAt;
         double cy = h * 0.45;
         Color c = endColor;

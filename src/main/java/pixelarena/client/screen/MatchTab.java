@@ -82,16 +82,12 @@ final class MatchTab extends JPanel {
                 return;
             }
             Loadout l = readyLoadout.get();
-            if (l != null) {
-                app.send(new Net.QueueJoin(l));
-            }
+            if (l != null) app.send(new Net.QueueJoin(l));
         });
 
         int savedCharacter = 0;
         for (int i = 0; i < characters.size(); i++) {
-            if (characters.get(i).id().equals(app.settings.get("character", ""))) {
-                savedCharacter = i;
-            }
+            if (characters.get(i).id().equals(app.settings.get("character", ""))) savedCharacter = i;
         }
         showCharacter(savedCharacter);
     }
@@ -124,9 +120,7 @@ final class MatchTab extends JPanel {
         v.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                if (!locked) {
-                    showCharacter(characterIndex + (e.getX() < v.getWidth() / 2 ? -1 : 1));
-                }
+                if (!locked) showCharacter(characterIndex + (e.getX() < v.getWidth() / 2 ? -1 : 1));
             }
         });
         return v;
@@ -185,9 +179,7 @@ final class MatchTab extends JPanel {
                 int rel = e.getX() - stripX(c.getWidth(), n);
                 if (e.getY() < STRIP_H && rel >= 0 && !locked) {
                     int i = rel / (STRIP_D + STRIP_GAP);
-                    if (i < n && rel % (STRIP_D + STRIP_GAP) < STRIP_D) {
-                        showCharacter(i);
-                    }
+                    if (i < n && rel % (STRIP_D + STRIP_GAP) < STRIP_D) showCharacter(i);
                 }
             }
         });

@@ -64,9 +64,7 @@ public final class Persephone extends GameCharacter {
             }
         }
         slashes.removeIf(sl -> {
-            if (!sl.due(dtMs)) {
-                return false;
-            }
+            if (!sl.due(dtMs)) return false;
             double width = ult.param("slashWidth");
             battle.addTimedEffect(EffectKind.PERSEPHONE_SLASH, slot(), sl.x, sl.y, sl.x2, sl.y2, width, SLASH_MS);
             GameCharacter target = battle.opponent(this);
@@ -133,9 +131,7 @@ public final class Persephone extends GameCharacter {
         double hi = Math.min((ty - top) / tx, (bottom - ty) / (w - tx));
         boolean up = hi >= SLASH_MIN_SLOPE;
         boolean down = lo <= -SLASH_MIN_SLOPE;
-        if (!up && !down) {
-            return Math.abs(lo) > Math.abs(hi) ? lo : hi;
-        }
+        if (!up && !down) return Math.abs(lo) > Math.abs(hi) ? lo : hi;
         if (up && (!down || random.nextBoolean())) {
             return SLASH_MIN_SLOPE + random.nextDouble() * (hi - SLASH_MIN_SLOPE);
         }

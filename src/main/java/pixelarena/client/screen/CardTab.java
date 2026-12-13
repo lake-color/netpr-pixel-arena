@@ -92,9 +92,7 @@ public final class CardTab extends JPanel {
             public Dimension getPreferredSize() {
                 Container parent = getParent();
                 int w = parent == null ? 0 : parent.getWidth() - parent.getInsets().left - parent.getInsets().right;
-                if (w <= 0) {
-                    return super.getPreferredSize();
-                }
+                if (w <= 0) return super.getPreferredSize();
                 int rows = (cards.size() + 3) / 4;
                 // 설명 칸(최소 DETAIL_MIN)을 남기고 들어가는 높이까지
                 int avail = CardTab.this.getHeight() - deckBox.getHeight() - DETAIL_MIN - 70;
@@ -209,9 +207,7 @@ public final class CardTab extends JPanel {
     }
 
     private void clickSlot(int slot) {
-        if (locked) {
-            return;
-        }
+        if (locked) return;
         if (pickedCard != null) {
             deck[slot] = pickedCard;
             pickedCard = null;
@@ -229,9 +225,7 @@ public final class CardTab extends JPanel {
     }
 
     private void clickCard(String id) {
-        if (locked) {
-            return;
-        }
+        if (locked) return;
         int inDeck = List.of(deck).indexOf(id);
         if (inDeck >= 0) {
             pickedCard = null;
@@ -277,9 +271,7 @@ public final class CardTab extends JPanel {
                 @Override
                 public void mouseExited(MouseEvent e) {
                     hover = false;
-                    if (cardId.equals(hovered)) {
-                        hovered = null;
-                    }
+                    if (cardId.equals(hovered)) hovered = null;
                     CardTab.this.repaint();
                 }
             });
@@ -358,9 +350,7 @@ public final class CardTab extends JPanel {
 
     private static List<String> stats(GameData.Card card, GameData.Skill s) {
         List<String> out = new ArrayList<>();
-        if (s.damage() > 0) {
-            out.add("피해 " + s.damage() + (s.count() > 1 ? " × " + s.count() : ""));
-        }
+        if (s.damage() > 0) out.add("피해 " + s.damage() + (s.count() > 1 ? " × " + s.count() : ""));
         out.add("쿨타임 " + CardArt.trim(s.cooldownMs() / 1000.0) + "초");
         switch (card.kind()) {
             case "meteor" -> out.add("범위 " + (int) s.radius());

@@ -52,9 +52,7 @@ final class Projectile {
             }
             return false;
         }
-        if (traveled < skill.range() && !outOfField()) {
-            return true;
-        }
+        if (traveled < skill.range() && !outOfField()) return true;
         if (explode > 0) { // 벽(전장 끝)이나 사거리 끝에서도 터진다
             battle.explode(shooter, skill, Hitbox.clamp(x, 0, Game.FIELD_WIDTH), Hitbox.clamp(y, 0, Game.FIELD_HEIGHT),
                     explode);
@@ -65,13 +63,9 @@ final class Projectile {
     // 맞힌 뒤 덧붙는 효과(카드 수치에 있을 때만): 둔화(아이스 샤드), 속박(속박 덩굴), 밀쳐내기(스파크).
     private void onHit(GameCharacter target) {
         double slowMs = skill.param("slowMs", 0);
-        if (slowMs > 0) {
-            target.apply(StatusEffect.SLOW, slowMs, skill.param("slowPercent") / 100.0);
-        }
+        if (slowMs > 0) target.apply(StatusEffect.SLOW, slowMs, skill.param("slowPercent") / 100.0);
         double rootMs = skill.param("rootMs", 0);
-        if (rootMs > 0) {
-            target.apply(StatusEffect.ROOT, rootMs, 0);
-        }
+        if (rootMs > 0) target.apply(StatusEffect.ROOT, rootMs, 0);
         double push = skill.param("knockback", 0);
         if (push > 0) {
             double len = Math.hypot(vx, vy);

@@ -43,33 +43,23 @@ public final class Nazar extends GameCharacter {
     // 실: 반사(줄이기 전 피해 기준) → 줄인 피해(작으면 0).
     @Override
     protected int incomingDamage(GameCharacter attacker, int amount, Battle battle) {
-        if (linkLeftMs <= 0) {
-            return amount;
-        }
+        if (linkLeftMs <= 0) return amount;
         GameData.Skill ult = ultimateSkill();
         int reflect = (int) Math.round(amount * ult.param("reflectPercent") / 100);
-        if (reflect > 0) {
-            battle.damage(this, attacker, ult.id(), reflect, attacker.x(), attacker.y());
-        }
+        if (reflect > 0) battle.damage(this, attacker, ult.id(), reflect, attacker.x(), attacker.y());
         int reduced = (int) Math.round(amount * (1 - ult.param("reductionPercent") / 100));
         return reduced <= ult.param("ignoreBelow") ? 0 : reduced;
     }
 
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
-        if (linkLeftMs > 0) {
-            linkLeftMs -= dtMs;
-        }
+        if (linkLeftMs > 0) linkLeftMs -= dtMs;
         GameData.Skill basic = basicSkill();
         double width = basic.param("tentacleWidth");
         double wall = enemyWallY();
         tentacles.removeIf(tc -> {
-            if (!tc.due(dtMs)) {
-                return false;
-            }
-            if (hp() <= 0) {
-                return true;
-            }
+            if (!tc.due(dtMs)) return false;
+            if (hp() <= 0) return true;
             battle.addTimedEffect(EffectKind.NAZAR_TENTACLE, slot(), tc.x, wall, tc.x, tc.y, width, TENTACLE_MS);
             GameCharacter target = battle.opponent(this);
             if (Hitbox.column(tc.x, width, Math.min(wall, tc.y), Math.max(wall, tc.y), target)) {

@@ -75,9 +75,7 @@ public final class GameServer implements AutoCloseable {
     public void close() {
         running = false;
         try {
-            if (serverSocket != null) {
-                serverSocket.close();
-            }
+            if (serverSocket != null) serverSocket.close();
         } catch (IOException ignored) {
             // 종료 중
         }
@@ -92,9 +90,7 @@ public final class GameServer implements AutoCloseable {
                 conn.start(new ClientSession(conn, lobbyLock, players, matchmaker));
                 log("[접속] %s", conn.remote());
             } catch (IOException e) {
-                if (running) {
-                    log("[오류] accept 실패: %s", e.getMessage());
-                }
+                if (running) log("[오류] accept 실패: %s", e.getMessage());
             }
         }
     }

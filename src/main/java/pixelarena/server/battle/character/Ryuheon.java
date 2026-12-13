@@ -48,9 +48,7 @@ public final class Ryuheon extends GameCharacter {
 
         // 한 축에서 벽까지 거리(방향 성분 u 로 나눔). 그 축으로 안 움직이면 무한.
         private static double toWall(double p, double u, double size) {
-            if (Math.abs(u) < 1e-9) {
-                return Double.MAX_VALUE;
-            }
+            if (Math.abs(u) < 1e-9) return Double.MAX_VALUE;
             return (u > 0 ? size - p : -p) / u;
         }
 
@@ -147,9 +145,7 @@ public final class Ryuheon extends GameCharacter {
     // 궁극기: 숨음이 끝나는 순간 상대 쪽 전장을 3×3으로 나눈 각 칸 중심에 원형 피해. 여러 곳에 걸쳐도 한 번만 맞는다.
     @Override
     protected void onStatusEnded(StatusEffect effect, Battle battle) {
-        if (effect != StatusEffect.HIDDEN) {
-            return;
-        }
+        if (effect != StatusEffect.HIDDEN) return;
         GameData.Skill ult = ultimateSkill();
         GameCharacter target = battle.opponent(this);
         double cellW = Game.FIELD_WIDTH / 3.0;

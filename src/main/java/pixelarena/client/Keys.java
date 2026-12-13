@@ -55,9 +55,7 @@ public final class Keys implements KeyEventDispatcher {
                 };
                 return numpad(code);
             }
-            if (loc == KeyEvent.KEY_LOCATION_LEFT || loc == KeyEvent.KEY_LOCATION_RIGHT) {
-                return new Key(code, loc);
-            }
+            if (loc == KeyEvent.KEY_LOCATION_LEFT || loc == KeyEvent.KEY_LOCATION_RIGHT) return new Key(code, loc);
             return of(code);
         }
 
@@ -153,9 +151,7 @@ public final class Keys implements KeyEventDispatcher {
     String encode() {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
-            if (!sb.isEmpty()) {
-                sb.append(',');
-            }
+            if (!sb.isEmpty()) sb.append(',');
             sb.append(e.getKey().name()).append('=').append(e.getValue().code()).append(':')
                     .append(e.getValue().location());
         }
@@ -164,9 +160,7 @@ public final class Keys implements KeyEventDispatcher {
 
     // encode() 로 만든 문자열을 읽는다. 잘못된 항목은 건너뛴다(그 행동은 지금 키 그대로).
     void decode(String s) {
-        if (s == null || s.isBlank()) {
-            return;
-        }
+        if (s == null || s.isBlank()) return;
         for (String part : s.split(",")) {
             try {
                 String[] kv = part.split("=", 2);
@@ -183,9 +177,7 @@ public final class Keys implements KeyEventDispatcher {
         Set<Action> out = new LinkedHashSet<>();
         for (Map.Entry<Action, Key> a : bindings.entrySet()) {
             for (Map.Entry<Action, Key> b : bindings.entrySet()) {
-                if (a.getKey() != b.getKey() && a.getValue().equals(b.getValue())) {
-                    out.add(a.getKey());
-                }
+                if (a.getKey() != b.getKey() && a.getValue().equals(b.getValue())) out.add(a.getKey());
             }
         }
         return out;
@@ -235,9 +227,7 @@ public final class Keys implements KeyEventDispatcher {
 
     // 실행할 때 한 번. Windows가 아니거나 못 읽으면 원래 방식 그대로(1P 키).
     void useWindowsKeyState() {
-        if (!System.getProperty("os.name", "").startsWith("Windows")) {
-            return;
-        }
+        if (!System.getProperty("os.name", "").startsWith("Windows")) return;
         try {
             user32 = Native.load("user32", User32.class);
         } catch (Throwable e) {

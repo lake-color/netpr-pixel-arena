@@ -20,9 +20,7 @@ final class ServerLog {
 
     private static Charset terminalCharset() {
         Console console = System.console();
-        if (console != null) {
-            return console.charset();
-        }
+        if (console != null) return console.charset();
         String enc = System.getProperty("stdout.encoding");
         return enc != null ? Charset.forName(enc) : Charset.defaultCharset();
     }

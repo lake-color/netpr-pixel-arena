@@ -27,9 +27,7 @@ public final class Assets {
 
     // assets 기준 경로의 그림. 없으면 null. 화면 스레드 전용(캐시).
     public BufferedImage image(String path) {
-        if (path == null || path.isBlank()) {
-            return null;
-        }
+        if (path == null || path.isBlank()) return null;
         return images.computeIfAbsent(path, p -> Optional.ofNullable(readImage(p))).orElse(null);
     }
 

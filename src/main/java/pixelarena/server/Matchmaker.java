@@ -59,9 +59,7 @@ final class Matchmaker {
         String busy = c.match() != null ? "경기 중입니다."
                 : queue.contains(c) ? "빠른 매칭 대기 중입니다. 먼저 취소하세요."
                 : roomOf.containsKey(c) ? "이미 방에 있습니다. 먼저 나가세요." : null;
-        if (busy != null) {
-            c.send(new Net.Error(busy));
-        }
+        if (busy != null) c.send(new Net.Error(busy));
         return busy != null;
     }
 
@@ -78,12 +76,8 @@ final class Matchmaker {
     // ===== 빠른 매칭 =====
 
     void queueJoin(ClientSession c, Loadout loadout) {
-        if (rejectBusy(c)) {
-            return;
-        }
-        if (!checkLoadout(c, loadout)) {
-            return;
-        }
+        if (rejectBusy(c)) return;
+        if (!checkLoadout(c, loadout)) return;
         queue.add(c);
         c.send(new Net.QueueState(true));
         log("[매칭] %s 대기 시작 (대기 %d명)", c.nickname(), queue.size());
@@ -95,25 +89,17 @@ final class Matchmaker {
     }
 
     void queueLeave(ClientSession c) {
-        if (queue.remove(c)) {
-            log("[매칭] %s 대기 취소 (대기 %d명)", c.nickname(), queue.size());
-        }
+        if (queue.remove(c)) log("[매칭] %s 대기 취소 (대기 %d명)", c.nickname(), queue.size());
         c.send(new Net.QueueState(false));
     }
 
     // ===== 방 =====
 
     void roomCreate(ClientSession c, String name, Loadout loadout) {
-        if (rejectBusy(c)) {
-            return;
-        }
-        if (!checkLoadout(c, loadout)) {
-            return;
-        }
+        if (rejectBusy(c)) return;
+        if (!checkLoadout(c, loadout)) return;
         String roomName = name == null || name.isBlank() ? c.nickname() + "의 방" : name.strip();
-        if (roomName.length() > 20) {
-            roomName = roomName.substring(0, 20);
-        }
+        if (roomName.length() > 20) roomName = roomName.substring(0, 20);
         Room room = new Room(nextRoomId++, roomName, c);
         rooms.put(room.id, room);
         roomOf.put(c, room);
@@ -123,9 +109,7 @@ final class Matchmaker {
     }
 
     void roomJoin(ClientSession c, int roomId, Loadout loadout) {
-        if (rejectBusy(c)) {
-            return;
-        }
+        if (rejectBusy(c)) return;
         Room room = rooms.get(roomId);
         if (room == null) {
             c.send(new Net.Error("방이 없습니다."));
@@ -136,9 +120,7 @@ final class Matchmaker {
             c.send(new Net.Error("방이 가득 찼습니다."));
             return;
         }
-        if (!checkLoadout(c, loadout)) {
-            return;
-        }
+        if (!checkLoadout(c, loadout)) return;
         room.guest = c;
         roomOf.put(c, room);
         room.ready.clear();
@@ -153,9 +135,7 @@ final class Matchmaker {
             c.send(Net.RoomState.NONE);
             return;
         }
-        if (room.host == c) {
-            room.host = room.guest; // 방장이 나가면 남은 사람이 방장
-        }
+        if (room.host == c) room.host = room.guest; // 방장이 나가면 남은 사람이 방장
         room.guest = null;
         room.ready.clear();
         log("[방] %s 퇴장 #%d", c.nickname(), room.id);
@@ -210,9 +190,7 @@ final class Matchmaker {
     // 접속이 끊긴 사람을 대기열과 방에서 뺀다.
     void leave(ClientSession c) {
         queue.remove(c);
-        if (roomOf.containsKey(c)) {
-            roomLeave(c);
-        }
+        if (roomOf.containsKey(c)) roomLeave(c);
     }
 
     // 대기열·방에서 이미 뺀 두 사람으로 경기를 시작한다. arena 가 무작위면 여기서 하나를 고른다.
@@ -239,9 +217,7 @@ final class Matchmaker {
         }
         Net.RoomState state = new Net.RoomState(room.id, room.name, members, room.arena);
         room.host.send(state);
-        if (room.guest != null) {
-            room.guest.send(state);
-        }
+        if (room.guest != null) room.guest.send(state);
     }
 
     Net.RoomList roomList() {
@@ -255,9 +231,7 @@ final class Matchmaker {
     private void broadcastRoomList() {
         Net.RoomList list = roomList();
         for (ClientSession c : players.sessions()) {
-            if (c.match() == null) {
-                c.send(list);
-            }
+            if (c.match() == null) c.send(list);
         }
     }
 }

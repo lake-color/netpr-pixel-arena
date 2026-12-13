@@ -40,17 +40,13 @@ public final class ScreenFx extends JComponent {
     public void toast(String text, Color color) {
         toasts.removeIf(t -> t.text().equals(text)); // 같은 알림은 하나만(새로 띄움)
         toasts.add(new Toast(text, color, Ui.millis()));
-        if (toasts.size() > 3) {
-            toasts.remove(0);
-        }
+        if (toasts.size() > 3) toasts.remove(0);
         start();
     }
 
     private void start() {
         setVisible(true);
-        if (!timer.isRunning()) {
-            timer.start();
-        }
+        if (!timer.isRunning()) timer.start();
         repaint();
     }
 

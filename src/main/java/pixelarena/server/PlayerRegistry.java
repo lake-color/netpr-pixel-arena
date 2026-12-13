@@ -39,9 +39,7 @@ final class PlayerRegistry {
     }
 
     void unregister(ClientSession c) {
-        if (c.nickname() != null) {
-            sessions.remove(c.nickname());
-        }
+        if (c.nickname() != null) sessions.remove(c.nickname());
     }
 
     int count() {

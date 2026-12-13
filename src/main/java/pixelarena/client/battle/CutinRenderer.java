@@ -185,9 +185,7 @@ final class CutinRenderer {
                 changed = true;
             }
         }
-        if (!changed) {
-            return;
-        }
+        if (!changed) return;
         preparedDev = dev;
         String[] chars = seenCharacters.clone();
         cutinLoader.submit(() -> {
@@ -208,21 +206,15 @@ final class CutinRenderer {
         for (boolean pair : new boolean[]{false, true}) {
             for (int slot = 0; slot < 2; slot++) {
                 String id = chars[slot];
-                if (id == null) {
-                    continue;
-                }
+                if (id == null) continue;
                 List<BufferedImage> frames = cutinArt.computeIfAbsent(id, this::loadCutinArt);
                 double thick = pair ? BAND_PAIR_THICK : BAND_THICK;
                 int angle = pair || slot == me ? -ANGLE : ANGLE;
                 for (int i = 0; i < frames.size(); i++) {
-                    if (dev != preparedDev) {
-                        return; // 그새 배율이 또 바뀜: 새로 맡긴 준비가 이어서 한다
-                    }
+                    if (dev != preparedDev) return; // 그새 배율이 또 바뀜: 새로 맡긴 준비가 이어서 한다
                     String key = bakedKey(id, i, thick, angle);
                     Baked old = baked.get(key);
-                    if (old == null || old.dev() != dev) {
-                        baked.put(key, bake(frames.get(i), thick, angle, dev));
-                    }
+                    if (old == null || old.dev() != dev) baked.put(key, bake(frames.get(i), thick, angle, dev));
                 }
             }
         }

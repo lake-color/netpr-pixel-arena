@@ -64,21 +64,15 @@ public final class ClientMain implements Connection.Listener {
     // 배포 패키지에서 어디서 실행하든 그림을 찾게 한다.
     static File findAssets() {
         String prop = System.getProperty("pixelarena.assets");
-        if (prop != null && !prop.isBlank()) {
-            return new File(prop);
-        }
+        if (prop != null && !prop.isBlank()) return new File(prop);
         File here = new File("assets");
-        if (here.isDirectory()) {
-            return here;
-        }
+        if (here.isDirectory()) return here;
         try {
             File code = new File(ClientMain.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             File dir = code.isFile() ? code.getParentFile() : code;
             for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
                 File a = new File(dir, "assets");
-                if (a.isDirectory()) {
-                    return a;
-                }
+                if (a.isDirectory()) return a;
             }
         } catch (Exception ignored) {
             // 아래 기본값
@@ -121,11 +115,6 @@ public final class ClientMain implements Connection.Listener {
     public volatile List<String> names = List.of("", "");
     public volatile List<String> characterIds = List.of("", "");
     public final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
-
-    // 테스트용: 설정을 저장하지 않는다.
-    ClientMain(GameData data, File assetDir) {
-        this(data, assetDir, Settings.memory());
-    }
 
     ClientMain(GameData data, File assetDir, Settings settings) {
         this.data = data;
@@ -176,14 +165,10 @@ public final class ClientMain implements Connection.Listener {
     }
 
     void show(String screen) {
-        if (!screen.equals(current) && frame != null) {
-            fx.fadeIn(); // 화면이 바뀔 때 검은색에서 밝아진다
-        }
+        if (!screen.equals(current) && frame != null) fx.fadeIn(); // 화면이 바뀔 때 검은색에서 밝아진다
         current = screen;
         cards.show(root, screen);
-        if (frame != null) {
-            frame.setTitle(windowTitle());
-        }
+        if (frame != null) frame.setTitle(windowTitle());
     }
 
     // 창 제목: 1P/2P와 (접속했으면) 닉네임.
@@ -193,20 +178,14 @@ public final class ClientMain implements Connection.Listener {
     }
 
     public void exit() {
-        if (conn != null) {
-            conn.close();
-        }
-        if (frame != null) {
-            frame.dispose();
-        }
+        if (conn != null) conn.close();
+        if (frame != null) frame.dispose();
         System.exit(0);
     }
 
     // 위쪽 알림. warn = 오류(붉은 표), 아니면 안내(금색 표).
     public void toast(String text, boolean warn) {
-        if (frame != null) {
-            fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
-        }
+        if (frame != null) fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
     }
 
     // 효과음. 음소거면 재생하지 않는다.
@@ -215,9 +194,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     public void playSound(String name, float gain) {
-        if (!muted) {
-            sound.play(name, gain);
-        }
+        if (!muted) sound.play(name, gain);
     }
 
     // 우측 상단 음소거 토글(타이틀·메인). 상태는 앱 전체에서 하나.
@@ -283,9 +260,7 @@ public final class ClientMain implements Connection.Listener {
     }
 
     public void send(Msg msg) {
-        if (conn != null) {
-            conn.send(msg);
-        }
+        if (conn != null) conn.send(msg);
     }
 
     // 수신 스레드. 매 틱 오는 상태·이벤트는 바로 저장하고, 나머지는 EDT로 넘긴다.
@@ -309,9 +284,7 @@ public final class ClientMain implements Connection.Listener {
     private void handle(Msg msg) {
         switch (msg) {
             case Net.Welcome w -> {
-                if (!w.nickname().equals(nickname)) {
-                    wins = losses = draws = 0;
-                }
+                if (!w.nickname().equals(nickname)) wins = losses = draws = 0;
                 nickname = w.nickname();
                 settings.put("nickname", nickname); // 서버가 받아 준 닉네임만 다음 실행에 남긴다
                 main.onWelcome();
@@ -358,9 +331,7 @@ public final class ClientMain implements Connection.Listener {
     @Override
     public void onClosed(Connection c) {
         SwingUtilities.invokeLater(() -> {
-            if (conn != c) {
-                return;
-            }
+            if (conn != c) return;
             conn = null;
             nickname = null;
             battle.stop();

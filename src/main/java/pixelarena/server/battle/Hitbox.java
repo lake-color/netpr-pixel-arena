@@ -10,9 +10,7 @@ public final class Hitbox {
 
     // 원과 몸통 사각형이 겹치는가: 사각형에서 원 중심까지 가장 가까운 거리 ≤ 반지름.
     public static boolean circle(double x, double y, double radius, GameCharacter target) {
-        if (target.hp() <= 0) {
-            return false;
-        }
+        if (target.hp() <= 0) return false;
         double dx = x - clamp(x, target.x() - Game.BODY_HALF_W, target.x() + Game.BODY_HALF_W);
         double dy = y - clamp(y, target.y() - Game.BODY_HALF_H, target.y() + Game.BODY_HALF_H);
         return dx * dx + dy * dy <= radius * radius;
@@ -20,9 +18,7 @@ public final class Hitbox {
 
     // 폭 width 의 띠(중심선 (x1, y1) → (x2, y2))와 몸통 사각형이 겹치는가. 선이 전장 좌우 끝까지라 무한 직선으로 본다.
     public static boolean line(double x1, double y1, double x2, double y2, double width, GameCharacter target) {
-        if (target.hp() <= 0) {
-            return false;
-        }
+        if (target.hp() <= 0) return false;
         double len = Math.hypot(x2 - x1, y2 - y1);
         double min = Double.MAX_VALUE;
         double max = -Double.MAX_VALUE;
@@ -40,13 +36,9 @@ public final class Hitbox {
 
     // 폭 width 의 띠(선분 (x1, y1) → (x2, y2), 양 끝은 잘림)와 몸통 사각형이 겹치는가. 분리축으로 판정.
     public static boolean segment(double x1, double y1, double x2, double y2, double width, GameCharacter target) {
-        if (target.hp() <= 0) {
-            return false;
-        }
+        if (target.hp() <= 0) return false;
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (len < 1e-9) {
-            return circle(x1, y1, width / 2, target);
-        }
+        if (len < 1e-9) return circle(x1, y1, width / 2, target);
         double ux = (x2 - x1) / len;
         double uy = (y2 - y1) / len;
         double h = width / 2;
@@ -59,9 +51,7 @@ public final class Hitbox {
         double[][] box = {{l, t}, {r, t}, {l, b}, {r, b}};
         double[][] axes = {{1, 0}, {0, 1}, {ux, uy}, {-uy, ux}};
         for (double[] a : axes) {
-            if (!overlaps(band, box, a)) {
-                return false;
-            }
+            if (!overlaps(band, box, a)) return false;
         }
         return true;
     }

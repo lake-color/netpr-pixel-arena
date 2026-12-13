@@ -130,14 +130,10 @@ public final class Battle {
     private void sortInto(List<GameCharacter> out, List<String> order) {
         for (String id : order) {
             for (GameCharacter c : characters) {
-                if (c.characterId().equals(id)) {
-                    out.add(c);
-                }
+                if (c.characterId().equals(id)) out.add(c);
             }
         }
-        if (out.size() != characters.length) {
-            throw new IllegalStateException("GameCharacter 순서 목록에 없는 캐릭터");
-        }
+        if (out.size() != characters.length) throw new IllegalStateException("GameCharacter 순서 목록에 없는 캐릭터");
     }
 
     // ===== 경기 진행 (MatchRunner가 부른다) =====
@@ -150,9 +146,7 @@ public final class Battle {
     public List<Net.Event> tick(double dtMs) {
         events = new ArrayList<>();
         hits.clear();
-        if (finished) {
-            return events;
-        }
+        if (finished) return events;
         if (freezeMs > 0) {
             // 궁극기 정지: 아무것도 움직이지 않는다. 궁극기만 쓸 수 있다(쓰면 정지 시간을 다시 채움).
             freezeMs -= dtMs;
@@ -191,9 +185,7 @@ public final class Battle {
         projectiles.removeIf(p -> !p.tick(dt, this));
         meteors.removeIf(m -> {
             boolean land = m.at().due(dtMs);
-            if (land) {
-                landMeteor(m);
-            }
+            if (land) landMeteor(m);
             return land;
         });
         // 6. 승패
@@ -258,9 +250,7 @@ public final class Battle {
     // 피해를 준다. 실제로 들어갔으면 true(피해 무시·이미 쓰러짐이면 false).
     public boolean damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x,
                           double y) {
-        if (target.hp() <= 0) {
-            return false;
-        }
+        if (target.hp() <= 0) return false;
         int dealt = (int) Math.round(amount * (1 + target.value(StatusEffect.VULNERABLE)));
         if (!resolvingIncoming) {
             resolvingIncoming = true;
@@ -270,9 +260,7 @@ public final class Battle {
                 resolvingIncoming = false;
             }
         }
-        if (dealt <= 0) {
-            return false; // 피해 무시(나자르 실): 피격 표시도 없다
-        }
+        if (dealt <= 0) return false; // 피해 무시(나자르 실): 피격 표시도 없다
         target.takeDamage(dealt);
         hits.add(new Hit(attacker.slot(), target.slot(), skillId, dealt, target.hp()));
         events.add(new Net.Event(EventType.HIT, target.slot(), skillId, (float) x, (float) y));
@@ -282,9 +270,7 @@ public final class Battle {
     // 원 범위 폭발(파이어볼). 상대가 범위 안이면 피해. 폭발 그림은 맞든 안 맞든 남긴다.
     void explode(GameCharacter attacker, GameData.Skill skill, double x, double y, double radius) {
         GameCharacter target = opponent(attacker);
-        if (Hitbox.circle(x, y, radius, target)) {
-            damage(attacker, target, skill.id(), skill.damage(), x, y);
-        }
+        if (Hitbox.circle(x, y, radius, target)) damage(attacker, target, skill.id(), skill.damage(), x, y);
         addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, x, y, radius, 350);
     }
 
@@ -374,9 +360,7 @@ public final class Battle {
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {
-            if (viewer >= 0 && c.slot() != viewer && c.hidden()) {
-                continue;
-            }
+            if (viewer >= 0 && c.slot() != viewer && c.hidden()) continue;
             ps.add(c.view());
         }
         List<Game.ProjectileView> prs = new ArrayList<>();

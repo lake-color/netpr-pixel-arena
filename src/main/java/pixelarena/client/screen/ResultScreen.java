@@ -90,9 +90,7 @@ public final class ResultScreen extends JPanel {
         int h = getHeight();
         Ui.drawImage(g, app.assets.image(outcome.image), 0, 0, w, h, true);
         long t = Ui.millis() - shownAt;
-        if (t > ANIM_MS + 200) {
-            anim.stop();
-        }
+        if (t > ANIM_MS + 200) anim.stop();
         // 캔버스 좌표(384×720)로 바꿔 가운데에 맞춘다. 그림도 같은 비율이라 판이 그림과 같이 움직인다.
         double s = Math.max(w / (double) VIEW_W, h / (double) VIEW_H);
         Graphics2D c = (Graphics2D) g.create();

@@ -60,9 +60,7 @@ final class MatchRunner {
     }
 
     synchronized void input(int slot, int mask) {
-        if (over) {
-            return;
-        }
+        if (over) return;
         if (mask != lastMask[slot]) {
             lastMask[slot] = mask;
             log("[입력] 매치#%d %s: %s", id, players[slot].nickname(), Game.Action.describe(mask));
@@ -90,9 +88,7 @@ final class MatchRunner {
     }
 
     private synchronized void tick() {
-        if (over) {
-            return;
-        }
+        if (over) return;
         tick++;
         List<Net.Event> events = world.tick(1000.0 / Game.TICK_RATE);
         for (Battle.Hit h : world.lastHits()) {
@@ -106,25 +102,17 @@ final class MatchRunner {
             for (Net.Event e : events) {
                 boolean hiddenUse = e.type() == Game.EventType.ABILITY_USED && e.slot() != slot
                         && snap.player(e.slot()) == null;
-                if (!hiddenUse) {
-                    players[slot].send(e);
-                }
+                if (!hiddenUse) players[slot].send(e);
             }
             players[slot].send(new Net.State(snap));
         }
-        if (world.finished()) {
-            finish(world.winner(), world.finishReason());
-        }
+        if (world.finished()) finish(world.winner(), world.finishReason());
     }
 
     private void finish(int winner, String reason) {
-        if (over) {
-            return;
-        }
+        if (over) return;
         over = true;
-        if (task != null) {
-            task.cancel(false);
-        }
+        if (task != null) task.cancel(false);
         List<Integer> hpLeft = List.of(world.character(0).hp(), world.character(1).hp());
         Net.Result result = new Net.Result(winner, reason, hpLeft);
         for (ClientSession c : players) {

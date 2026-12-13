@@ -40,18 +40,12 @@ public final class Sound {
     }
 
     public void play(String name, float gain) {
-        if (broken) {
-            return;
-        }
+        if (broken) return;
         long now = System.nanoTime();
         Long last = lastPlayed.put(name, now);
-        if (last != null && now - last < REPEAT_NANOS) {
-            return;
-        }
+        if (last != null && now - last < REPEAT_NANOS) return;
         float[] data = cache.computeIfAbsent(name, this::load);
-        if (data.length == 0) {
-            return;
-        }
+        if (data.length == 0) return;
         pending.add(new Voice(data, gain, new int[1]));
         start();
         LockSupport.unpark(mixer);
@@ -91,16 +85,12 @@ public final class Sound {
             Voice v;
             while ((v = pending.poll()) != null) {
                 voices.add(v);
-                if (voices.size() > MAX_VOICES) {
-                    voices.remove(0); // 가장 오래된 소리부터 뺀다
-                }
+                if (voices.size() > MAX_VOICES) voices.remove(0); // 가장 오래된 소리부터 뺀다
             }
             if (voices.isEmpty()) {
                 if (++idle > RATE / BLOCK) { // 1초 넘게 조용하면 다음 소리까지 쉰다
                     idle = 0;
-                    if (pending.isEmpty()) {
-                        LockSupport.park(this);
-                    }
+                    if (pending.isEmpty()) LockSupport.park(this);
                     continue;
                 }
             } else {
@@ -115,9 +105,7 @@ public final class Sound {
                     mix[i] += voice.data()[p + i] * voice.gain();
                 }
                 voice.pos()[0] = p + n;
-                if (p + n >= voice.data().length) {
-                    voices.remove(k);
-                }
+                if (p + n >= voice.data().length) voices.remove(k);
             }
             for (int i = 0; i < BLOCK; i++) {
                 float x = mix[i] * MASTER;

@@ -51,9 +51,7 @@ class GameServerTest {
         TestClient(String nickname) throws IOException {
             conn = new Connection(new Socket(Game.HOST, server.port()));
             conn.start(this);
-            if (nickname != null) {
-                conn.send(new Net.Hello(nickname));
-            }
+            if (nickname != null) conn.send(new Net.Hello(nickname));
         }
 
         @Override
@@ -70,9 +68,7 @@ class GameServerTest {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             while (System.nanoTime() < deadline) {
                 Msg m = inbox.poll(100, TimeUnit.MILLISECONDS);
-                if (type.isInstance(m) && condition.test((T) m)) {
-                    return (T) m;
-                }
+                if (type.isInstance(m) && condition.test((T) m)) return (T) m;
             }
             throw new AssertionError(type.getSimpleName() + " 수신 시간 초과");
         }
@@ -109,9 +105,7 @@ class GameServerTest {
         a.conn.close();
         for (int i = 0; i < 50; i++) { // 서버가 끊김을 처리할 때까지 재시도
             Msg m = new TestClient("alice").await(Msg.class, x -> x instanceof Net.Welcome || x instanceof Net.Error);
-            if (m instanceof Net.Welcome) {
-                return;
-            }
+            if (m instanceof Net.Welcome) return;
             Thread.sleep(50);
         }
         throw new AssertionError("끊긴 뒤에도 닉네임이 풀리지 않음");

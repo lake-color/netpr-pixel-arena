@@ -73,23 +73,17 @@ final class ClientSession implements Connection.Listener {
         // 경기 중 메시지는 로비 잠금 없이 해당 경기로 바로 보낸다.
         if (msg instanceof Net.Input in) {
             MatchRunner m = match;
-            if (m != null) {
-                m.input(slot, in.mask());
-            }
+            if (m != null) m.input(slot, in.mask());
             return;
         }
         if (msg instanceof Net.Surrender) {
             MatchRunner m = match;
-            if (m != null) {
-                m.surrender(slot);
-            }
+            if (m != null) m.surrender(slot);
             return;
         }
         synchronized (lobbyLock) {
             if (msg instanceof Net.Hello hello) {
-                if (players.register(this, hello.nickname())) {
-                    send(matchmaker.roomList());
-                }
+                if (players.register(this, hello.nickname())) send(matchmaker.roomList());
                 return;
             }
             if (nickname == null) {
@@ -118,8 +112,6 @@ final class ClientSession implements Connection.Listener {
             log("[퇴장] %s · 접속 %d명", name(), players.count());
         }
         MatchRunner m = match;
-        if (m != null) {
-            m.leave(slot);
-        }
+        if (m != null) m.leave(slot);
     }
 }

@@ -146,9 +146,7 @@ public final class Net {
         }
 
         public void send(Msg msg) {
-            if (closing.get()) {
-                return;
-            }
+            if (closing.get()) return;
             if (outbox.size() >= MAX_BACKLOG && System.nanoTime() - lastWritten > STALL_NANOS) {
                 // 받는 쪽이 멈췄다(보내지 못한 채 쌓이기만 함): 메모리가 끝없이 늘지 않게 끊는다.
                 // 여기서 onClosed 를 부르지 않는다(호출한 쪽이 잠금을 쥐고 있을 수 있음). 소켓을 닫으면 수신 스레드가 정리한다.
@@ -160,17 +158,13 @@ public final class Net {
                 }
                 return;
             }
-            if (outbox.isEmpty()) {
-                lastWritten = System.nanoTime(); // 쉬던 연결: 멈춤 시간은 지금부터 잰다
-            }
+            if (outbox.isEmpty()) lastWritten = System.nanoTime(); // 쉬던 연결: 멈춤 시간은 지금부터 잰다
             outbox.offer(msg);
         }
 
         // 이미 큐에 넣은 메시지를 모두 보낸 뒤 닫는다.
         public void close() {
-            if (closing.compareAndSet(false, true)) {
-                outbox.offer(CLOSE);
-            }
+            if (closing.compareAndSet(false, true)) outbox.offer(CLOSE);
         }
 
         public String remote() {
@@ -181,9 +175,7 @@ public final class Net {
             try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(socket.getInputStream()))) {
                 in.setObjectInputFilter(FILTER);
                 while (!closed.get()) {
-                    if (in.readObject() instanceof Msg msg) {
-                        listener.onMessage(this, msg);
-                    }
+                    if (in.readObject() instanceof Msg msg) listener.onMessage(this, msg);
                 }
             } catch (IOException | ClassNotFoundException | RuntimeException e) {
                 shutdown();
@@ -194,15 +186,11 @@ public final class Net {
             try {
                 while (true) {
                     Msg msg = outbox.take();
-                    if (msg == CLOSE) {
-                        break;
-                    }
+                    if (msg == CLOSE) break;
                     out.writeObject(msg);
                     lastWritten = System.nanoTime();
                     out.reset(); // 이전에 보낸 객체 참조를 쌓아 두지 않는다
-                    if (outbox.isEmpty()) {
-                        out.flush();
-                    }
+                    if (outbox.isEmpty()) out.flush();
                 }
                 out.flush();
             } catch (IOException e) {
@@ -214,9 +202,7 @@ public final class Net {
         }
 
         private void shutdown() {
-            if (!closed.compareAndSet(false, true)) {
-                return;
-            }
+            if (!closed.compareAndSet(false, true)) return;
             closing.set(true);
             outbox.offer(CLOSE);
             try {

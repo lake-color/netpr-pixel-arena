@@ -91,9 +91,7 @@ final class RoomTab extends JPanel {
         roomList.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    joinRoom();
-                }
+                if (e.getClickCount() == 2) joinRoom();
             }
         });
         JPanel listBox = Ui.inset(new JPanel(new BorderLayout()), 4);
@@ -308,13 +306,9 @@ final class RoomTab extends JPanel {
 
     private void createRoom() {
         Loadout l = readyLoadout.get();
-        if (l == null) {
-            return;
-        }
+        if (l == null) return;
         String name = Ui.prompt(this, "방 만들기", "방 이름을 정하세요. (20자까지, 비우면 기본 이름)", app.nickname + "의 방");
-        if (name != null) {
-            app.send(new Net.RoomCreate(name, l));
-        }
+        if (name != null) app.send(new Net.RoomCreate(name, l));
     }
 
     private void joinRoom() {
@@ -324,9 +318,7 @@ final class RoomTab extends JPanel {
             return;
         }
         Loadout l = readyLoadout.get();
-        if (l != null) {
-            app.send(new Net.RoomJoin(r.id(), l));
-        }
+        if (l != null) app.send(new Net.RoomJoin(r.id(), l));
     }
 
     void onRoomList(List<Net.RoomInfo> rooms) {
@@ -336,9 +328,7 @@ final class RoomTab extends JPanel {
         roomCount.setText("방 " + rooms.size() + "개");
         if (selected != null) {
             for (int i = 0; i < roomModel.size(); i++) {
-                if (roomModel.get(i).id() == selected.id()) {
-                    roomList.setSelectedIndex(i);
-                }
+                if (roomModel.get(i).id() == selected.id()) roomList.setSelectedIndex(i);
             }
         }
     }
@@ -349,9 +339,7 @@ final class RoomTab extends JPanel {
         room = state;
         if (state.id() < 0) {
             roomCards.show(this, "list");
-            if (wasInRoom && leaveRequested) {
-                app.toast("방에서 나왔습니다.", false);
-            }
+            if (wasInRoom && leaveRequested) app.toast("방에서 나왔습니다.", false);
             leaveRequested = false;
         } else {
             roomCards.show(this, "inside");

@@ -117,9 +117,7 @@ public final class BattleScreen extends JPanel {
         getActionMap().put("surrender", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!timer.isRunning() || onEnded != null) {
-                    return;
-                }
+                if (!timer.isRunning() || onEnded != null) return;
                 app.keys.clearHeld();
                 if (Ui.confirm(BattleScreen.this, "기권", "기권하면 패배로 기록됩니다. 경기를 나갈까요?", "기권",
                         Ui.Style.DANGER) && onEnded == null) {
@@ -163,9 +161,7 @@ public final class BattleScreen extends JPanel {
         endingAt = Ui.millis();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
         onEnded = then;
-        if (!timer.isRunning()) {
-            timer.start();
-        }
+        if (!timer.isRunning()) timer.start();
     }
 
     private long endingMs() {
@@ -194,9 +190,7 @@ public final class BattleScreen extends JPanel {
         Game.Snapshot snap = app.snapshot;
         if (snap != null && introCue == 2) { // 마지막 5초 초읽기
             long sec = (snap.timeLeftMs() + 999) / 1000;
-            if (sec >= 1 && sec <= 5 && sec != lastTickSecond) {
-                app.playSound("tick");
-            }
+            if (sec >= 1 && sec <= 5 && sec != lastTickSecond) app.playSound("tick");
             lastTickSecond = sec;
         }
         int mask = app.keys.poll();
@@ -230,9 +224,7 @@ public final class BattleScreen extends JPanel {
             g.dispose();
             return;
         }
-        if (background == null) {
-            background = app.assets.image("arenas/" + arena + ".png");
-        }
+        if (background == null) background = app.assets.image("arenas/" + arena + ".png");
         tickClock(snap.freezeLeftMs() > 0);
         // 물리 픽셀 기준 배율과 위치(Windows 배율 무시).
         AffineTransform t = g.getTransform();
@@ -251,9 +243,7 @@ public final class BattleScreen extends JPanel {
         f.clipRect(0, 0, VIEW_W, ARENA_H);
         f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 전장이 흔들린다
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        if (background != null) {
-            Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 2배 크기 그림을 곱게 줄여 그린다
-        }
+        if (background != null) Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 2배 크기 그림을 곱게 줄여 그린다
         f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 바닥
         collectFlashes(me);
         int sign = Game.viewSign(me);
@@ -264,9 +254,7 @@ public final class BattleScreen extends JPanel {
         // 숨은 상대(류헌 궁극기)는 서버가 보내지 않으므로 목록에 없다.
         thronedSlots.clear(); // 페르세포네 궁극기: 왕좌에 앉은 캐릭터는 8행 6열 그림으로
         for (Game.EffectView e : snap.effects()) {
-            if (e.kind() == EffectKind.PERSEPHONE_THRONE) {
-                thronedSlots.add(e.ownerSlot());
-            }
+            if (e.kind() == EffectKind.PERSEPHONE_THRONE) thronedSlots.add(e.ownerSlot());
         }
         for (Game.PlayerView p : snap.players()) {
             drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.slot() == me);
@@ -387,19 +375,13 @@ public final class BattleScreen extends JPanel {
         long now = nowMs();
         if (!Double.isNaN(m.x) && (Math.abs(x - m.x) > 0.01 || Math.abs(y - m.y) > 0.01)) {
             m.movedAt = now;
-            if (Math.abs(x - m.x) > 0.01) {
-                m.left = x < m.x; // 화면 기준 왼쪽/오른쪽
-            }
+            if (Math.abs(x - m.x) > 0.01) m.left = x < m.x; // 화면 기준 왼쪽/오른쪽
         }
         m.x = x;
         m.y = y;
         String face = mine ? "back_" : "front_";
-        if (m.down) {
-            return sprites.frame(face + "down", now - m.downAt, false);
-        }
-        if (now - m.hitAt < sprites.length(face + "hit")) {
-            return sprites.frame(face + "hit", now - m.hitAt, false);
-        }
+        if (m.down) return sprites.frame(face + "down", now - m.downAt, false);
+        if (now - m.hitAt < sprites.length(face + "hit")) return sprites.frame(face + "hit", now - m.hitAt, false);
         if (m.action != null && now - m.actionAt < sprites.length(face + m.action)) {
             return sprites.frame(face + m.action, now - m.actionAt, false);
         }
@@ -411,9 +393,7 @@ public final class BattleScreen extends JPanel {
 
     private void tickClock(boolean frozen) {
         long real = Ui.millis();
-        if (lastRealMs >= 0 && !frozen) {
-            animClock += real - lastRealMs;
-        }
+        if (lastRealMs >= 0 && !frozen) animClock += real - lastRealMs;
         lastRealMs = real;
     }
 
@@ -438,9 +418,7 @@ public final class BattleScreen extends JPanel {
             for (int y = 0; y < s.getHeight(); y++) {
                 for (int x = 0; x < s.getWidth(); x++) {
                     int a = s.getRGB(x, y) >>> 24;
-                    if (a > 0) {
-                        out.setRGB(x, y, a << 24 | 0xFF3030);
-                    }
+                    if (a > 0) out.setRGB(x, y, a << 24 | 0xFF3030);
                 }
             }
             return out;
@@ -456,9 +434,7 @@ public final class BattleScreen extends JPanel {
             Motion m = motions[e.slot()];
             if (e.type() == EventType.ABILITY_USED) {
                 String cue = castSound(e.abilityId());
-                if (cue != null) {
-                    app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 조금 작게
-                }
+                if (cue != null) app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 조금 작게
                 if (e.abilityId().equals("nova_basic")) {
                     continue; // 노바 기본 공격 동작은 조준선이 생길 때가 아니라 격발 시점에 맞춘다(EffectRenderer.syncShot)
                 }

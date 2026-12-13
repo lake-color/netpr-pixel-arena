@@ -8,9 +8,7 @@ public enum StatusEffect {
     ROOT {          // 이동 불가 (페르세포네 빔, 속박 덩굴). 더 길거나 같은 속박만 덮어쓴다.
         @Override
         void stack(double[] s, double ms, double value) {
-            if (ms >= s[LEFT]) {
-                set(s, ms, value);
-            }
+            if (ms >= s[LEFT]) set(s, ms, value);
         }
     },
     SLOW {          // 이동 속도 감소 비율 (참격, 아이스 샤드, 오스카 역장). 시간은 긴 쪽, 비율은 새 값.

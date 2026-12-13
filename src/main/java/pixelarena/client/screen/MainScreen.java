@@ -125,9 +125,7 @@ public final class MainScreen extends JPanel {
     private Loadout readyLoadout() {
         Loadout l = loadout();
         String error = app.data.validate(l);
-        if (error == null && !app.keys.conflicts().isEmpty()) {
-            error = "키 설정에 충돌이 있습니다. 위쪽 '키 설정'에서 고쳐 주세요.";
-        }
+        if (error == null && !app.keys.conflicts().isEmpty()) error = "키 설정에 충돌이 있습니다. 위쪽 '키 설정'에서 고쳐 주세요.";
         if (error != null) {
             showError(error);
             return null;
@@ -178,9 +176,7 @@ public final class MainScreen extends JPanel {
     }
 
     public void onRoomState(Net.RoomState state) {
-        if (rooms.onRoomState(state)) {
-            showTab(ROOMS);
-        }
+        if (rooms.onRoomState(state)) showTab(ROOMS);
         updateLock();
     }
 

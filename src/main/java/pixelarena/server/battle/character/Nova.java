@@ -50,9 +50,7 @@ public final class Nova extends GameCharacter {
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
         aims.removeIf(aim -> {
-            if (!aim.due(dtMs)) {
-                return false;
-            }
+            if (!aim.due(dtMs)) return false;
             GameData.Skill basic = basicSkill();
             double radius = radius();
             int damage = (int) Math.round(basic.damage() * (1 + value(StatusEffect.BASIC_DAMAGE_UP)));

@@ -25,9 +25,7 @@ public final class GameData {
                         int count, double spreadDegrees, Map<String, Double> params) {
         public double param(String key) {
             Double v = params.get(key);
-            if (v == null) {
-                throw new IllegalStateException("필수 항목 누락: " + id + "." + key);
-            }
+            if (v == null) throw new IllegalStateException("필수 항목 누락: " + id + "." + key);
             return v;
         }
 
@@ -81,14 +79,10 @@ public final class GameData {
         Properties dp = read("data/cards.properties");
         for (String id : ids(dp, "cards")) {
             String k = "card." + id + ".";
-            if (data.skills.containsKey(id)) {
-                throw new IllegalStateException("카드 ID가 캐릭터 기술 ID와 겹칩니다: " + id);
-            }
+            if (data.skills.containsKey(id)) throw new IllegalStateException("카드 ID가 캐릭터 기술 ID와 겹칩니다: " + id);
             data.skills.put(id, skill(dp, k, id));
             String kind = dp.getProperty(k + "kind", "projectile").trim();
-            if (!Card.KINDS.contains(kind)) {
-                throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
-            }
+            if (!Card.KINDS.contains(kind)) throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
             data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id, kind,
                     rgb(dp, k + "color")));
         }
@@ -100,9 +94,7 @@ public final class GameData {
         Map<String, Double> params = new HashMap<>();
         for (String key : p.stringPropertyNames()) {
             String rest = key.startsWith(k) ? key.substring(k.length()) : "";
-            if (!rest.isEmpty() && !SKILL_KEYS.contains(rest)) {
-                params.put(rest, num(p, key));
-            }
+            if (!rest.isEmpty() && !SKILL_KEYS.contains(rest)) params.put(rest, num(p, key));
         }
         return new Skill(id, req(p, k + "name"), p.getProperty(k + "description", ""),
                 p.getProperty(k + "icon", ""), p.getProperty(k + "projectile", ""), opt(p, k + "speed", 0),
@@ -113,9 +105,7 @@ public final class GameData {
 
     public Skill skill(String id) {
         Skill s = skills.get(id);
-        if (s == null) {
-            throw new IllegalArgumentException("알 수 없는 스킬: " + id);
-        }
+        if (s == null) throw new IllegalArgumentException("알 수 없는 스킬: " + id);
         return s;
     }
 
@@ -141,29 +131,19 @@ public final class GameData {
 
     // 문제가 있으면 사용자에게 보여 줄 문장, 없으면 null.
     public String validate(Game.Loadout loadout) {
-        if (loadout == null || character(loadout.characterId()) == null) {
-            return "캐릭터를 선택하세요.";
-        }
+        if (loadout == null || character(loadout.characterId()) == null) return "캐릭터를 선택하세요.";
         List<String> ids = loadout.cardIds();
-        if (ids.size() != 3) {
-            return "스킬 카드 3장을 선택하세요.";
-        }
+        if (ids.size() != 3) return "스킬 카드 3장을 선택하세요.";
         for (String id : ids) {
-            if (card(id) == null) {
-                return "알 수 없는 카드입니다: " + id;
-            }
+            if (card(id) == null) return "알 수 없는 카드입니다: " + id;
         }
-        if (!Game.ALLOW_DUPLICATE_CARDS && new HashSet<>(ids).size() != 3) {
-            return "같은 카드를 중복으로 장착할 수 없습니다.";
-        }
+        if (!Game.ALLOW_DUPLICATE_CARDS && new HashSet<>(ids).size() != 3) return "같은 카드를 중복으로 장착할 수 없습니다.";
         return null;
     }
 
     private static Properties read(String resource) {
         try (InputStream in = GameData.class.getClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("리소스 없음: " + resource);
-            }
+            if (in == null) throw new IllegalStateException("리소스 없음: " + resource);
             Properties p = new Properties();
             try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 p.load(r);
@@ -177,18 +157,14 @@ public final class GameData {
     private static List<String> ids(Properties p, String key) {
         List<String> ids = new ArrayList<>();
         for (String id : p.getProperty(key, "").split(",")) {
-            if (!id.isBlank()) {
-                ids.add(id.trim());
-            }
+            if (!id.isBlank()) ids.add(id.trim());
         }
         return ids;
     }
 
     private static String req(Properties p, String key) {
         String v = p.getProperty(key);
-        if (v == null) {
-            throw new IllegalStateException("필수 항목 누락: " + key);
-        }
+        if (v == null) throw new IllegalStateException("필수 항목 누락: " + key);
         return v.trim();
     }
 

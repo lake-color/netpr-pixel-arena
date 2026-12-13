@@ -40,9 +40,7 @@ public final class OscarCrucia extends GameCharacter {
         for (int side = -1; side <= 1; side += 2) {
             double tx = side > 0 ? Game.FIELD_WIDTH - bx : bx;
             double t = Math.min(tx, Game.FIELD_HEIGHT);
-            if (t > 0) {
-                beam(battle, bx, wall, bx + side * t, wall - dir * t);
-            }
+            if (t > 0) beam(battle, bx, wall, bx + side * t, wall - dir * t);
         }
         return true;
     }
@@ -69,15 +67,11 @@ public final class OscarCrucia extends GameCharacter {
     // 역장: 상대가 상대 진영 안에 있으면 둔화, tickMs 마다 지속 피해.
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
-        if (fieldLeftMs <= 0) {
-            return;
-        }
+        if (fieldLeftMs <= 0) return;
         GameData.Skill ult = ultimateSkill();
         GameCharacter target = battle.opponent(this);
         boolean inside = Hitbox.band(Game.enemyHalfTop(slot()), Game.enemyHalfBottom(slot()), target);
-        if (inside) {
-            target.apply(StatusEffect.SLOW, FIELD_SLOW_MS, ult.param("slowPercent") / 100.0);
-        }
+        if (inside) target.apply(StatusEffect.SLOW, FIELD_SLOW_MS, ult.param("slowPercent") / 100.0);
         fieldTickMs += dtMs;
         while (fieldTickMs >= ult.param("tickMs")) {
             fieldTickMs -= ult.param("tickMs");
