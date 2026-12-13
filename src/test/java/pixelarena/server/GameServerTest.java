@@ -306,7 +306,7 @@ class GameServerTest {
             });
             Game.PlayerView p = new Game.PlayerView(0, "nova", 1, 2, 100, 100, 0,
                     List.of("basic", "fireball", "lance", "spark"), List.of(0, 0, 0, 0), List.of(1, 1, 1, 1), false, false);
-            Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4, 5);
+            Game.ProjectileView pr = new Game.ProjectileView(0, "fireball", 1, 2, 3, 4);
             for (int i = 0; i < count; i++) {
                 sender.send(new Net.State(new Game.Snapshot(i, List.of(p, p), List.of(pr, pr, pr), List.of(), 1000, 0,
                         List.of())));

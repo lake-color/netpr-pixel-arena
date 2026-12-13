@@ -116,17 +116,15 @@ public final class Game {
 
     // 플레이어 능력 칸. 기본 공격·궁극기는 캐릭터 고유, 스킬 1~3은 카드.
     public enum Ability {
-        BASIC("기본 공격", null),
-        SKILL_1("스킬 1", Action.SKILL_1),
-        SKILL_2("스킬 2", Action.SKILL_2),
-        SKILL_3("스킬 3", Action.SKILL_3),
-        ULTIMATE("궁극기", Action.ULTIMATE);
+        BASIC(null),
+        SKILL_1(Action.SKILL_1),
+        SKILL_2(Action.SKILL_2),
+        SKILL_3(Action.SKILL_3),
+        ULTIMATE(Action.ULTIMATE);
 
-        public final String label;
         public final Action action; // BASIC은 자동 발사라 null
 
-        Ability(String label, Action action) {
-            this.label = label;
+        Ability(Action action) {
             this.action = action;
         }
     }
@@ -211,7 +209,7 @@ public final class Game {
                              float progress) implements Serializable {
     }
 
-    public record ProjectileView(int ownerSlot, String skillId, float x, float y, float vx, float vy, float radius)
+    public record ProjectileView(int ownerSlot, String skillId, float x, float y, float vx, float vy)
             implements Serializable {
     }
 

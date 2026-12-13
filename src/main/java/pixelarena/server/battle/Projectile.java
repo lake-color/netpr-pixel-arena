@@ -83,7 +83,6 @@ final class Projectile {
     }
 
     Game.ProjectileView view() {
-        return new Game.ProjectileView(owner, skill.id(), (float) x, (float) y, (float) vx, (float) vy,
-                (float) skill.radius());
+        return new Game.ProjectileView(owner, skill.id(), (float) x, (float) y, (float) vx, (float) vy);
     }
 }

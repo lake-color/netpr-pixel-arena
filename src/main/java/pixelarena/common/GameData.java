@@ -48,7 +48,8 @@ public final class GameData {
     }
 
     // 카드 하나 = 스킬 하나. 스킬 ID는 카드 ID와 같다.
-    // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막).
+    // kind = 쓰는 방식: projectile(정면 투사체, 기본) / meteor(상대 자리에 낙하) / blink(순간이동) / barrier(보호막)
+    //        / heal(회복) / haste(이동 속도 증가).
     // color = 0xRRGGBB 카드 색.
     public record Card(String id, String name, String image, String skillId, String kind, int color) {
         public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");

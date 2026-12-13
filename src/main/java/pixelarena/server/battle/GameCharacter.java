@@ -11,7 +11,7 @@ import pixelarena.common.GameData;
 //   공통: 위치·체력·이동, 누르는 키, 버프/디버프, 쿨타임(기본 공격·궁극기), 카드 슬롯 3칸
 //   자식: 기본 공격(basicAttack), 궁극기(ultimateAttack), 진행 중인 기술(update), 보낼 이펙트 정보(addEffects)
 //
-// 새 캐릭터 추가: character/ 에 extends GameCharacter 클래스를 만들고 create() 와 두 순서 목록에 ID를 넣는다.
+// 새 캐릭터 추가: character/ 에 extends GameCharacter 클래스를 만들고 Battle.create() 와 두 순서 목록에 ID를 넣는다.
 public abstract class GameCharacter {
 
     // 판정 순서. 같은 틱 안의 기술 진행(update)·피해·이벤트·로그 순서가 이 순서를 따른다.

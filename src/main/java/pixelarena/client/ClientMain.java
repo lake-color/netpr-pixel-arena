@@ -355,18 +355,17 @@ public final class ClientMain implements Connection.Listener {
             case Net.Result r -> {
                 // 바로 넘어가지 않고 마지막 화면(쓰러지는 동작)을 보여 준 뒤 페이드아웃 → 결과 화면.
                 boolean knockedOut = r.hpLeft().stream().anyMatch(hp -> hp <= 0);
-                if (r.winnerSlot() < 0) {
-                    draws++;
-                } else if (r.winnerSlot() == mySlot) {
-                    wins++;
-                } else {
-                    losses++;
+                Outcome outcome = Outcome.of(r.winnerSlot(), mySlot);
+                switch (outcome) {
+                    case WIN -> wins++;
+                    case LOSE -> losses++;
+                    case DRAW -> draws++;
                 }
                 main.updateRecord();
                 battle.finish(knockedOut, r, () -> {
                     result.showResult(r);
                     show(RESULT);
-                    playSound(r.winnerSlot() < 0 ? "draw" : r.winnerSlot() == mySlot ? "win" : "lose");
+                    playSound(outcome.sound);
                 });
             }
             default -> {

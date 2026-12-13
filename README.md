@@ -91,6 +91,7 @@ src/main/java/pixelarena/
     CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
     KeyPanel.java        키 설정 창
     ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
+    Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
     BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
     ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
     BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임

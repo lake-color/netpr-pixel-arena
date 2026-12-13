@@ -64,9 +64,7 @@ final class MainScreen extends JPanel {
         tabPanel.add(rooms, ROOMS);
         add(tabPanel, BorderLayout.CENTER);
 
-        // ----- 아래: 메시지 + 탭 버튼 -----
-        JPanel bottom = new JPanel(new BorderLayout(0, 6));
-        bottom.setOpaque(false);
+        // ----- 아래: 탭 버튼 -----
         JPanel tabBar = new JPanel(new GridLayout(1, 3, 4, 0));
         tabBar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
@@ -80,8 +78,7 @@ final class MainScreen extends JPanel {
             tabBar.add(b);
             tabButtons[i] = b;
         }
-        bottom.add(tabBar, BorderLayout.CENTER);
-        add(bottom, BorderLayout.SOUTH);
+        add(tabBar, BorderLayout.SOUTH);
 
         showTab(MATCH);
     }

@@ -46,7 +46,7 @@ final class BattleScreen extends JPanel {
     static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
     static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
     private static final long FLASH_NANOS = 350_000_000L;
-    static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
+    private static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
     }
@@ -91,9 +91,9 @@ final class BattleScreen extends JPanel {
 
     // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
     // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
-    static final long KO_HOLD_MS = 3500;
-    static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
-    static final long END_FADE_MS = 800;
+    private static final long KO_HOLD_MS = 3500;
+    private static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
+    private static final long END_FADE_MS = 800;
     private Runnable onEnded;   // null 이 아니면 종료 연출 중
     private long endingAt;      // Ui.millis()
     private long endHoldMs;
@@ -146,14 +146,11 @@ final class BattleScreen extends JPanel {
 
     // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
     void finish(boolean knockedOut, Net.Result r, Runnable then) {
-        boolean draw = r.winnerSlot() < 0;
-        boolean won = r.winnerSlot() == app.mySlot;
-        String outcome = draw ? "무승부" : won ? "승리" : "패배";
-        Color color = draw ? new Color(214, 204, 236) : won ? Ui.GOLD : new Color(124, 134, 255); // 결과 그림 색(금·남·은보라)
+        Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
         if (knockedOut) {
-            overlay.finish("K.O.", outcome, color, true);
+            overlay.finish("K.O.", outcome.label, outcome.endColor, true);
         } else {
-            overlay.finish(outcome, r.reason(), color, false);
+            overlay.finish(outcome.label, r.reason(), outcome.endColor, false);
         }
         app.keys.clearHeld();
         endingAt = Ui.millis();

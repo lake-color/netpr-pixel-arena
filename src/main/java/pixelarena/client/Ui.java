@@ -53,7 +53,7 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 
 // 화면 공통 색(팔레트)과 위젯, 그림 그리기 도구.
 // 모양: 모서리를 깎은 어두운 판(chamfer) + 위쪽 밝은 선, 버튼은 아래쪽 두께(눌리면 내려감). Swing 기본 모양은 쓰지 않는다.
-// 캐릭터·카드 색은 데이터(common data/*.properties)에 있다 → ClientMain.characterColor / cardColor.
+// 캐릭터·카드 색은 데이터(common data/*.properties)에 있다 → Assets.characterColor / cutinColor / cardColor.
 final class Ui {
     // ----- 팔레트: 여러 화면에서 같이 쓰는 색 -----
     static final Color BG = new Color(17, 19, 29);

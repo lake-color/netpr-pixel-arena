@@ -24,25 +24,6 @@ import pixelarena.common.Net;
 // 체력 판은 그림의 승패 글자 바로 아래에 두고, 그림과 같은 색(금색·남색·은보라)으로 그린다.
 // 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다. 그림이 없으면 어두운 배경에 승패 글자를 대신 쓴다.
 final class ResultScreen extends JPanel {
-    // 승패별 그림과 색: 밝은 색(글자·테두리), 중간(막대), 어두운 색(판 바탕). 색은 결과 그림의 색에 맞춘다.
-    private enum Outcome {
-        WIN("ui/result_win.png", new Color(255, 218, 120), new Color(226, 150, 34), new Color(58, 34, 6)),
-        LOSE("ui/result_lose.png", new Color(176, 188, 255), new Color(96, 104, 230), new Color(16, 18, 52)),
-        DRAW("ui/result_draw.png", new Color(230, 222, 246), new Color(160, 146, 196), new Color(36, 30, 54));
-
-        final String image;
-        final Color light;
-        final Color mid;
-        final Color dark;
-
-        Outcome(String image, Color light, Color mid, Color dark) {
-            this.image = image;
-            this.light = light;
-            this.mid = mid;
-            this.dark = dark;
-        }
-    }
-
     private static final int VIEW_W = BattleScreen.VIEW_W; // 384
     private static final int VIEW_H = BattleScreen.VIEW_H; // 720
     private static final int PANEL_X = 22;
@@ -83,8 +64,8 @@ final class ResultScreen extends JPanel {
     // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
     void showResult(Net.Result r) {
         int mySlot = app.mySlot;
-        winner = r.winnerSlot() < 0 ? -1 : r.winnerSlot() == mySlot ? 0 : 1;
-        outcome = winner < 0 ? Outcome.DRAW : winner == 0 ? Outcome.WIN : Outcome.LOSE;
+        outcome = Outcome.of(r.winnerSlot(), mySlot);
+        winner = outcome == Outcome.DRAW ? -1 : outcome == Outcome.WIN ? 0 : 1;
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? mySlot : 1 - mySlot;
             names[i] = app.names.get(slot);
