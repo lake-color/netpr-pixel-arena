@@ -72,6 +72,7 @@ public final class BattleScreen extends JPanel {
     }
 
     private static final long WALK_HOLD_MS = 100; // 마지막 이동 후 이만큼은 걷는 동작 유지
+    private static final float HIT_GAIN = 0.45f;   // 피격음 크기(자주 나서 작게)
     private static final long HIT_FLASH_MS = 180; // 피격 시 붉은 번쩍임 시간, 임시값
 
     private final ClientMain app;
@@ -214,7 +215,7 @@ public final class BattleScreen extends JPanel {
         return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
     }
 
-    static double viewY(int mySlot, double worldY) {
+    public static double viewY(int mySlot, double worldY) {
         return mySlot == 0 ? worldY : Game.FIELD_HEIGHT - worldY;
     }
 
@@ -327,49 +328,42 @@ public final class BattleScreen extends JPanel {
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, boolean mine) {
         int hw = Game.BODY_HALF_W;
         int hh = Game.BODY_HALF_H;
-        double r = hh;
         // 내 캐릭터는 뒷모습, 상대는 정면. 동작(대기·이동·공격·피격·쓰러짐)은 시트에서 고른다.
         // 판정: 몸통 사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변.
         Sprites sprites = app.assets.sprites(p.characterId());
-        Color color = mine ? Ui.MINE : Ui.ENEMY;
-        if (sprites != null) {
-            BufferedImage img = pose(sprites, p.slot(), x, y, mine);
-            int left = (int) Math.round(x - Sprites.CELL / 2.0);
-            int top = (int) Math.round(y + hh - Sprites.FOOT_Y); // 칸의 발바닥 y = 60, 그림자는 그림에 들어 있다
-            BufferedImage throne = thronedSlots.contains(p.slot()) ? sprites.fx("throne") : null;
-            if (throne != null) { // 페르세포네 궁극기: 가시 왕좌(아치)를 캐릭터 뒤에, 조금 크게
-                int size = (int) (Sprites.CELL * 1.25);
-                g.drawImage(throne, (int) Math.round(x - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
-            }
-            Composite saved = g.getComposite();
-            if (p.hidden()) { // 류헌 궁극기: 내 화면에서만 반투명하게 보인다
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
-            }
-            g.drawImage(img, left, top, null);
-            long sinceHit = nowMs() - motions[p.slot()].hitAt;
-            if (sinceHit < HIT_FLASH_MS) { // 피격: 캐릭터가 붉게 번쩍인다
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
-                        0.75f * (1 - sinceHit / (float) HIT_FLASH_MS)));
-                g.drawImage(silhouette(img), left, top, null);
-            }
-            BufferedImage aura = p.empowered() ? sprites.fx("aura", (int) (nowMs() / 120 % 2)) : null;
-            if (aura != null && !mine && sprites.mirrorFront()) {
-                aura = mirroredAura.computeIfAbsent(aura, Sprites::flipped); // 반전한 정면 그림에 맞춘다
-            }
-            if (aura != null) { // 노바 궁극기 오라: 두 장 번갈아, 캐릭터 위에 반투명하게
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f)); // 임시값
-                g.drawImage(aura, left, top, null);
-            }
-            g.setComposite(saved);
-            if (DEBUG) { // 판정 사각형(개발 확인용: -Dpixelarena.debug=true)
-                g.setColor(Ui.alpha(color, 150));
-                g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
-            }
-            r = 50 - hh; // 이름·체력바를 머리 위로 (64칸 캐릭터 키 50)
-        } else { // 그림이 없으면 판정 사각형만
-            g.setColor(color);
-            g.fillRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2, hh * 2);
+        BufferedImage img = pose(sprites, p.slot(), x, y, mine);
+        int left = (int) Math.round(x - Sprites.CELL / 2.0);
+        int top = (int) Math.round(y + hh - Sprites.FOOT_Y); // 칸의 발바닥 y = 60, 그림자는 그림에 들어 있다
+        BufferedImage throne = thronedSlots.contains(p.slot()) ? sprites.fx("throne") : null;
+        if (throne != null) { // 페르세포네 궁극기: 가시 왕좌(아치)를 캐릭터 뒤에, 조금 크게
+            int size = (int) (Sprites.CELL * 1.25);
+            g.drawImage(throne, (int) Math.round(x - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
         }
+        Composite saved = g.getComposite();
+        if (p.hidden()) { // 류헌 궁극기: 내 화면에서만 반투명하게 보인다
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
+        }
+        g.drawImage(img, left, top, null);
+        long sinceHit = nowMs() - motions[p.slot()].hitAt;
+        if (sinceHit < HIT_FLASH_MS) { // 피격: 캐릭터가 붉게 번쩍인다
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                    0.75f * (1 - sinceHit / (float) HIT_FLASH_MS)));
+            g.drawImage(silhouette(img), left, top, null);
+        }
+        BufferedImage aura = p.empowered() ? sprites.fx("aura", (int) (nowMs() / 120 % 2)) : null;
+        if (aura != null && !mine && sprites.mirrorFront()) {
+            aura = mirroredAura.computeIfAbsent(aura, Sprites::flipped); // 반전한 정면 그림에 맞춘다
+        }
+        if (aura != null) { // 노바 궁극기 오라: 두 장 번갈아, 캐릭터 위에 반투명하게
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f)); // 임시값
+            g.drawImage(aura, left, top, null);
+        }
+        g.setComposite(saved);
+        if (DEBUG) { // 판정 사각형(개발 확인용: -Dpixelarena.debug=true)
+            g.setColor(Ui.alpha(mine ? Ui.MINE : Ui.ENEMY, 150));
+            g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
+        }
+        double r = 50 - hh; // 이름·체력바를 머리 위로 (64칸 캐릭터 키 50)
         Ui.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
@@ -480,16 +474,17 @@ public final class BattleScreen extends JPanel {
             }
             flashes.add(new Flash(viewX(me, e.x()), viewY(me, e.y()), e.type() == EventType.DEFEATED,
                     e.slot() == me, now));
-            app.playSound(e.type() == EventType.DEFEATED ? "defeated" : e.slot() == me ? "hurt" : "hit");
+            if (e.type() == EventType.DEFEATED) {
+                app.playSound("defeated");
+            } else {
+                app.playSound(e.slot() == me ? "hurt" : "hit", HIT_GAIN);
+            }
         }
         flashes.removeIf(f -> now - f.start() > FLASH_NANOS);
     }
 
-    // 기술을 쓸 때 소리: 궁극기 → "ult", 카드 → 종류 이름(투사체는 "cast"), 기본 공격은 소리 없음(자주 나서 시끄럽다).
+    // 기술을 쓸 때 소리: 카드 → 종류 이름(투사체는 "cast"). 기본 공격·궁극기는 소리 없음.
     private String castSound(String skillId) {
-        if (skillId.endsWith("_ult")) {
-            return "ult";
-        }
         GameData.Card card = app.data.card(skillId); // 카드의 스킬 ID = 카드 ID
         return card == null ? null : card.kind().equals("projectile") ? "cast" : card.kind();
     }

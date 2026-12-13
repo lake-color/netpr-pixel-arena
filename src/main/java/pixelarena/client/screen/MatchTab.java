@@ -12,7 +12,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.swing.Box;
@@ -116,10 +115,7 @@ final class MatchTab extends JPanel {
                 int w = getWidth();
                 int h = getHeight();
                 GameData.Character ch = characters.get(characterIndex);
-                BufferedImage art = app.assets.image(ch.art() + "/illust.png");
-                if (art != null) {
-                    Ui.drawImage(g, art, 0, 0, w, h, false);
-                }
+                Ui.drawImage(g, app.assets.image(ch.art() + "/illust.png"), 0, 0, w, h, false);
                 g.dispose();
             }
         };

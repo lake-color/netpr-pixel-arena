@@ -13,7 +13,6 @@ import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -257,11 +256,9 @@ final class RoomTab extends JPanel {
         }
         GameData.Character ch = app.data.character(m.characterId());
         Sprites sprites = app.assets.sprites(ch.id());
-        if (sprites != null) {
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g.drawImage(sprites.frame("front_idle", 0, true), x + (w - 80) / 2, y + 4, 80, 80, null);
-        }
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(sprites.frame("front_idle", 0, true), x + (w - 80) / 2, y + 4, 80, 80, null);
         g.setFont(Ui.font(Font.BOLD, 15));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(m.nickname().equals(app.nickname) ? Ui.GOLD : Ui.TEXT);
@@ -296,10 +293,8 @@ final class RoomTab extends JPanel {
             @Override
             protected void paintComponent(Graphics g0) {
                 Graphics2D g = (Graphics2D) g0.create();
-                BufferedImage img = app.assets.image("arenas/" + room.arena() + ".png"); // 무작위 = arenas/random.png
-                if (img != null) {
-                    Ui.drawImage(g, img, 0, 0, getWidth(), getHeight(), false);
-                }
+                // 무작위 = arenas/random.png
+                Ui.drawImage(g, app.assets.image("arenas/" + room.arena() + ".png"), 0, 0, getWidth(), getHeight(), false);
                 g.dispose();
             }
         };

@@ -494,15 +494,13 @@ public final class Ui {
         return c;
     }
 
-    // 캐릭터 얼굴을 원 안에: 바탕 fill → 얼굴(그림이 있으면) → 테두리 ring(굵기 stroke). (x, y) = 원의 왼쪽 위.
+    // 캐릭터 얼굴을 원 안에: 바탕 fill → 얼굴 → 테두리 ring(굵기 stroke). (x, y) = 원의 왼쪽 위.
     public static void portrait(Graphics2D g, Sprites sprites, double x, double y, double d, Color fill, Color ring,
                          float stroke) {
         Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
         g.setColor(fill);
         g.fill(circle);
-        if (sprites != null) {
-            sprites.drawFace(g, x, y, d);
-        }
+        sprites.drawFace(g, x, y, d);
         Stroke saved = g.getStroke();
         g.setStroke(new BasicStroke(stroke));
         g.setColor(ring);

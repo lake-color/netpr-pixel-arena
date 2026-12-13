@@ -12,6 +12,7 @@
 자세한 요구사항은 [`docs/NETWORK_GAME_AGENT_SPEC.md`](docs/NETWORK_GAME_AGENT_SPEC.md)를 참고한다.
 
 > `assets/`의 캐릭터·이펙트·전장 이미지는 GPT·Claude 등 AI 도구로 생성한 뒤 편집했다.
+> 에셋 추가는 끝났다. 지금 `assets/`에 있는 그림이 최종이고, 그림이 없을 때 대신 그리는 코드는 두지 않는다.
 
 ## 실행 방법
 
@@ -102,7 +103,7 @@ src/main/java/pixelarena/
       Sound.java           효과음 재생: 출력 하나에 여러 소리를 섞음(assets/sounds/*.wav, 없으면 SoundBank)
       SoundBank.java       코드로 만든 효과음(종소리·플럭·걸러 낸 잡음·잔향)
     ui/                  화면 공통
-      Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소, 임시 상자)
+      Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소)
       ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
 src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
@@ -167,7 +168,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
 | 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
-| 효과음 | 코드로 만든 소리 18종(버튼·피격·기술·시작·결과·초읽기). wav 파일을 넣으면 그것으로 바뀜 | `SoundBank`, `ClientMain.playSound` |
+| 효과음 | 코드로 만든 소리 17종(버튼·피격·카드·시작·결과·초읽기). 피격음은 작게, 기본 공격·궁극기는 소리 없음 | `SoundBank`, `ClientMain.playSound` |
 | 후속 기능 | 전적 저장, 관전, 다른 PC 접속(지금은 한 PC 안에서만) | - |
 | 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
 

@@ -667,7 +667,7 @@ final class EffectRenderer {
     // ===== 카드 스킬 =====
     // - 그림 = 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이)
     // - 이펙트는 진행도대로 한 번 / 결계·둔화·질풍·투사체는 칸마다 80ms 로 반복
-    // - 지금 그림은 예전 코드 도형을 그대로 구운 임시 그림. 주인 색 테두리는 캐릭터 기술과 같다
+    // - 주인 색 테두리는 캐릭터 기술과 같다
 
     private final Map<String, BufferedImage[]> frameCache = new HashMap<>();
     private static final BufferedImage[] NO_FRAMES = new BufferedImage[0];

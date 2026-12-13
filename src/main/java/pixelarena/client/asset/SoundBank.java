@@ -28,7 +28,6 @@ public final class SoundBank {
         SOUNDS.put("lose", SoundBank::lose);
         SOUNDS.put("draw", SoundBank::draw);
         SOUNDS.put("heal", SoundBank::heal);
-        SOUNDS.put("ult", SoundBank::ultimate);
         SOUNDS.put("cast", SoundBank::cast);
         SOUNDS.put("meteor", SoundBank::meteor);
         SOUNDS.put("blink", SoundBank::blink);
@@ -158,17 +157,6 @@ public final class SoundBank {
         }
         add(s, noise(500, 12000, 8000, 5000, 40, 160, 6), 0, 0.05);
         return finish(s, 0.5, 0.3, 1.0);
-    }
-
-    // 궁극기: 빨려 드는 바람 → 쿵
-    private static float[] ultimate() {
-        float[] s = buf(1200);
-        float[] whoosh = sweepNoise(480, 250, 4000, 380, 7);
-        add(s, whoosh, 0, 0.6);
-        add(s, tone(95, 32, 650, 1, 200, Wave.SINE), 450, 1.0);
-        add(s, noise(500, 1800, 180, 30, 1, 140, 8), 450, 0.7);
-        add(s, tone(220, 440, 450, 300, 400, Wave.SAW), 0, 0.1);
-        return finish(s, 0.85, 0.28, 1.2);
     }
 
     // 투사체 카드: 짧은 '슉'

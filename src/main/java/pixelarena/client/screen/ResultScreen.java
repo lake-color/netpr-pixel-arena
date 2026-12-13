@@ -12,7 +12,6 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.Shape;
-import java.awt.image.BufferedImage;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.Timer;
@@ -29,7 +28,6 @@ import pixelarena.common.Net;
 // - 그 위에 두 사람의 남은 체력 판(그림의 승패 글자 바로 아래, 그림과 같은 색)
 // - 아래 '메인으로' 버튼
 // - 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다
-// - 그림이 없으면 어두운 배경에 승패 글자를 대신 쓴다
 public final class ResultScreen extends JPanel {
     private static final int VIEW_W = BattleScreen.VIEW_W; // 384
     private static final int VIEW_H = BattleScreen.VIEW_H; // 720
@@ -90,12 +88,7 @@ public final class ResultScreen extends JPanel {
         Graphics2D g = Ui.smooth(g0);
         int w = getWidth();
         int h = getHeight();
-        BufferedImage bg = app.assets.image(outcome.image);
-        if (bg != null) {
-            Ui.drawImage(g, bg, 0, 0, w, h, true);
-        } else {
-            Ui.paintBackdrop(g, w, h);
-        }
+        Ui.drawImage(g, app.assets.image(outcome.image), 0, 0, w, h, true);
         long t = Ui.millis() - shownAt;
         if (t > ANIM_MS + 200) {
             anim.stop();
@@ -165,19 +158,17 @@ public final class ResultScreen extends JPanel {
         g.fill(frame);
         GameData.Character ch = app.data.character(characters[i]);
         Sprites sprites = app.assets.sprites(ch.id());
-        if (sprites != null) {
-            Graphics2D f = (Graphics2D) g.create();
-            f.clip(frame);
-            f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            int size = (int) (fs * 1.55);
-            f.drawImage(sprites.frame("front_idle", down ? 0 : t, true), fx + (fs - size) / 2, fy + fs - size + 10,
-                    size, size, null);
-            if (down) {
-                f.setColor(Ui.black(120));
-                f.fill(frame);
-            }
-            f.dispose();
+        Graphics2D f = (Graphics2D) g.create();
+        f.clip(frame);
+        f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        int size = (int) (fs * 1.55);
+        f.drawImage(sprites.frame("front_idle", down ? 0 : t, true), fx + (fs - size) / 2, fy + fs - size + 10,
+                size, size, null);
+        if (down) {
+            f.setColor(Ui.black(120));
+            f.fill(frame);
         }
+        f.dispose();
         g.setStroke(new BasicStroke(1.5f));
         g.setColor(Ui.alpha(outcome.light, won ? 230 : 140));
         g.draw(frame);

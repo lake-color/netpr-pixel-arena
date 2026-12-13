@@ -8,7 +8,6 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.image.BufferedImage;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -123,10 +122,7 @@ public final class TitleScreen extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        BufferedImage bg = app.assets.image(BACKGROUND);
-        if (bg != null) {
-            Ui.drawImage((Graphics2D) g, bg, 0, 0, getWidth(), getHeight(), true);
-        }
+        Ui.drawImage((Graphics2D) g, app.assets.image(BACKGROUND), 0, 0, getWidth(), getHeight(), true);
         Graphics2D v = Ui.smooth(g);
         v.setFont(Ui.font(Font.PLAIN, 11));
         String ver = "v" + ClientMain.VERSION;

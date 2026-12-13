@@ -281,17 +281,15 @@ final class BattleOverlay {
         Sprites sprites = app.assets.sprites(ch.id());
         int size = 128;
         int sx = mine ? dx + 26 : dx + w - 26 - size;
-        if (sprites != null) {
-            Graphics2D s = (Graphics2D) g.create();
-            s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            BufferedImage img = sprites.frame("front_idle", ms(), true);
-            if (!mine) { // 상대는 가운데를 보게 좌우 반전
-                s.drawImage(img, sx + size, cy - size / 2 - 6, -size, size, null);
-            } else {
-                s.drawImage(img, sx, cy - size / 2 - 6, size, size, null);
-            }
-            s.dispose();
+        Graphics2D s = (Graphics2D) g.create();
+        s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        BufferedImage img = sprites.frame("front_idle", ms(), true);
+        if (!mine) { // 상대는 가운데를 보게 좌우 반전
+            s.drawImage(img, sx + size, cy - size / 2 - 6, -size, size, null);
+        } else {
+            s.drawImage(img, sx, cy - size / 2 - 6, size, size, null);
         }
+        s.dispose();
         int tx = mine ? sx + size + 10 : dx + 30;
         g.setFont(Ui.font(Font.BOLD, 22));
         String nick = app.names.get(slot);

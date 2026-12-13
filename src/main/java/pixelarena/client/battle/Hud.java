@@ -9,7 +9,6 @@ import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.geom.Arc2D;
-import java.awt.image.BufferedImage;
 import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
@@ -103,12 +102,12 @@ final class Hud {
         }
     }
 
-    // 기술 칸 하나: 그림(아이콘, 아이콘이 없는 캐릭터 기술은 캐릭터 얼굴) 위에 왼쪽 위 키, 아래 이름.
+    // 기술 칸 하나: 아이콘 위에 왼쪽 위 키, 아래 이름.
     // 쿨타임 중에는 이름 대신 가운데에 남은 초만 크게(글자가 겹치지 않게).
     private void drawAbility(Graphics2D g, Game.PlayerView me, Ability a, int x, int y, int w, int h) {
         GameData.Skill skill = app.data.findSkill(me.abilityIds().get(a.ordinal()));
         boolean ult = a == Ability.ULTIMATE;
-        boolean card = skill != null && app.data.card(skill.id()) != null;
+        boolean card = app.data.card(skill.id()) != null;
         int left = me.cooldownLeftMs().get(a.ordinal());
         int total = Math.max(1, me.cooldownTotalMs().get(a.ordinal()));
         boolean ready = left == 0;
@@ -121,14 +120,7 @@ final class Hud {
         art.clip(box);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
         int artH = h - 13; // 아래 이름 줄을 뺀 높이
-        BufferedImage icon = skill != null ? app.assets.image(skill.icon()) : null;
-        if (icon != null) {
-            Ui.drawImage(art, icon, x + 2, y + 2, w - 4, artH - 2, false);
-        } else if (!card) { // 아이콘이 없는 캐릭터 기술은 얼굴
-            int d = artH - 2;
-            Ui.portrait(art, app.assets.sprites(me.characterId()), x + w / 2 - d / 2.0, y + artH / 2 + 1 - d / 2.0, d,
-                    Ui.alpha(accent, 50), accent, 1f);
-        }
+        Ui.drawImage(art, app.assets.image(skill.icon()), x + 2, y + 2, w - 4, artH - 2, false);
         art.dispose();
 
         if (!ready) { // 시계 방향으로 걷히는 그림자 + 남은 초
@@ -140,7 +132,7 @@ final class Hud {
             clip.dispose();
             String sec = left >= 10_000 ? String.valueOf(left / 1000) : String.format("%.1f", left / 1000.0);
             Ui.shadowText(g, sec, x + w / 2, y + h / 2 + 6, Color.WHITE, 16);
-        } else if (skill != null) {
+        } else {
             g.setColor(Ui.black(150)); // 이름 줄 바탕
             g.fillRect(x + 1, y + h - 13, w - 2, 12);
             drawSkillName(g, skill.name(), x + w / 2, y + h - 3, w - 6);

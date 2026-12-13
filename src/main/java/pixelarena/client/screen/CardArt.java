@@ -6,7 +6,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
-import java.awt.image.BufferedImage;
 import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.GameData;
@@ -49,12 +48,9 @@ final class CardArt {
         int ay = 6;
         int aw = w - 12;
         int ah = h - 12 - bannerH;
-        BufferedImage art = app.assets.image(card.image());
         Graphics2D a = (Graphics2D) g.create();
         a.clip(Ui.chamfer(ax, ay, aw, ah, 4));
-        if (art != null) {
-            Ui.drawImage(a, art, ax, ay, aw, ah, true);
-        }
+        Ui.drawImage(a, app.assets.image(card.image()), ax, ay, aw, ah, true);
         a.dispose();
 
         // 이름 띠

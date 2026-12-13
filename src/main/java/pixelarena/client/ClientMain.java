@@ -7,7 +7,6 @@ import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -162,10 +161,7 @@ public final class ClientMain implements Connection.Listener {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
         frame.setGlassPane(fx);
-        BufferedImage icon = assets.image("ui/app_icon.png"); // 창·작업표시줄 아이콘
-        if (icon != null) {
-            frame.setIconImage(icon);
-        }
+        frame.setIconImage(assets.image("ui/app_icon.png")); // 창·작업표시줄 아이콘
         frame.setMinimumSize(new Dimension(400, 600));
         // 캔버스를 화면(작업표시줄 제외)에 맞춘 배율로 띄우는 크기
         root.setPreferredSize(BattleScreen.preferredWindowContent(frame.getGraphicsConfiguration()));

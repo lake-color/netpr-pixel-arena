@@ -241,7 +241,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `blink`, `barrier` | 64 | 캐릭터 중심 기준 |
 | `slowed` | 40 | 캐릭터 발밑 |
 
-지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 임시 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 임시 그림이 들어 있다. 같은 이름으로 덮어쓴다. 파일을 넣으면 다시 빌드할 필요 없이 다음 실행부터 보인다.
+지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 그림이 들어 있고, 이것이 최종이다(에셋 추가 끝).
 
 ---
 
