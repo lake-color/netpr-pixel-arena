@@ -114,7 +114,7 @@ public final class ClientMain implements Connection.Listener {
 
     boolean muted;
     public String nickname;               // Welcome을 받은 뒤 설정
-    public int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터). 저장은 후속 기능
+    public int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터, 저장하지 않음)
     private Connection conn;
 
     // 경기 상태. 수신 스레드가 쓰고 EDT가 읽는다.
@@ -264,7 +264,6 @@ public final class ClientMain implements Connection.Listener {
             conn.send(new Net.Hello(nick));
             return;
         }
-        settings.put("nickname", nick);
         title.setBusy(true);
         new SwingWorker<Connection, Void>() {
             @Override
@@ -319,6 +318,7 @@ public final class ClientMain implements Connection.Listener {
                     wins = losses = draws = 0;
                 }
                 nickname = w.nickname();
+                settings.put("nickname", nickname); // 서버가 받아 준 닉네임만 다음 실행에 남긴다
                 main.onWelcome();
                 show(MAIN);
             }

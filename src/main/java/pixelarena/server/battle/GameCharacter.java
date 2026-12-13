@@ -347,12 +347,6 @@ public abstract class GameCharacter {
         return true;
     }
 
-    // 테스트용: 위치를 바로 옮긴다.
-    void teleportForTest(double x, double y) {
-        this.x = x;
-        this.y = y;
-    }
-
     // 시작 쿨타임 없이 바로 궁극기를 쓸 수 있게 한다(테스트에서 궁극기 동작만 볼 때).
     void skipUltimateStartCooldown() {
         ultimateCooldownMs = 0;

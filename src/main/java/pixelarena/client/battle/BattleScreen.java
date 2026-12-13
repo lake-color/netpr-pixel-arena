@@ -47,9 +47,9 @@ public final class BattleScreen extends JPanel {
     // 캔버스 384×720 = 전장 384×624(벽 포함) + HUD 96. 창 크기에 맞춰 키운다(pixelScale).
     public static final int VIEW_W = 384;
     public static final int VIEW_H = 720;
-    public static final int HUD_HEIGHT = 96;
+    static final int HUD_HEIGHT = 96;
     public static final int ARENA_H = VIEW_H - HUD_HEIGHT;
-    public static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
+    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
     public static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
     private static final long FLASH_NANOS = 350_000_000L;
     private static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
@@ -214,7 +214,7 @@ public final class BattleScreen extends JPanel {
         return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
     }
 
-    public static double viewY(int mySlot, double worldY) {
+    static double viewY(int mySlot, double worldY) {
         return mySlot == 0 ? worldY : Game.FIELD_HEIGHT - worldY;
     }
 

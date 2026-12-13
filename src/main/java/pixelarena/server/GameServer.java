@@ -26,7 +26,7 @@ public final class GameServer implements AutoCloseable {
         try {
             server.start();
         } catch (IOException e) {
-            log("[오류] 포트 %d 를 열 수 없습니다(이미 서버가 켜져 있거나 다른 프로그램이 쓰는 중): %s", Game.PORT, e.getMessage());
+            log("[오류] 포트 %d을 열 수 없습니다(이미 서버가 켜져 있거나 다른 프로그램이 쓰는 중): %s", Game.PORT, e.getMessage());
             System.exit(1);
             return;
         }
