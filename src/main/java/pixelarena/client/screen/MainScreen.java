@@ -116,12 +116,12 @@ public final class MainScreen extends JPanel {
         app.toast(text, true);
     }
 
-    // 지금 고른 캐릭터(2번 탭) + 덱(1번 탭).
+    // 고른 캐릭터 + 덱
     Loadout loadout() {
         return new Loadout(match.character().id(), cards.cardIds());
     }
 
-    // 매칭/방에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null.
+    // 매칭·방에 들고 갈 설정, 문제 있으면 오류 띄우고 null
     private Loadout readyLoadout() {
         Loadout l = loadout();
         String error = app.data.validate(l);
@@ -133,7 +133,7 @@ public final class MainScreen extends JPanel {
         return l;
     }
 
-    // 위쪽 바 왼쪽: 고른 캐릭터 얼굴(원) + 닉네임 + 전적·승률.
+    // 위쪽 바 왼쪽: 얼굴 + 닉네임 + 전적·승률
     private JComponent profileView() {
         JComponent c = new JComponent() {
             @Override
@@ -165,7 +165,6 @@ public final class MainScreen extends JPanel {
         return c;
     }
 
-
     public void onQueue(boolean queued) {
         match.onQueue(queued);
         updateLock();
@@ -180,7 +179,7 @@ public final class MainScreen extends JPanel {
         updateLock();
     }
 
-    // 매칭 대기·방에 있는 동안은 들고 들어간 캐릭터·덱·키가 바뀌지 않게 잠근다.
+    // 매칭·방 안에서는 캐릭터·덱·키 잠금
     private void updateLock() {
         boolean locked = match.queued() || rooms.inRoom();
         cards.setLocked(locked);

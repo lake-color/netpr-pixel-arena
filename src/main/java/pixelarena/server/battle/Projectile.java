@@ -3,9 +3,9 @@ package pixelarena.server.battle;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 날아가는 투사체 하나(카드 스킬)
-// - 스스로 날아가고, 상대에게 닿으면 피해
-// - explodeRadius 가 있으면: 닿거나 벽·사거리 끝에서 터짐(범위 피해)
+// 날아가는 투사체(카드 스킬)
+// - 상대에 닿으면 피해
+// - explodeRadius: 닿거나 벽·사거리 끝에서 범위 폭발
 // - slowMs · knockback: 맞힌 뒤 효과
 final class Projectile {
     final int owner;
@@ -25,12 +25,12 @@ final class Projectile {
         this.vy = vy;
     }
 
-    // 한 틱 이동. 맞혔거나 사거리·전장 밖이면 false(사라짐).
+    // 한 틱 이동, 맞혔거나 범위 밖이면 false
     boolean tick(double dt, Battle battle) {
         GameCharacter shooter = battle.character(owner);
         GameCharacter target = battle.opponent(shooter);
         double homing = skill.param("homing", 0);
-        if (homing > 0 && !target.hidden()) { // 상대 쪽으로 초당 homing 도까지 꺾는다(숨은 상대는 쫓지 않음)
+        if (homing > 0 && !target.hidden()) { // 초당 homing 도까지 꺾음(숨은 상대 제외)
             double want = Math.atan2(target.y() - y, target.x() - x);
             double now = Math.atan2(vy, vx);
             double diff = Math.atan2(Math.sin(want - now), Math.cos(want - now));
@@ -53,14 +53,14 @@ final class Projectile {
             return false;
         }
         if (traveled < skill.range() && !outOfField()) return true;
-        if (explode > 0) { // 벽(전장 끝)이나 사거리 끝에서도 터진다
+        if (explode > 0) { // 벽·사거리 끝에서도 터짐
             battle.explode(shooter, skill, Hitbox.clamp(x, 0, Game.FIELD_WIDTH), Hitbox.clamp(y, 0, Game.FIELD_HEIGHT),
                     explode);
         }
         return false;
     }
 
-    // 맞힌 뒤 덧붙는 효과(카드 수치에 있을 때만): 둔화(아이스 샤드), 속박(속박 덩굴), 밀쳐내기(스파크).
+    // 맞힌 뒤 효과: 둔화(아이스 샤드), 속박(덩굴), 밀치기(스파크)
     private void onHit(GameCharacter target) {
         double slowMs = skill.param("slowMs", 0);
         if (slowMs > 0) target.apply(StatusEffect.SLOW, slowMs, skill.param("slowPercent") / 100.0);

@@ -11,9 +11,9 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.Timer;
 
-// 창 전체를 덮는 층(JFrame 의 glass pane)
-// - 화면 전환 페이드, 위쪽 알림(토스트)
-// - 마우스 리스너가 없어 클릭은 아래 화면으로 그대로 간다
+// 창 전체를 덮는 층(glass pane)
+// - 화면 전환 페이드, 위쪽 알림
+// - 마우스 리스너 없음 → 클릭은 아래 화면으로
 public final class ScreenFx extends JComponent {
     private static final long FADE_MS = 260;
     private static final long TOAST_MS = 2600;
@@ -31,14 +31,14 @@ public final class ScreenFx extends JComponent {
         timer.setCoalesce(true);
     }
 
-    // 새 화면이 검은색에서 밝아지며 나타난다.
+    // 검은색에서 밝아짐
     public void fadeIn() {
         fadeAt = Ui.millis();
         start();
     }
 
     public void toast(String text, Color color) {
-        toasts.removeIf(t -> t.text().equals(text)); // 같은 알림은 하나만(새로 띄움)
+        toasts.removeIf(t -> t.text().equals(text)); // 같은 알림은 하나만
         toasts.add(new Toast(text, color, Ui.millis()));
         if (toasts.size() > 3) toasts.remove(0);
         start();
@@ -55,7 +55,7 @@ public final class ScreenFx extends JComponent {
         toasts.removeIf(t -> now - t.at() > TOAST_MS);
         if (toasts.isEmpty() && now - fadeAt > FADE_MS) {
             timer.stop();
-            setVisible(false); // 할 일이 없으면 숨겨 둔다(대전 화면 그리기에 끼지 않게)
+            setVisible(false); // 할 일 없으면 숨김(대전 화면 그리기 방해 X)
             return;
         }
         repaint();
@@ -78,7 +78,7 @@ public final class ScreenFx extends JComponent {
             double in = Math.min(1, age / (double) SLIDE_MS);
             double out = Math.min(1, Math.max(0, (TOAST_MS - age) / (double) SLIDE_MS));
             double k = Math.min(in, out);
-            String text = Ui.ellipsize(fm, t.text(), getWidth() - 80); // 너무 길면 뒤를 '…'로
+            String text = Ui.ellipsize(fm, t.text(), getWidth() - 80); // 길면 '…'
             int w = fm.stringWidth(text) + 44;
             int h = 38;
             int x = (getWidth() - w) / 2;
@@ -90,7 +90,7 @@ public final class ScreenFx extends JComponent {
             g.fill(box);
             g.setColor(Ui.alpha(t.color(), (int) (255 * k)));
             g.draw(Ui.chamfer(x, ty, w - 1, h - 1, 6));
-            g.fillRect(x + 12, ty + h / 2 - 4, 8, 8); // 색 표시
+            g.fillRect(x + 12, ty + h / 2 - 4, 8, 8);
             g.setColor(Ui.alpha(Ui.TEXT, (int) (255 * k)));
             g.drawString(text, x + 30, ty + (h - fm.getHeight()) / 2 + fm.getAscent());
             y += (int) ((h + 8) * k);

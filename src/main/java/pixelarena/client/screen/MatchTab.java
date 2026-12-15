@@ -28,11 +28,11 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
 // 2번 탭: 캐릭터 선택 + 빠른 매칭
-// - 일러스트 · 얼굴 줄 · 능력치
+// - 일러스트·얼굴 줄·능력치
 final class MatchTab extends JPanel {
     private final ClientMain app;
-    private final Supplier<Loadout> readyLoadout; // 매칭에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null
-    private final Runnable onCharacterChanged;    // 캐릭터를 바꾸면(위쪽 바 프로필 다시 그리기)
+    private final Supplier<Loadout> readyLoadout; // 문제 있으면 오류 띄우고 null
+    private final Runnable onCharacterChanged; // 위쪽 바 프로필 다시 그리기
     private final List<GameData.Character> characters;
     private int characterIndex;
     private final JComponent illustration = illustrationView();
@@ -44,7 +44,7 @@ final class MatchTab extends JPanel {
     private final Timer queueTimer = new Timer(500, e -> updateQueueStatus());
     private long queuedAt;
     private boolean queued;
-    private boolean locked; // 매칭 대기·방 안: 캐릭터를 바꿀 수 없다
+    private boolean locked; // 매칭·방 안: 변경 불가
 
     MatchTab(ClientMain app, Supplier<Loadout> readyLoadout, Runnable onCharacterChanged) {
         super(new BorderLayout(0, 8));
@@ -65,7 +65,7 @@ final class MatchTab extends JPanel {
         center.add(arrow(nextCharacter), BorderLayout.EAST);
         add(center, BorderLayout.CENTER);
 
-        // 아래: 이름·능력치·기술, 매칭 버튼
+        // 아래: 정보, 매칭 버튼
         JPanel south = new JPanel();
         south.setOpaque(false);
         south.setLayout(new BoxLayout(south, BoxLayout.Y_AXIS));
@@ -92,7 +92,7 @@ final class MatchTab extends JPanel {
         showCharacter(savedCharacter);
     }
 
-    // 화살표 버튼은 일러스트 높이로 늘어나지 않게 세로 가운데에 작게.
+    // 화살표는 세로 가운데에 작게
     private static JPanel arrow(JButton b) {
         b.setMargin(new Insets(0, 0, 0, 0));
         b.setPreferredSize(new Dimension(36, 56));
@@ -102,7 +102,7 @@ final class MatchTab extends JPanel {
         return p;
     }
 
-    // 캐릭터 보기: 일러스트(assets/<art>/illust.png).
+    // 일러스트(assets/<art>/illust.png)
     private JComponent illustrationView() {
         JComponent v = new JComponent() {
             @Override
@@ -116,7 +116,7 @@ final class MatchTab extends JPanel {
             }
         };
         v.setPreferredSize(new Dimension(260, 260));
-        // 일러스트를 눌러도 이전·다음 캐릭터
+        // 눌러도 다음 캐릭터
         v.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -126,7 +126,7 @@ final class MatchTab extends JPanel {
         return v;
     }
 
-    // 캐릭터 정보: 쪽 점, 이름·유형, 능력치 막대(체력·이동 속도, 5종 중 최댓값 기준), 기본 공격·궁극기.
+    // 캐릭터 정보: 얼굴 줄, 이름, 능력치 막대(5종 최댓값 기준), 기술
     private JComponent characterInfoView() {
         JComponent c = new JComponent() {
             @Override
@@ -135,15 +135,15 @@ final class MatchTab extends JPanel {
                 int w = getWidth();
                 int n = characters.size();
                 GameData.Character ch = characters.get(characterIndex);
-                for (int i = 0; i < n; i++) { // 캐릭터 얼굴 줄: 눌러서 바로 고른다
+                for (int i = 0; i < n; i++) { // 얼굴 줄: 눌러서 고름
                     int px = stripX(w, n) + i * (STRIP_D + STRIP_GAP);
                     boolean sel = i == characterIndex;
-                    Graphics2D face = Ui.layer(g, sel ? 1 : 0.55); // 고르지 않은 얼굴은 흐리게
+                    Graphics2D face = Ui.layer(g, sel ? 1 : 0.55); // 안 고른 얼굴은 흐리게
                     portrait(face, app, characters.get(i).id(), px, 2, STRIP_D,
                             sel ? Ui.GOLD : Ui.mix(app.assets.characterColor(characters.get(i).id()), Ui.BG, 0.3));
                     face.dispose();
                 }
-                g.translate(0, STRIP_H); // 아래 내용은 얼굴 줄 밑으로
+                g.translate(0, STRIP_H);
                 g.setFont(Ui.font(Font.BOLD, 24));
                 FontMetrics fm = g.getFontMetrics();
                 int nameW = fm.stringWidth(ch.name());
@@ -245,19 +245,18 @@ final class MatchTab extends JPanel {
         return queued;
     }
 
-    // 지금 고른 캐릭터.
     GameData.Character character() {
         return characters.get(characterIndex);
     }
 
-    // 매칭 대기·방 안에서는 캐릭터를 바꿀 수 없다.
+    // 매칭·방 안에서는 못 바꿈
     void setLocked(boolean locked) {
         this.locked = locked;
         prevCharacter.setEnabled(!locked);
         nextCharacter.setEnabled(!locked);
     }
 
-    // 캐릭터 얼굴을 원 안에(테두리 = ring). 위쪽 바 프로필도 쓴다.
+    // 얼굴을 원 안에(테두리 ring)
     static void portrait(Graphics2D g, ClientMain app, String characterId, int x, int y, int d, Color ring) {
         Ui.portrait(g, app.assets.sprites(characterId), x, y, d, Ui.mix(ring, Ui.BG, 0.7), ring, 2f);
     }

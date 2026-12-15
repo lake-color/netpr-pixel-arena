@@ -11,19 +11,19 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 오스카 크루시아
-// - 기본 공격: 발사 프레임(castMs 뒤)에 지팡이 줄(muzzleX)에서 정면 벽까지 곧은 레이저(즉시)
-//   → 벽에 닿은 자리에서 양쪽 45도 두 줄기로 굴절해 다음 벽까지
-//   → 줄기마다 직사각형 판정, 맞은 줄기마다 따로 피해
-// - 궁극기: durationMs 동안 상대 진영 전체에 역장(tickMs 마다 지속 피해 + 강한 둔화)
+// - 기본 공격: 발사 프레임에 지팡이 줄에서 정면 벽까지 레이저
+//   → 벽에서 양쪽 45도로 굴절해 다음 벽까지
+//   → 줄기마다 따로 피해
+// - 궁극기: durationMs 동안 상대 진영 전체에 역장(tickMs 마다 피해 + 강한 둔화)
 public final class OscarCrucia extends GameCharacter {
 
-    private static final double LASER_MS = 250;      // 레이저가 남는 시간
-    private static final double HIT_MS = 300;        // 레이저 적중(공간 파열)
-    private static final double FIELD_HIT_MS = 400;  // 역장 지속 피해(솟는 결정)
-    private static final double FIELD_SLOW_MS = 150; // 역장 둔화는 역장 안에 있는 동안 계속 다시 건다(나가면 곧 풀림)
+    private static final double LASER_MS = 250; // 레이저 시간
+    private static final double HIT_MS = 300; // 적중(공간 파열)
+    private static final double FIELD_HIT_MS = 400; // 역장 피해(솟는 결정)
+    private static final double FIELD_SLOW_MS = 150; // 역장 안에 있는 동안 계속 다시 검
 
-    private double fieldLeftMs; // 궁극기 역장 남은 시간
-    private double fieldTickMs; // 다음 지속 피해까지 쌓인 시간
+    private double fieldLeftMs;
+    private double fieldTickMs; // 다음 피해까지 쌓인 시간
 
     public OscarCrucia(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
@@ -36,7 +36,7 @@ public final class OscarCrucia extends GameCharacter {
         double wall = enemyWallY();
         double bx = Hitbox.clamp(handX(basicSkill().param("muzzleX")), 0, Game.FIELD_WIDTH); // 지팡이 줄
         beam(battle, bx, y0, bx, wall);
-        // 벽에서 벽을 벗어나는 양쪽 45도로 한 줄기씩, 옆벽(또는 반대쪽 벽)까지
+        // 벽에서 양쪽 45도 한 줄기씩, 다음 벽까지
         for (int side = -1; side <= 1; side += 2) {
             double tx = side > 0 ? Game.FIELD_WIDTH - bx : bx;
             double t = Math.min(tx, Game.FIELD_HEIGHT);
@@ -51,7 +51,7 @@ public final class OscarCrucia extends GameCharacter {
         fieldTickMs = 0;
     }
 
-    // 레이저 줄기 하나: 이펙트 + 맞으면 피해.
+    // 줄기 하나: 이펙트 + 피해
     private void beam(Battle battle, double x1, double y1, double x2, double y2) {
         GameData.Skill basic = basicSkill();
         double width = basic.param("beamWidth");
@@ -64,7 +64,7 @@ public final class OscarCrucia extends GameCharacter {
         }
     }
 
-    // 역장: 상대가 상대 진영 안에 있으면 둔화, tickMs 마다 지속 피해.
+    // 상대가 진영 안이면 둔화, tickMs 마다 피해
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
         if (fieldLeftMs <= 0) return;

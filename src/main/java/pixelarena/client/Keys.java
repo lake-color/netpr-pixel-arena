@@ -18,13 +18,12 @@ import java.util.Set;
 import pixelarena.common.Game.Action;
 
 // 키 설정과 키보드 상태
-// - 키 설정은 1P / 2P 따로 저장(Settings, encode / decode)
-// - 대전 중 키 상태는 창 포커스와 관계없이 Windows에 직접 묻는다(useWindowsKeyState)
-//   → 한 PC에 창 두 개를 띄워 같이 조작 가능
-//   → 두 창이 같은 키를 보므로 먼저 뜬 창 = 1P, 다음 창 = 2P 로 기본 키를 나눈다
+// - 1P / 2P 따로 저장(encode / decode)
+// - 대전 키는 포커스와 상관없이 Windows 에 직접 물음(useWindowsKeyState)
+//   → 한 PC 두 창 동시 조작, 먼저 뜬 창 = 1P
 public final class Keys implements KeyEventDispatcher {
 
-    // 물리 키 하나. 키 위치까지 저장해서 넘버패드 Enter와 일반 Enter를 구별한다.
+    // 물리 키 하나(위치까지 저장: 넘버패드 Enter 구별)
     public record Key(int code, int location) {
         static Key of(int code) {
             return new Key(code, KeyEvent.KEY_LOCATION_STANDARD);
@@ -34,7 +33,7 @@ public final class Keys implements KeyEventDispatcher {
             return new Key(code, KeyEvent.KEY_LOCATION_NUMPAD);
         }
 
-        // Num Lock이 꺼진 넘버패드(0 → Insert, . → Delete 등)도 켜진 상태와 같은 키로 맞춘다.
+        // Num Lock 꺼진 넘버패드도 켜진 키로 맞춤
         public static Key from(KeyEvent e) {
             int code = e.getKeyCode();
             int loc = e.getKeyLocation();
@@ -59,7 +58,7 @@ public final class Keys implements KeyEventDispatcher {
             return of(code);
         }
 
-        // 좁은 칸(HUD)용 짧은 이름: 넘버패드 1 → Num1, 왼쪽 Shift → Shift
+        // HUD 용 짧은 이름(Num1, Shift)
         public String shortLabel() {
             String base = base();
             return location == KeyEvent.KEY_LOCATION_NUMPAD ? "Num" + base : base;
@@ -118,7 +117,7 @@ public final class Keys implements KeyEventDispatcher {
     private int player = 1;
     private final Map<Action, Key> bindings = new EnumMap<>(defaults(1));
     private final Set<Key> held = new HashSet<>();
-    private final Set<Key> pressedSincePoll = new HashSet<>(); // 프레임 사이의 짧은 탭도 놓치지 않도록
+    private final Set<Key> pressedSincePoll = new HashSet<>(); // 프레임 사이 짧은 탭도 잡기
 
     Key get(Action a) {
         return bindings.get(a);
@@ -147,7 +146,7 @@ public final class Keys implements KeyEventDispatcher {
         return player;
     }
 
-    // 저장용 문자열: "MOVE_UP=87:1,MOVE_LEFT=65:1,…"
+    // 저장 형식 "MOVE_UP=87:1,MOVE_LEFT=65:1,…"
     String encode() {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
@@ -158,7 +157,7 @@ public final class Keys implements KeyEventDispatcher {
         return sb.toString();
     }
 
-    // encode() 로 만든 문자열을 읽는다. 잘못된 항목은 건너뛴다(그 행동은 지금 키 그대로).
+    // encode() 문자열 읽기, 잘못된 항목은 건너뜀
     void decode(String s) {
         if (s == null || s.isBlank()) return;
         for (String part : s.split(",")) {
@@ -172,7 +171,7 @@ public final class Keys implements KeyEventDispatcher {
         }
     }
 
-    // 다른 행동과 같은 키를 쓰는 행동들.
+    // 다른 행동과 키가 겹치는 행동들
     public Set<Action> conflicts() {
         Set<Action> out = new LinkedHashSet<>();
         for (Map.Entry<Action, Key> a : bindings.entrySet()) {
@@ -183,7 +182,7 @@ public final class Keys implements KeyEventDispatcher {
         return out;
     }
 
-    // ===== 키보드 상태: 전역 디스패처로 눌린 키를 집합으로 관리해 동시 입력을 모두 반영한다 =====
+    // ===== 키보드 상태(전역 디스패처, 동시 입력) =====
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
@@ -197,7 +196,7 @@ public final class Keys implements KeyEventDispatcher {
         return false;
     }
 
-    // 현재 입력 비트 마스크. 호출할 때마다 짧은 탭 기록을 비운다.
+    // 입력 비트 마스크, 부를 때마다 탭 기록 비움
     public int poll() {
         int mask = 0;
         for (Map.Entry<Action, Key> e : bindings.entrySet()) {
@@ -209,23 +208,23 @@ public final class Keys implements KeyEventDispatcher {
         return mask;
     }
 
-    // 창이 포커스를 잃으면 KEY_RELEASED가 안 올 수 있으므로 모두 뗀 것으로 본다.
+    // 포커스를 잃으면 모두 뗀 것으로
     public void clearHeld() {
         held.clear();
         pressedSincePoll.clear();
     }
 
-    // ===== 창 포커스와 관계없이 키 상태 읽기 (Windows GetAsyncKeyState) =====
-    // poll() 은 대전 화면에서만 부르므로, 다른 창에 포커스가 있어도 키를 읽는 것은 대전 중뿐이다.
+    // ===== 포커스와 상관없이 키 읽기 (GetAsyncKeyState) =====
+    // - poll() 은 대전 화면에서만 → 대전 중에만 읽음
 
     private interface User32 extends Library {
         short GetAsyncKeyState(int vKey);
     }
 
-    private User32 user32;              // null = 포커스 받은 창만 입력을 받는 원래 방식
-    private static FileLock playerLock; // 1P/2P 자리. 프로세스가 끝날 때까지 쥐고 있는다
+    private User32 user32; // null = 포커스 창만 입력 받는 기본 방식
+    private static FileLock playerLock; // 1P/2P 자리, 끝날 때까지 쥠
 
-    // 실행할 때 한 번. Windows가 아니거나 못 읽으면 원래 방식 그대로(1P 키).
+    // 실행 때 한 번, Windows 아니거나 실패하면 기본 방식(1P 키)
     void useWindowsKeyState() {
         if (!System.getProperty("os.name", "").startsWith("Windows")) return;
         try {
@@ -238,7 +237,7 @@ public final class Keys implements KeyEventDispatcher {
         reset();
     }
 
-    // 임시 폴더의 잠금 파일로 1P/2P를 정한다. 먼저 잡은 창이 1P. 셋째 창부터는 1P 키를 같이 쓴다.
+    // 임시 폴더 잠금 파일로 1P/2P 정함(먼저 잡은 창 = 1P, 셋째부터는 1P 키)
     private static int claimPlayer() {
         for (int p = 1; p <= 2; p++) {
             Path file = Path.of(System.getProperty("java.io.tmpdir"), "pixel-arena-player-" + p + ".lock");
@@ -262,8 +261,8 @@ public final class Keys implements KeyEventDispatcher {
         return vk != 0 && (user32.GetAsyncKeyState(vk) & 0x8000) != 0;
     }
 
-    // Java 키 코드 → Windows 가상 키 코드. 글자·숫자·방향키·넘버패드·F키 등은 값이 같다.
-    // 넘버패드 키는 Num Lock이 켜져 있어야 읽힌다. 넘버패드 Enter는 일반 Enter와 구별하지 못한다.
+    // Java 키 코드 → Windows 가상 키 코드(대부분 같은 값)
+    // - 넘버패드는 Num Lock 켜져야 읽힘, 넘버패드 Enter 는 구별 못 함
     static int windowsKey(Key k) {
         int code = k.code();
         boolean right = k.location() == KeyEvent.KEY_LOCATION_RIGHT;
@@ -290,7 +289,7 @@ public final class Keys implements KeyEventDispatcher {
             case KeyEvent.VK_SEPARATOR -> 0x6C;
             case KeyEvent.VK_WINDOWS -> 0x5B;
             case KeyEvent.VK_CONTEXT_MENU -> 0x5D;
-            default -> code >= 0x08 && code <= 0x87 ? code : 0; // 두 체계가 같은 값을 쓰는 구간만
+            default -> code >= 0x08 && code <= 0x87 ? code : 0; // 같은 값 구간만
         };
     }
 }

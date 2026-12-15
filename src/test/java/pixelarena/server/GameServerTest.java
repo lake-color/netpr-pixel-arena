@@ -27,8 +27,8 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.Net;
 import pixelarena.common.Net.Msg;
 
-// 서버·네트워크 확인(실제 TCP 소켓으로 클라이언트 여러 개를 붙임)
-// - 닉네임 · 빠른 매칭 · 방 · 동시 경기 · 기권/끊김 · 긴 경기
+// 서버·네트워크 확인(실제 TCP 소켓)
+// - 닉네임·빠른 매칭·방·동시 경기·기권/끊김·긴 경기
 class GameServerTest {
     private static final Loadout LOADOUT = new Loadout("nova", List.of("fireball", "lance", "spark"));
     private GameServer server;
@@ -84,13 +84,13 @@ class GameServerTest {
         return c;
     }
 
-    // 닉네임: 비우거나 겹치면 거절, 끊기면 다시 쓸 수 있다. 잘못된 캐릭터·카드 조합도 서버가 거절한다.
+    // 닉네임: 빈 값·중복 거절, 끊기면 재사용 가능, 잘못된 조합 거절
     @Test
     void 닉네임과_조합_검사() throws Exception {
         TestClient a = joined("alice");
         TestClient dup = new TestClient("alice");
         assertTrue(dup.await(Net.Error.class).text().contains("사용 중"));
-        dup.conn.send(new Net.Hello("bob")); // 같은 연결에서 다시 시도할 수 있다
+        dup.conn.send(new Net.Hello("bob")); // 같은 연결에서 재시도
         assertEquals("bob", dup.await(Net.Welcome.class).nickname());
         assertTrue(new TestClient("   ").await(Net.Error.class).text().contains("닉네임"));
         TestClient noHello = new TestClient(null);
@@ -103,7 +103,7 @@ class GameServerTest {
         assertTrue(a.await(Net.Error.class).text().contains("캐릭터"));
 
         a.conn.close();
-        for (int i = 0; i < 50; i++) { // 서버가 끊김을 처리할 때까지 재시도
+        for (int i = 0; i < 50; i++) { // 끊김 처리까지 재시도
             Msg m = new TestClient("alice").await(Msg.class, x -> x instanceof Net.Welcome || x instanceof Net.Error);
             if (m instanceof Net.Welcome) return;
             Thread.sleep(50);
@@ -111,7 +111,7 @@ class GameServerTest {
         throw new AssertionError("끊긴 뒤에도 닉네임이 풀리지 않음");
     }
 
-    // 빠른 매칭: 두 사람을 같은 경기·같은 전장으로 묶고, 각자 자기 입력만 자기 캐릭터에 반영된다.
+    // 빠른 매칭: 같은 경기·전장, 자기 입력만 반영
     @Test
     void 빠른_매칭과_입력_반영() throws Exception {
         TestClient a = joined("alice");
@@ -134,12 +134,12 @@ class GameServerTest {
         a.conn.send(new Net.Input(0));
         Thread.sleep(100);
         b.inbox.clear();
-        Game.Snapshot seenByB = b.await(Net.State.class).snapshot(); // 상대도 같은 서버 상태를 본다
+        Game.Snapshot seenByB = b.await(Net.State.class).snapshot(); // 상대도 같은 상태
         assertNotEquals(aStart, seenByB.player(ma.slot()).x(), "alice는 움직였다");
         assertEquals(Game.FIELD_WIDTH / 2.0, seenByB.player(mb.slot()).x(), 0.01, "bob은 그대로");
     }
 
-    // 경기 중에도 다른 두 사람은 따로 매칭돼 경기가 동시에 돈다.
+    // 경기 중에도 다른 두 사람은 따로 경기
     @Test
     void 여러_경기가_동시에_진행된다() throws Exception {
         TestClient a = joined("alice");
@@ -156,7 +156,7 @@ class GameServerTest {
         d.await(Net.MatchStart.class);
     }
 
-    // 방: 만들기 → 목록에 보임 → 참가(2명까지) → 둘 다 준비하면 시작, 시작한 방은 목록에서 빠진다.
+    // 방: 만들기 → 목록 → 참가 → 둘 다 준비 → 시작(목록에서 빠짐)
     @Test
     void 방_만들고_참가하고_준비하면_시작() throws Exception {
         TestClient a = joined("alice");
@@ -183,7 +183,7 @@ class GameServerTest {
         assertTrue(c.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty(), "시작한 방은 목록에서 사라진다");
     }
 
-    // 경기 중 항복하거나 연결이 끊기면 상대가 이기고, 끝난 뒤에는 다시 매칭할 수 있다.
+    // 기권·끊김 → 상대 승, 끝나면 다시 매칭 가능
     @Test
     void 항복하거나_끊기면_상대가_이긴다() throws Exception {
         TestClient a = joined("alice");
@@ -209,10 +209,10 @@ class GameServerTest {
         assertTrue(a.await(Net.QueueState.class, q -> q.queued()).queued(), "다시 매칭할 수 있다");
     }
 
-    // 회귀: 예전엔 수신 누적 한도(1MB) 때문에 60Hz 상태를 20초쯤 받으면 연결이 끊겼다. 100초 분량을 받아도 버텨야 한다.
+    // 회귀: 수신 누적 한도 때문에 20초쯤 뒤 끊기던 문제, 100초 분량도 버텨야 함
     @Test
     void 긴_경기에도_연결이_끊기지_않는다() throws Exception {
-        int count = 6000; // 60Hz로 100초 분량, 누적 약 5MB
+        int count = 6000; // 100초 분량(약 5MB)
         try (ServerSocket ss = new ServerSocket(0, 1, InetAddress.getByName(Game.HOST))) {
             Socket socket = new Socket(Game.HOST, ss.getLocalPort());
             Connection sender = new Connection(ss.accept());

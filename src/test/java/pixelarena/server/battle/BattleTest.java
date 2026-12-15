@@ -16,21 +16,21 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 전투 핵심 규칙 확인(네트워크 없이 Battle 을 직접 돌림, 1틱 = 1/60초)
-// - 이동 · 공격 · 승패 · 궁극기 정지 · 피해 순서
-// - 숨은 상대 정보가 새지 않는다
+// 전투 규칙 확인(네트워크 없이 Battle 직접, 1틱 = 1/60초)
+// - 이동·공격·승패·궁극기 정지·피해 순서
+// - 숨은 상대 정보가 새지 않음
 class BattleTest {
     static final double TICK_MS = 1000.0 / Game.TICK_RATE;
     private static final List<String> CARDS = List.of("fireball", "lance", "spark");
     private final GameData data = GameData.load();
-    // 공통 규칙용 상대: 류헌 기본 공격(비도)은 정면 직선이라 옆으로 비켜서면 맞지 않는다.
+    // 류헌 비도는 정면 직선 → 옆으로 비키면 안 맞음
     private final Loadout plain = new Loadout("ryuheon", CARDS);
     private final Loadout nova = new Loadout("nova", CARDS);
     private final Loadout ryuheon = new Loadout("ryuheon", CARDS);
     private final Loadout persephone = new Loadout("persephone", CARDS);
     private final Loadout nazar = new Loadout("nazar", CARDS);
 
-    // ===== 테스트 도구 =====
+    // ===== 도구 =====
 
     static void run(Battle w, double ms) {
         for (int i = 0; i < Math.round(ms / TICK_MS); i++) {
@@ -38,7 +38,7 @@ class BattleTest {
         }
     }
 
-    // 키를 한 틱만 누른다.
+    // 한 틱만 누름
     static void press(Battle w, int slot, int mask) {
         w.input(slot, mask);
         w.tick(TICK_MS);
@@ -49,7 +49,7 @@ class BattleTest {
         return w.snapshot(0).effects().stream().filter(e -> e.kind() == kind).toList();
     }
 
-    // 궁극기만 볼 때: 대전 시작 쿨타임(최소 5초)을 건너뛰고 slot 이 궁극기를 쓴다.
+    // 시작 쿨타임 건너뛰고 slot 이 궁극기 사용
     private static Battle useUltimate(Battle w, int slot) {
         w.character(slot).skipUltimateStartCooldown();
         press(w, slot, Action.ULTIMATE.bit());
@@ -90,7 +90,7 @@ class BattleTest {
         assertEquals(List.of("fireball"), used.stream().map(Net.Event::abilityId).toList(), "스킬 1 = 파이어볼");
         assertTrue(w.tick(TICK_MS).isEmpty(), "누르고 있어도 쿨타임 중에는 안 나간다");
 
-        w.input(0, Action.SKILL_2.bit()); // 틱 사이에 눌렀다 뗀 짧은 입력도 놓치지 않는다
+        w.input(0, Action.SKILL_2.bit()); // 틱 사이 짧은 입력
         w.input(0, 0);
         assertTrue(w.tick(TICK_MS).stream().anyMatch(e -> e.abilityId().equals("lance")));
     }
@@ -106,7 +106,7 @@ class BattleTest {
         assertEquals(0, ko.character(1).hp());
 
         Battle time = new Battle(data, plain, plain);
-        time.input(0, Action.MOVE_LEFT.bit()); // 둘 다 비켜서서 아무도 안 맞는다
+        time.input(0, Action.MOVE_LEFT.bit()); // 둘 다 비켜섬
         time.input(1, Action.MOVE_LEFT.bit());
         run(time, Game.MATCH_TIME_MS - 100);
         assertFalse(time.finished(), "3분 전에는 끝나지 않는다");
@@ -142,28 +142,26 @@ class BattleTest {
 
     @Test
     void 피해는_받는_피해_증가_다음_보호막_다음_체력_순서() {
-        Battle w = useUltimate(new Battle(data, persephone, plain), 0); // 페르세포네 궁극기 = 보호막
+        Battle w = useUltimate(new Battle(data, persephone, plain), 0); // 보호막
         GameCharacter p = w.character(0);
         int shield = (int) data.skill("persephone_ult").param("shield");
         assertEquals(shield, p.shield());
         int hp = p.hp();
         p.apply(StatusEffect.VULNERABLE, 10000, 0.5);
-        w.damage(w.character(1), p, "test", 10, 0, 0); // 10 → 15, 보호막이 먼저 막는다
+        w.damage(w.character(1), p, "test", 10, 0, 0); // 10 → 15, 보호막이 먼저
         assertEquals(hp, p.hp());
         assertEquals(shield - 15, p.shield());
-        w.damage(w.character(1), p, "test", 100, 0, 0); // 150: 남은 보호막만큼 막고 나머지는 체력
+        w.damage(w.character(1), p, "test", 100, 0, 0); // 150: 남은 보호막만큼 막고 나머지 체력
         assertEquals(0, p.shield());
         assertEquals(Math.max(0, hp - (150 - (shield - 15))), p.hp());
     }
 
-    // ===== 노바: 상대 자리에 조준선 → 잠시 뒤 그 자리 폭발 =====
-
-    // ===== 류헌: 비도(벽에 박힘 → 피격선 → 회수), 궁극기 = 숨었다가 9칸 일격 =====
+    // ===== 숨은 상대 =====
 
     @Test
     void 류헌이_숨으면_상대_화면에_안_보이고_노바는_아무_데나_쏜다() {
         Battle w = new Battle(data, nova, ryuheon);
-        w.tick(TICK_MS); // 노바는 첫 틱에 이미 조준(류헌이 숨기 전)
+        w.tick(TICK_MS); // 숨기 전 첫 틱에 조준
         useUltimate(w, 1);
         assertNull(w.snapshot(1, 0).player(1), "노바 화면에는 류헌 위치가 오지 않는다");
         assertTrue(w.snapshot(1, 1).player(1).hidden(), "류헌 본인 화면에는 온다");
@@ -184,13 +182,6 @@ class BattleTest {
         assertNotNull(w.snapshot(1, 0).player(1), "숨음이 끝나면 다시 보인다");
     }
 
-    // ===== 페르세포네: 장미 빔(속박), 궁극기 = 왕좌 + 대각선 참격 + 마지막 큰 참격 =====
-
-    // ===== 오스카: 레이저가 벽에서 45도로 두 갈래 굴절, 궁극기 = 상대 진영 역장 =====
-
-    // ===== 나자르: 고정한 자리에 촉수(받는 피해 증가), 궁극기 = 실(피해 감소·반사) =====
-
-    // 숨은 동안 쓴 블링크·회복의 자리는 상대 화면에 보내지 않는다(숨은 위치가 새지 않게).
     @Test
     void 숨은_동안_쓴_블링크와_회복은_상대_화면에_안_보인다() {
         Battle w = new Battle(data, new Loadout("ryuheon", List.of("blink", "heal", "spark")), nazar);

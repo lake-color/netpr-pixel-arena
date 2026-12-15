@@ -24,19 +24,18 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
 // 결과 화면
-// - 결과 그림(assets/ui/result_win · lose · draw.png)을 화면에 꽉 채움(넘치면 잘림)
-// - 그 위에 두 사람의 남은 체력 판(그림의 승패 글자 바로 아래, 그림과 같은 색)
-// - 아래 '메인으로' 버튼
-// - 판은 캔버스(384×720) 좌표로 그려 창 크기에 맞춰 키운다
+// - 결과 그림(assets/ui/result_*.png)을 꽉 채움
+// - 그 위에 남은 체력 판, 아래 '메인으로'
+// - 판은 캔버스(384×720) 좌표, 창 크기에 맞춰 키움
 public final class ResultScreen extends JPanel {
-    private static final int VIEW_W = BattleScreen.VIEW_W; // 384
-    private static final int VIEW_H = BattleScreen.VIEW_H; // 720
+    private static final int VIEW_W = BattleScreen.VIEW_W;
+    private static final int VIEW_H = BattleScreen.VIEW_H;
     private static final int PANEL_X = 22;
     private static final int PANEL_W = VIEW_W - 44;
-    private static final int PANEL_Y = 352;   // 승패 글자(그림 위쪽 약 40%) 바로 아래
+    private static final int PANEL_Y = 352; // 승패 글자 바로 아래
     private static final int ROW_H = 74;
     private static final int ROW_GAP = 10;
-    private static final long ANIM_MS = 1100; // 판이 올라오고 체력이 차오르는 시간
+    private static final long ANIM_MS = 1100; // 판 올라옴·체력 차오름
 
     private final ClientMain app;
     private final JButton back = Ui.bigButton("메인으로");
@@ -65,8 +64,8 @@ public final class ResultScreen extends JPanel {
         back.setBounds((getWidth() - w) / 2, getHeight() - d.height - Math.max(24, getHeight() / 14), w, d.height);
     }
 
-    // 내 슬롯·닉네임·캐릭터는 ClientMain(mySlot, names, characterIds)에서 읽는다.
-    // 최대 체력은 캐릭터 데이터에서(마지막 상태에 숨은 상대가 빠져 있어도 맞게).
+    // 내 슬롯·닉네임·캐릭터는 ClientMain 에서
+    // - 최대 체력은 데이터에서(숨은 상대가 빠져 있어도 맞게)
     public void showResult(Net.Result r) {
         int mySlot = app.mySlot;
         outcome = Outcome.of(r.winnerSlot(), mySlot);
@@ -91,12 +90,12 @@ public final class ResultScreen extends JPanel {
         Ui.drawImage(g, app.assets.image(outcome.image), 0, 0, w, h, true);
         long t = Ui.millis() - shownAt;
         if (t > ANIM_MS + 200) anim.stop();
-        // 캔버스 좌표(384×720)로 바꿔 가운데에 맞춘다. 그림도 같은 비율이라 판이 그림과 같이 움직인다.
+        // 캔버스 좌표로 가운데 맞춤
         double s = Math.max(w / (double) VIEW_W, h / (double) VIEW_H);
         Graphics2D c = (Graphics2D) g.create();
         c.translate((w - VIEW_W * s) / 2, (h - VIEW_H * s) / 2);
         c.scale(s, s);
-        // 버튼 위로 넘치지 않게: 창이 납작하면 판을 위로 올린다.
+        // 창이 납작하면 판을 위로
         double buttonTop = (back.getY() - (h - VIEW_H * s) / 2) / s;
         double panelH = 24 + 2 * ROW_H + ROW_GAP;
         double top = Math.min(PANEL_Y, buttonTop - 14 - panelH);
@@ -105,14 +104,14 @@ public final class ResultScreen extends JPanel {
         g.dispose();
     }
 
-    // 체력 판: 머리말(남은 체력) + 두 사람 줄. 처음에 아래에서 올라오며 나타나고, 체력 막대·숫자가 0에서 차오른다.
+    // 체력 판: 머리말 + 두 줄, 올라오며 나타나고 체력이 차오름
     private void paintPanel(Graphics2D g0, double top, long t) {
         double in = Ui.easeOut(Ui.clamp01(t / 320.0));
         double fill = Ui.easeOut(Ui.clamp01((t - 260) / (double) (ANIM_MS - 260)));
         Graphics2D g = Ui.layer(g0, in);
         g.translate(0, (1 - in) * 24);
 
-        // 머리말: ◆── 남은 체력 ──◆
+        // ◆── 남은 체력 ──◆
         int hy = (int) top + 8;
         g.setFont(Ui.font(Font.BOLD, 13));
         FontMetrics fm = g.getFontMetrics();
@@ -133,7 +132,7 @@ public final class ResultScreen extends JPanel {
         g.dispose();
     }
 
-    // 한 사람 줄: 얼굴 | 나·상대, 닉네임, 캐릭터 이름 | 남은 체력(큰 숫자) / 막대. 이긴 쪽은 밝게, 쓰러진 쪽은 K.O. 도장.
+    // 한 줄: 얼굴 | 닉네임·캐릭터 | 체력 숫자·막대 (이긴 쪽 밝게, 쓰러지면 K.O.)
     private void paintRow(Graphics2D g, int i, int x, int y, double fill, long t) {
         boolean won = winner == i;
         boolean down = hp[i] <= 0;
@@ -147,7 +146,7 @@ public final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(Color.WHITE, 40));
         g.drawLine(x + 10, y + 3, x + PANEL_W - 10, y + 3);
 
-        // 얼굴: 캐릭터 정면 대기 그림(도트라 최근접으로 키움). 쓰러졌으면 어둡게.
+        // 얼굴(쓰러지면 어둡게)
         int fs = ROW_H - 16;
         int fx = x + 8;
         int fy = y + 8;
@@ -171,7 +170,6 @@ public final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(outcome.light, won ? 230 : 140));
         g.draw(frame);
 
-        // 이름 칸
         int tx = fx + fs + 12;
         Ui.paintChip(g, i == 0 ? "나" : "상대", tx, y + 9, i == 0 ? Ui.MINE : Ui.ENEMY, 11);
         int chipW = Ui.chipWidth(g, i == 0 ? "나" : "상대", 11);
@@ -181,11 +179,11 @@ public final class ResultScreen extends JPanel {
         g.setFont(Ui.font(Font.PLAIN, 11));
         g.setColor(Ui.alpha(outcome.light, 190));
         g.drawString(ch.name(), tx, y + 40);
-        if (won) { // 이긴 쪽 표시
+        if (won) {
             Ui.paintChip(g, "WIN", x + PANEL_W - Ui.chipWidth(g, "WIN", 11) - 10, y + 9, outcome.light, 11);
         }
 
-        // 체력 숫자(차오르는 값) + 막대
+        // 체력 숫자 + 막대
         int shown = (int) Math.round(hp[i] * fill);
         int right = x + PANEL_W - 12;
         String max = " / " + maxHp[i];
@@ -214,7 +212,7 @@ public final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(outcome.light, 120));
         g.drawRect(bx, by, bw - 1, bh - 1);
 
-        if (down) { // K.O. 도장: 얼굴 위에 비스듬히 찍힌다
+        if (down) { // K.O. 도장
             double k = Ui.easeOut(Ui.clamp01((t - 500) / 220.0));
             if (k > 0) {
                 Graphics2D st = (Graphics2D) g.create();

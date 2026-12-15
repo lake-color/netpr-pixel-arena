@@ -8,16 +8,16 @@ import pixelarena.common.Net;
 import pixelarena.common.Net.Msg;
 
 // 접속한 클라이언트 하나
-// - 받은 메시지를 로비(PlayerRegistry · Matchmaker) 또는 진행 중인 경기(MatchRunner)로 넘긴다
-// - 로비 메시지는 로비 잠금 안에서 처리(잠금 순서: 로비 → MatchRunner)
+// - 받은 메시지를 로비(PlayerRegistry · Matchmaker) 또는 경기(MatchRunner)로
+// - 로비 메시지는 로비 잠금 안에서(순서: 로비 → MatchRunner)
 final class ClientSession implements Connection.Listener {
     private final Connection conn;
     private final Object lobbyLock;
     private final PlayerRegistry players;
     private final Matchmaker matchmaker;
-    private volatile String nickname;      // Hello 전에는 null
-    private volatile Loadout loadout;      // 마지막으로 검증을 통과한 설정
-    private volatile MatchRunner match;   // 경기 중이면 not null. MatchRunner가 시작·끝날 때 정한다.
+    private volatile String nickname; // Hello 전에는 null
+    private volatile Loadout loadout; // 마지막으로 검증된 설정
+    private volatile MatchRunner match; // 경기 중이면 not null
     private volatile int slot;
 
     ClientSession(Connection conn, Object lobbyLock, PlayerRegistry players, Matchmaker matchmaker) {
@@ -70,7 +70,7 @@ final class ClientSession implements Connection.Listener {
 
     @Override
     public void onMessage(Connection c, Msg msg) {
-        // 경기 중 메시지는 로비 잠금 없이 해당 경기로 바로 보낸다.
+        // 경기 메시지: 잠금 없이 바로 경기로
         if (msg instanceof Net.Input in) {
             MatchRunner m = match;
             if (m != null) m.input(slot, in.mask());

@@ -19,18 +19,18 @@ import pixelarena.common.Game.EffectKind;
 import pixelarena.common.GameData;
 
 // 기술 이펙트(EffectView)와 투사체 그리기
-// - 캐릭터 기술: assets/characters/<id>/fx/<이름>.png
-// - 카드 스킬  : assets/skills/fx/<카드>_<이름>.png, 투사체 = assets/skills/projectile/<카드>.png
-// - 그림이 없으면 그리지 않는다
-// - 모든 기술에 주인 색 얇은 테두리(내 것 파랑, 상대 것 빨강)
-// - 파일 순서: 공통 → 그림 놓기 → 캐릭터별 → 카드
+// - 캐릭터: assets/characters/<id>/fx/<이름>.png
+// - 카드: assets/skills/fx/<카드>_<이름>.png, 투사체 assets/skills/projectile/<카드>.png
+// - 그림 없으면 안 그림
+// - 모든 기술에 주인 색 테두리(내 것 파랑, 상대 빨강)
+// - 순서: 공통 → 그림 놓기 → 캐릭터별 → 카드
 final class EffectRenderer {
-    // 노바 기본 공격처럼 이펙트에 맞춰 캐릭터 공격 동작을 시작해야 할 때 대전 화면에 알린다.
+    // 이펙트에 맞춰 공격 동작을 시작할 때(노바) 대전 화면에 알림
     interface AttackSync {
         void startAttack(int slot, String aimKey, long atMs);
     }
 
-    // 이펙트 하나: 화면 좌표 (x, y) → (x2, y2), 진행도 t(0 → 1), 주인 색 team.
+    // 이펙트 하나: 화면 좌표, 진행도 t(0 → 1), 주인 색 team
     private record Shot(Game.Snapshot snap, int me, Game.EffectView e, double x, double y, double x2, double y2, float t,
                         Color team) {
     }
@@ -45,13 +45,13 @@ final class EffectRenderer {
         this.attackSync = attackSync;
     }
 
-    // ground = true 면 바닥에 깔리는 것(캐릭터 아래), false 면 캐릭터 위에 그리는 것.
+    // ground = 바닥(캐릭터 아래) / 아니면 캐릭터 위
     void draw(Graphics2D g, Game.Snapshot snap, int me, boolean ground) {
         for (Game.EffectView e : snap.effects()) {
             if (onGround(e.kind()) != ground) continue;
             Shot s = new Shot(snap, me, e, BattleScreen.viewX(me, e.x()), BattleScreen.viewY(me, e.y()),
                     BattleScreen.viewX(me, e.x2()), BattleScreen.viewY(me, e.y2()), e.progress(),
-                    team(e.ownerSlot(), me)); // 내 것 파랑 / 상대 것 빨강 테두리
+                    team(e.ownerSlot(), me));
             switch (e.kind()) {
                 case NOVA_AIM, NOVA_LASER, NOVA_BLAST, NOVA_BLAST_EMPOWERED -> nova(g, s);
                 case RYUHEON_DAGGER, RYUHEON_STUCK, RYUHEON_LINE, RYUHEON_RETURN, RYUHEON_HIT, RYUHEON_SLASH, RYUHEON_STRIKE -> ryuheon(g, s);
@@ -64,7 +64,7 @@ final class EffectRenderer {
         }
     }
 
-    // 바닥에 깔리는 이펙트(캐릭터 아래에 그린다).
+    // 바닥 이펙트
     private static boolean onGround(EffectKind kind) {
         return switch (kind) {
             case RYUHEON_LINE, RYUHEON_STUCK, OSCAR_FIELD, PERSEPHONE_NIGHT, PERSEPHONE_SLASH_WARN, NAZAR_TENTACLE_WARN, NAZAR_MARK,
@@ -73,16 +73,16 @@ final class EffectRenderer {
         };
     }
 
-    // 카드 투사체: 그림 크기 그대로(1px = 게임 1px), 위쪽이 진행 방향. 칸이 여러 개면 반복한다.
+    // 카드 투사체: 원래 크기, 위쪽 = 진행 방향
     void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy, int me) {
         GameData.Skill skill = app.data.findSkill(p.skillId());
         BufferedImage img = skill == null ? null : loop(frames(skill.projectile()), team(p.ownerSlot(), me));
         if (img != null) drawRotated(g, img, x, y, img.getWidth(), vx, vy);
     }
 
-    // ===== 캐릭터별 그리기가 쓰는 것 =====
+    // ===== 캐릭터별 그리기 공통 =====
 
-    // 동작·이펙트용 시계(ms). 궁극기 정지 중에는 흐르지 않는다.
+    // 궁극기 정지 중엔 멈추는 시계
     long now() {
         return clock.getAsLong();
     }
@@ -91,7 +91,7 @@ final class EffectRenderer {
         return app.assets.sprites(characterId);
     }
 
-    // 주인 캐릭터 그림 칸 안의 (cx, cy) 지점 → 화면 좌표. 주인이 안 보이면 null.
+    // 주인 그림 칸 안 (cx, cy) → 화면 좌표, 안 보이면 null
     static double[] spritePoint(Game.Snapshot snap, int owner, int me, int[] back, int[] front) {
         Game.PlayerView p = snap.player(owner);
         if (p == null) return null;
@@ -102,13 +102,13 @@ final class EffectRenderer {
         return new double[]{left + at[0], top + at[1]};
     }
 
-    // 이펙트가 나가는 자리 = 주인 그림의 총구·손끝. 주인이 안 보이면 서버가 준 시작점.
+    // 발사 자리 = 주인의 총구·손끝, 안 보이면 서버 시작점
     private static double[] from(Shot s, int[] back, int[] front) {
         double[] p = spritePoint(s.snap(), s.e().ownerSlot(), s.me(), back, front);
         return p != null ? p : new double[]{s.x(), s.y()};
     }
 
-    // ===== 아군/적 표시: 모든 기술 그림에 주인 색 테두리(내 것 파랑, 상대 것 빨강) =====
+    // ===== 주인 색 테두리 =====
 
     private final Map<BufferedImage, BufferedImage[]> outlines = new IdentityHashMap<>();
 
@@ -116,12 +116,12 @@ final class EffectRenderer {
         return ownerSlot == me ? Ui.MINE : Ui.ENEMY;
     }
 
-    // 이펙트 그림(fx/<name>.png 의 frame번째)에 주인 색 테두리. 그림이 없으면 null.
+    // fx 의 frame번째 + 테두리, 없으면 null
     BufferedImage fx(Sprites sprites, String name, int frame, Color team) {
         return outlined(sprites == null ? null : sprites.fx(name, frame), team);
     }
 
-    // 그림 둘레에 1px 얇은 테두리(티만 나게). 그림 크기는 그대로(칸 여백 안에 그린다).
+    // 1px 테두리(크기 그대로)
     BufferedImage outlined(BufferedImage src, Color team) {
         if (src == null) return null;
         BufferedImage[] pair = outlines.computeIfAbsent(src, k -> new BufferedImage[2]);
@@ -146,7 +146,7 @@ final class EffectRenderer {
                             int nx = x + dx;
                             int ny = y + dy;
                             if (nx >= 0 && ny >= 0 && nx < w && ny < h && a[ny * w + nx] >= 110) {
-                                near = Math.max(near, dx == 0 || dy == 0 ? 2 : 1); // 상하좌우 = 진하게, 대각선 = 옅게
+                                near = Math.max(near, dx == 0 || dy == 0 ? 2 : 1); // 상하좌우 진하게, 대각선 옅게
                             }
                         }
                     }
@@ -161,7 +161,7 @@ final class EffectRenderer {
         return pair[i];
     }
 
-    // 가로 빔 조각 칸에서 그림이 있는 가로 구간만 잘라 둔다(늘려 그릴 때 칸 양 끝 빈 곳이 끊겨 보이지 않게).
+    // 빔 칸에서 그림 있는 가로 구간만(늘릴 때 끊김 방지)
     private final Map<BufferedImage, BufferedImage> beamBodies = new IdentityHashMap<>();
 
     BufferedImage beamBody(Sprites sprites, String name, int frame) {
@@ -179,14 +179,14 @@ final class EffectRenderer {
                 }
             }
             if (right - left < 4) return img;
-            int margin = (right - left) / 6; // 양 끝의 가늘어지는 부분은 빼고 고른 몸통만
+            int margin = (right - left) / 6; // 양 끝 가는 부분 빼고 몸통만
             return img.getSubimage(left + margin, 0, right - left + 1 - margin * 2, img.getHeight());
         });
     }
 
-    // ===== 그림 놓기 공통: 칸 하나, 늘인 빔, 발밑에 세운 칸, 방향대로 돌린 그림 =====
+    // ===== 그림 놓기: 칸, 늘인 빔, 발밑 칸, 돌린 그림 =====
 
-    // 칸 하나를 (cx, cy) 중심에 size 크기로. 방향이 있으면 칸 위쪽이 그 방향을 향하게 돌린다. 그림이 없으면 그리지 않는다.
+    // (cx, cy) 중심 size 크기, 방향 있으면 위쪽이 그 방향
     private static void drawCell(Graphics2D g, BufferedImage img, double cx, double cy, double size, double dirX,
                                  double dirY, double alpha) {
         if (img != null) {
@@ -196,7 +196,7 @@ final class EffectRenderer {
         }
     }
 
-    // 빔: 가로로 그려진 칸을 (x1, y1) → (x2, y2) 방향으로 돌려 길이만큼 늘린다. height = 세로 굵기.
+    // 가로 칸을 (x1, y1) → (x2, y2)로 돌려 늘림, height = 굵기
     private static void drawBeam(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2,
                                  double alpha, int height) {
         double len = Math.hypot(x2 - x1, y2 - y1);
@@ -208,13 +208,13 @@ final class EffectRenderer {
         c.dispose();
     }
 
-    // 칸 아래 중앙(바닥)을 캐릭터 발밑((x, y) = 캐릭터 중심)에 맞춰 그린다. 촉수·결정 분출·마법진처럼 바닥에서 솟는 그림용.
+    // 칸 아래 중앙을 발밑에(촉수·결정·마법진)
     private static void drawFoot(Graphics2D g, BufferedImage img, double x, double y, double size, double alpha) {
         double feet = y + Game.BODY_HALF_H;
         drawCell(g, img, x, feet - size * (Sprites.FOOT_Y - Sprites.CELL / 2.0) / Sprites.CELL, size, 0, 0, alpha);
     }
 
-    // 이미지 위쪽이 진행 방향을 향하도록 돌려서 그린다.
+    // 위쪽이 진행 방향
     private static void drawRotated(Graphics2D g, BufferedImage img, double cx, double cy, double size,
                                     double dirX, double dirY) {
         AffineTransform saved = g.getTransform();
@@ -224,7 +224,7 @@ final class EffectRenderer {
         g.setTransform(saved);
     }
 
-    // 판정 띠(류헌 피격선·페르세포네 참격 예고): 폭 width 의 옅은 붉은 띠 + 주인 색 테두리 + 가운데 붉은 선(dashed 면 점선).
+    // 판정 띠(피격선·참격 예고): 옅은 붉은 띠 + 테두리 + 가운데 선
     private static void drawBand(Graphics2D g, double x1, double y1, double x2, double y2, double width, float alpha,
                                  Color team, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
@@ -246,10 +246,9 @@ final class EffectRenderer {
         c.dispose();
     }
 
-    // ===== 노바 =====
-    // 노바: 조준선, 격발 레이저(총구에서), 타격(강화 중엔 다른 그림).
+    // ===== 노바: 조준선, 레이저, 타격 =====
 
-    // 노바 시트 공격 동작 발사 프레임(6번째 칸)의 총구 반짝임 위치(칸 안 좌표). 뒷모습 2행, 정면 5행(좌우 반전해서 씀).
+    // 발사 프레임 총구 위치(칸 안 좌표): 뒷모습 / 정면(반전)
     private static final int[] MUZZLE_BACK = {45, 9};
     private static final int[] MUZZLE_FRONT = {64 - 51, 49};
 
@@ -258,11 +257,11 @@ final class EffectRenderer {
         Sprites nova = sprites("nova");
         float t = s.t();
         switch (e.kind()) {
-            case NOVA_AIM -> { // 조준선은 캐릭터 위에. 격발이 가까울수록 진해진다.
+            case NOVA_AIM -> { // 격발이 가까울수록 진하게
                 drawCell(g, fx(nova, "aim", 0, s.team()), s.x(), s.y(), e.size() * 2.4, 0, 0, 0.6f + 0.4f * t);
                 syncShot(nova, s);
             }
-            case NOVA_LASER -> { // 레이저는 공격 동작 발사 프레임의 총구 반짝임 자리에서 나간다
+            case NOVA_LASER -> { // 총구에서 나감
                 double[] muzzle = from(s, MUZZLE_BACK, MUZZLE_FRONT);
                 drawBeam(g, fx(nova, "laser", 0, s.team()), muzzle[0], muzzle[1], s.x2(), s.y2(), 1 - t * t, Sprites.CELL);
             }
@@ -273,8 +272,8 @@ final class EffectRenderer {
         }
     }
 
-    // 노바 공격 동작을 격발에 맞춘다: 발사 프레임(총구 반짝)이 레이저·타격이 뜨는 순간과 겹치도록
-    // 격발까지 남은 시간이 '동작 시작 → 발사 프레임' 시간과 같아질 때 공격 동작을 시작한다.
+    // 공격 동작을 격발에 맞춤
+    // - 격발까지 남은 시간 = 동작 시작 → 발사 프레임 시간일 때 시작
     private void syncShot(Sprites nova, Shot s) {
         if (nova == null) return;
         Game.EffectView aim = s.e();
@@ -286,8 +285,7 @@ final class EffectRenderer {
         }
     }
 
-    // ===== 류헌 =====
-    // 류헌: 비도(날아감·박힘·회수), 붉은 피격선, 적중·베기, 궁극기 9칸 타격.
+    // ===== 류헌: 비도, 피격선, 적중·베기, 궁극기 9칸 =====
 
     private void ryuheon(Graphics2D g, Shot s) {
         Sprites ryuheon = sprites("ryuheon");
@@ -308,7 +306,7 @@ final class EffectRenderer {
         }
     }
 
-    // 류헌 비도: 9행 1~6열(초록 독 빛·꼬리가 그려진 비도, 반복) + 옅은 잔상. 칸 위쪽(칼끝)이 진행 방향.
+    // 비도: 9행 1~6열 반복 + 잔상, 칼끝 = 진행 방향
     private void drawDagger(Graphics2D g, Sprites ryuheon, double x, double y, double dx, double dy, Color team) {
         double len = Math.hypot(dx, dy);
         if (len < 1e-6) return;
@@ -320,10 +318,10 @@ final class EffectRenderer {
         drawCell(g, outlined(img, team), x, y, Sprites.CELL, dx, dy, 1);
     }
 
-    // 류헌 궁극기 칸 하나(행 × 3 + 열). 칸마다 그림·방향·반전을 다르게 한다
-    // - 수리검(1·3·8번, 12행 1~4열): 오래 남아 1.5바퀴 돌며 가른다
-    // - 단검  (0·4·6번, 11행 1~6열): 바닥에 꽂힌다
-    // - 베기  (2·5·7번, 10행 1~6열): 초승달 베기
+    // 궁극기 칸 하나(행×3+열)
+    // - 수리검(1·3·8, 12행): 오래 남아 돎
+    // - 단검(0·4·6, 11행): 바닥에 꽂힘
+    // - 베기(2·5·7, 10행): 초승달
     private void drawStrike(Graphics2D g, Sprites ryuheon, Game.EffectView e, double x, double y, float t,
                             Color team) {
         int col = Math.max(0, Math.min(2, (int) (e.x() / (Game.FIELD_WIDTH / 3.0))));
@@ -340,7 +338,7 @@ final class EffectRenderer {
             angle = Math.toRadians(cell * 30) + t * Math.PI * 2 * 1.5;
             alpha = t < 0.75f ? 1 : (1 - t) / 0.25f;
         } else if (cell == 0 || cell == 4 || cell == 6) {
-            img = fx(ryuheon, "ult_dagger", frame, team); // 바닥에 꽂히는 그림이라 돌리지 않고 좌우만 바꾼다
+            img = fx(ryuheon, "ult_dagger", frame, team); // 꽂히는 그림이라 좌우만 바꿈
         } else {
             img = fx(ryuheon, "ult_slash", frame, team);
             angle = Math.toRadians((cell * 3 % 4) * 90);
@@ -356,8 +354,7 @@ final class EffectRenderer {
         c.dispose();
     }
 
-    // ===== 오스카 크루시아 =====
-    // 오스카 크루시아: 원본 시트 7행 빔 조각(0 발사구 구체, 2 몸통, 3 착탄), 공간 파열, 결정 분출, 6행 마법진, 8행 결정 조각.
+    // ===== 오스카 크루시아: 빔 조각, 공간 파열, 결정, 마법진 =====
 
     private void oscar(Graphics2D g, Shot s) {
         Sprites oscar = sprites("oscar_crucia");
@@ -367,7 +364,7 @@ final class EffectRenderer {
         switch (s.e().kind()) {
             case OSCAR_LASER -> {
                 float a = 1 - t * t;
-                double nx = s.y2() - s.y(); // 발사구·착탄 칸은 빔과 직각으로 세운다
+                double nx = s.y2() - s.y(); // 발사구·착탄 칸은 빔과 직각
                 double ny = s.x() - s.x2();
                 drawBeam(g, beamBody(oscar, "beam", 2), s.x(), s.y(), s.x2(), s.y2(), a, Sprites.CELL);
                 drawCell(g, fx(oscar, "beam", 0, team), s.x(), s.y(), 40, nx, ny, a);
@@ -381,19 +378,19 @@ final class EffectRenderer {
         }
     }
 
-    // 오스카 궁극기 역장(공간 마법)
-    // - 상대 진영을 남색으로 어둡게 덮는다
-    // - 진영보다 큰 마법진(6행 7열)을 진영 안에 잘라 천천히 돌리며 숨 쉬듯 밝기 변화
-    // - 결정 조각(8행 4열)을 짙은 파랑·보라로 물들여 자리마다 시간차를 두고 반짝임
+    // 궁극기 역장
+    // - 상대 진영을 남색으로 덮음
+    // - 큰 마법진을 잘라 천천히 돌리며 밝기 변화
+    // - 결정 조각이 자리마다 시간차로 반짝임
     // - 시작·끝은 서서히
-    private static final double[][] FIELD_GLINTS = { // 역장 안 위치(가로·세로 비율), 반짝이는 시간차(ms), 색(0 파랑, 1 보라)
+    private static final double[][] FIELD_GLINTS = { // 위치(비율), 시간차(ms), 색(0 파랑, 1 보라)
             {0.10, 0.20, 0, 0}, {0.30, 0.10, 900, 1}, {0.52, 0.28, 1800, 0}, {0.74, 0.12, 450, 1},
             {0.92, 0.30, 1350, 0}, {0.18, 0.55, 2250, 1}, {0.40, 0.62, 300, 0}, {0.63, 0.50, 1200, 1},
             {0.86, 0.62, 2100, 0}, {0.08, 0.88, 1500, 0}, {0.30, 0.90, 600, 1}, {0.55, 0.86, 2400, 0},
             {0.80, 0.90, 150, 1}};
-    private static final Color[][] FIELD_TINTS = { // 어두운 곳 → 밝은 곳 색
-            {new Color(6, 10, 40), new Color(90, 140, 255)},   // 짙은 파랑
-            {new Color(18, 4, 40), new Color(165, 95, 255)}};  // 짙은 보라
+    private static final Color[][] FIELD_TINTS = { // 어두운 곳 → 밝은 곳
+            {new Color(6, 10, 40), new Color(90, 140, 255)},
+            {new Color(18, 4, 40), new Color(165, 95, 255)}};
     private final Map<BufferedImage, BufferedImage[]> fieldTinted = new IdentityHashMap<>();
 
     private BufferedImage tinted(BufferedImage src, int tint) {
@@ -436,7 +433,7 @@ final class EffectRenderer {
         Graphics2D c = (Graphics2D) g.create();
         c.clipRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
         double size = Math.max(w, h) * 1.05;
-        double spin = now() / 9000.0; // 9초에 1라디안: 아주 천천히 돈다
+        double spin = now() / 9000.0; // 9초에 1라디안
         BufferedImage circle = oscar.fx("circle", 2);
         drawCell(c, tinted(circle, 1), cx, cy, size, Math.cos(spin), Math.sin(spin),
                 (float) ((0.5 + 0.2 * pulse) * fade));
@@ -444,10 +441,10 @@ final class EffectRenderer {
                 (float) ((0.45 + 0.2 * (1 - pulse)) * fade));
         BufferedImage glint = oscar.fx("glint");
         for (double[] p : FIELD_GLINTS) {
-            double phase = ((now() + p[2]) % 2700) / 2700.0; // 2.7초마다 한 번: 떠올랐다 사라짐
+            double phase = ((now() + p[2]) % 2700) / 2700.0; // 2.7초마다 떠올랐다 사라짐
             float a = (float) Math.max(0, Math.sin(phase * Math.PI * 2)) * 0.85f * fade;
             if (a > 0) {
-                double rise = phase * 10; // 반짝이는 동안 조금 떠오른다
+                double rise = phase * 10;
                 drawCell(c, tinted(glint, (int) p[3]), left + w * p[0], top + h * p[1] - rise, 36, 0, 0, a);
             }
         }
@@ -455,11 +452,11 @@ final class EffectRenderer {
     }
 
     // ===== 페르세포네 =====
-    // - 기본 공격: 장미 빔(손끝에서), 적중 꽃·속박
-    // - 궁극기: 밤 · 참격 예고 · 참격 · 마지막 큰 참격
-    // - 왕좌(PERSEPHONE_THRONE)는 대전 화면이 캐릭터 그림을 바꿔 그린다
+    // - 기본 공격: 장미 빔, 적중 꽃·속박
+    // - 궁극기: 밤 · 참격 예고 · 참격 · 마지막 참격
+    // - 왕좌는 대전 화면이 캐릭터 그림을 바꿔 그림
 
-    // 페르세포네 공격 동작 발사 프레임(5번째 칸)의 손끝 위치(칸 안 좌표). 뒷모습 / 정면(좌우 반전해서 씀).
+    // 발사 프레임 손끝 위치: 뒷모습 / 정면(반전)
     private static final int[] FINGER_BACK = {43, 26};
     private static final int[] FINGER_FRONT = {64 - 52, 30};
 
@@ -469,12 +466,12 @@ final class EffectRenderer {
         Color team = s.team();
         double size = s.e().size();
         switch (s.e().kind()) {
-            case PERSEPHONE_BEAM -> { // 곧게: 이 화면에 보이는 손끝에서(판정선은 뒷모습·정면 손끝의 가운데)
+            case PERSEPHONE_BEAM -> { // 보이는 손끝에서
                 double[] finger = from(s, FINGER_BACK, FINGER_FRONT);
                 drawRose(g, persephone == null ? null : persephone.fx("beam"), finger[0], finger[1], finger[0], s.y2(),
                         1 - t * t);
             }
-            case PERSEPHONE_BURST, PERSEPHONE_ROOT -> { // 적중 꽃·속박: 캐릭터 앞에 진하게(두 번 겹쳐 그림)
+            case PERSEPHONE_BURST, PERSEPHONE_ROOT -> { // 캐릭터 앞에 진하게(두 번)
                 boolean burst = s.e().kind() == PERSEPHONE_BURST;
                 float a = burst ? (t < 0.6f ? 1 : (1 - t) / 0.4f) : (t < 0.85f ? 1 : (1 - t) / 0.15f);
                 BufferedImage img = fx(persephone, burst ? "burst" : "root", 0, team);
@@ -486,15 +483,14 @@ final class EffectRenderer {
             case PERSEPHONE_SLASH_WARN -> drawBand(g, s.x(), s.y(), s.x2(), s.y2(), size, 0.3f + 0.6f * t, team, true);
             case PERSEPHONE_SLASH -> drawSlashArt(g, s.x(), s.y(), s.x2(), s.y2(), size, t, team);
             case PERSEPHONE_FINAL -> drawFinalSlash(g, s.x(), s.y(), s.x2(), s.y2(), size, t, team);
-            default -> { // 왕좌(PERSEPHONE_THRONE)는 대전 화면이 캐릭터 그림을 바꿔 그린다
+            default -> { // 왕좌는 대전 화면이 그림
             }
         }
     }
 
-    // 페르세포네 빔 = 장미 한 줄기(그림 fx/beam.png 7행 1열: 왼쪽 = 가는 줄기, 오른쪽 끝 x 49~63 = 꽃)
-    // - 꽃: 손끝 (x1, y1)
-    // - 벽 (x2, y2) 쪽 끝: 가늘어지는 부분(x 1~12)
-    // - 그 사이: 줄기에서 가장 고른 세로 한 줄(x 30)을 늘려 이음매 없이
+    // 장미 빔(fx/beam.png): 왼쪽 = 줄기, 오른쪽 끝 = 꽃
+    // - 꽃 = 손끝, 벽 쪽 = 가는 끝
+    // - 사이는 줄기 한 줄(x 30)을 늘림
     private static final int[] ROSE_TAPER = {1, 12};
     private static final int ROSE_STEM_COLUMN = 30;
     private static final int[] ROSE_BLOOM = {49, 64};
@@ -524,7 +520,7 @@ final class EffectRenderer {
         c.dispose();
     }
 
-    // 페르세포네 궁극기 밤: 상대 진영을 검게 덮고, 마지막 참격 전에는 밝아진다(bright 0 → 1).
+    // 궁극기 밤: 상대 진영을 덮고, 마지막 참격 전 밝아짐(bright 0 → 1)
     private static void drawNight(Graphics2D g, double x1, double y1, double x2, double y2, float bright) {
         int left = (int) Math.round(Math.min(x1, x2));
         int top = (int) Math.round(Math.min(y1, y2));
@@ -538,8 +534,8 @@ final class EffectRenderer {
         }
     }
 
-    // 참격 그림(characters/persephone/fx/slash_1~3.png: 나타남 / 가득 / 사라짐, 543×64, 가운데 가로줄 = 베는 선).
-    // 그림의 덩굴 띠(약 24px)가 판정 폭 width 와 맞도록 width / 24 배로 그리고, 선 길이만큼 가운데를 잘라 쓴다(모자라면 이어 붙임).
+    // 참격(fx/slash_1~3.png: 나타남 / 가득 / 사라짐)
+    // - 덩굴 띠(약 24px)가 판정 폭에 맞게 키우고 길이만큼 자름(모자라면 이음)
     private static final double SLASH_ART_BAND = 24;
 
     private void drawSlashArt(Graphics2D g, double x1, double y1, double x2, double y2, double width, float t,
@@ -557,14 +553,14 @@ final class EffectRenderer {
         for (double x = w >= len ? -w / 2.0 : -len / 2; x < len / 2; x += w) {
             c.drawImage(img, (int) Math.round(x), -h / 2, w, h, null);
         }
-        c.setColor(Ui.alpha(team, 150)); // 주인 색 얇은 테두리(미러전 구분)
+        c.setColor(Ui.alpha(team, 150)); // 주인 색 테두리
         int hw = (int) Math.round(width / 2);
         c.fillRect((int) Math.floor(-len / 2), -hw - 1, (int) Math.ceil(len), 1);
         c.fillRect((int) Math.floor(-len / 2), hw, (int) Math.ceil(len), 1);
         c.dispose();
     }
 
-    // 마지막 큰 참격: 가로 띠(높이 h)에 참격 그림 다섯 줄 + 하얀 섬광.
+    // 마지막 큰 참격: 가로 띠에 참격 다섯 줄 + 섬광
     private void drawFinalSlash(Graphics2D g, double x1, double y1, double x2, double y2, double h, float t,
                                 Color team) {
         double cy = (y1 + y2) / 2;
@@ -585,8 +581,7 @@ final class EffectRenderer {
         }
     }
 
-    // ===== 나자르 =====
-    // 나자르: 원본 시트 6행 눈 마법진, 7행 촉수 소환(0~3 솟아오름 = 예고, 4~7 내려침), 8행 눈 빔(실).
+    // ===== 나자르: 눈 마법진, 촉수, 실 =====
 
     private void nazar(Graphics2D g, Shot s) {
         Sprites nazar = sprites("nazar");
@@ -594,11 +589,11 @@ final class EffectRenderer {
         Color team = s.team();
         int step = Math.min(3, (int) (t * 4));
         switch (s.e().kind()) {
-            case NAZAR_TENTACLE_WARN -> { // 마법진 + 고정한 위치에서 촉수가 솟아오름(0~3) = 예고
+            case NAZAR_TENTACLE_WARN -> { // 마법진 + 촉수 솟음(0~3) = 예고
                 drawFoot(g, fx(nazar, "circle", 0, team), s.x2(), s.y2(), 44, 0.4f + 0.4f * t);
                 drawFoot(g, fx(nazar, "tentacle", step, team), s.x2(), s.y2(), Sprites.CELL, 1);
             }
-            case NAZAR_TENTACLE -> { // 판정 기둥(벽 → 고정한 위치)에 작은 촉수들 + 고정한 위치에 큰 촉수 내려침(4~7)
+            case NAZAR_TENTACLE -> { // 판정 기둥에 작은 촉수들 + 큰 촉수 내려침(4~7)
                 drawTentacleRow(g, nazar, s.x(), s.y(), s.x2(), s.y2(), t, team);
                 drawFoot(g, fx(nazar, "tentacle", 4 + step, team), s.x2(), s.y2(), Sprites.CELL, 1);
             }
@@ -610,8 +605,8 @@ final class EffectRenderer {
         }
     }
 
-    // 나자르 촉수 판정 기둥: (x1, y1) 벽 → (x2, y2) 고정한 위치. 기둥을 따라 작은 촉수(7행 5~8열 내려침)가
-    // 벽 쪽부터 차례로 솟았다 사라진다. 고정한 위치의 큰 촉수는 따로 그린다.
+    // 촉수 기둥: 벽 → 고정 위치, 작은 촉수가 벽 쪽부터 차례로 솟았다 사라짐
+    // - 큰 촉수는 따로
     private void drawTentacleRow(Graphics2D g, Sprites nazar, double x1, double y1, double x2, double y2, float t,
                                  Color team) {
         double len = Math.hypot(x2 - x1, y2 - y1);
@@ -619,25 +614,24 @@ final class EffectRenderer {
         int n = (int) (len / step);
         for (int i = 0; i < n; i++) {
             double d = (i + 0.5) * step;
-            double lt = (t - 0.35 * d / len) / 0.65; // 벽에서 먼 촉수일수록 늦게
+            double lt = (t - 0.35 * d / len) / 0.65; // 벽에서 멀수록 늦게
             if (lt < 0 || lt >= 1) continue;
             double cx = x1 + (x2 - x1) * d / len;
-            double cy = y1 + (y2 - y1) * d / len - Game.BODY_HALF_H; // drawFoot 은 (x, y) = 몸 중심이라 발밑을 맞춘다
+            double cy = y1 + (y2 - y1) * d / len - Game.BODY_HALF_H; // 발밑 맞춤
             float a = lt < 0.7 ? 1 : (float) ((1 - lt) / 0.3);
             drawFoot(g, fx(nazar, "tentacle", 4 + Math.min(3, (int) (lt * 4)), team), cx, cy, 36, a);
         }
     }
 
     // ===== 카드 스킬 =====
-    // - 그림 = 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이)
-    // - 이펙트는 진행도대로 한 번 / 결계·둔화·질풍·투사체는 칸마다 80ms 로 반복
-    // - 주인 색 테두리는 캐릭터 기술과 같다
+    // - 그림 = 정사각형 칸 한 줄
+    // - 이펙트는 진행도대로 한 번, 결계·둔화·질풍·투사체는 80ms 반복
 
     private final Map<String, BufferedImage[]> frameCache = new HashMap<>();
     private static final BufferedImage[] NO_FRAMES = new BufferedImage[0];
     private static final int LOOP_FRAME_MS = 80;
 
-    // 그림 줄(assets 기준 경로)의 칸들. 없으면 빈 배열.
+    // 그림 줄의 칸들, 없으면 빈 배열
     private BufferedImage[] frames(String path) {
         return frameCache.computeIfAbsent(path, p -> {
             BufferedImage strip = p == null ? null : app.assets.image(p);
@@ -646,13 +640,13 @@ final class EffectRenderer {
         });
     }
 
-    // 진행도 t(0 → 1)에 맞는 칸(테두리 포함). 그림이 없으면 null.
+    // 진행도 t 에 맞는 칸, 없으면 null
     private BufferedImage cardFrame(String name, double t, Color team) {
         BufferedImage[] f = frames("skills/fx/" + name + ".png");
         return f.length == 0 ? null : outlined(f[Math.max(0, Math.min(f.length - 1, (int) (t * f.length)))], team);
     }
 
-    // 반복하는 그림의 지금 칸(테두리 포함). 그림이 없으면 null.
+    // 반복 그림의 지금 칸, 없으면 null
     private BufferedImage loop(BufferedImage[] f, Color team) {
         return f.length == 0 ? null : outlined(f[(int) (Math.floorMod(now(), (long) LOOP_FRAME_MS * f.length) / LOOP_FRAME_MS)], team);
     }
@@ -666,19 +660,19 @@ final class EffectRenderer {
         Color team = s.team();
         switch (s.e().kind()) {
             case CARD_EXPLOSION -> drawCell(g, cardFrame("fireball_explode", t, team), x, y, r * 2.6, 0, 0, 1);
-            case CARD_METEOR_WARN -> drawCell(g, cardFrame("meteor_warn", t, team), x, y, r * 2.2, 0, 0, 1); // 떨어질 때가 가까울수록 차오른다
+            case CARD_METEOR_WARN -> drawCell(g, cardFrame("meteor_warn", t, team), x, y, r * 2.2, 0, 0, 1); // 가까울수록 차오름
             case CARD_METEOR -> drawCell(g, cardFrame("meteor_impact", t, team), x, y, r * 2.6, 0, 0, 1);
-            case CARD_BLINK -> { // 떠난 자리에서 사라지고(칸 순서대로), 나타난 자리에서 생긴다(거꾸로)
+            case CARD_BLINK -> { // 떠난 자리 사라짐, 나타난 자리 생김
                 drawCell(g, cardFrame("blink", t, team), x, y, Sprites.CELL, 0, 0, 1);
                 drawCell(g, cardFrame("blink", 1 - t, team), s.x2(), s.y2(), Sprites.CELL, 0, 0, 1);
             }
             case CARD_BARRIER -> drawCell(g, loop(frames("skills/fx/barrier.png"), team), x, y, Sprites.CELL, 0, 0,
-                    t > 0.8f ? (1 - t) / 0.2f * 0.5f + 0.4f : 0.9f); // 끝날 때쯤 옅어진다
+                    t > 0.8f ? (1 - t) / 0.2f * 0.5f + 0.4f : 0.9f); // 끝날 때 옅어짐
             case SLOWED -> drawCell(g, loop(frames("skills/fx/slowed.png"), team), x, feet - 4, 40, 0, 0, 1);
             case CARD_HASTE -> drawCell(g, loop(frames("skills/fx/haste.png"), team), x, feet - 6, 48, 0, 0, 1);
             case CARD_HEAL -> {
                 drawCell(g, cardFrame("heal", t, team), x, y, 96, 0, 0, 1);
-                if (r > 0) { // 회복량
+                if (r > 0) {
                     Ui.shadowText(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), app.assets.cardColor("heal"), 13);
                 }
             }

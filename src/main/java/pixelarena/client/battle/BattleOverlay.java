@@ -17,45 +17,45 @@ import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 대전 화면 위 연출(보기 전용, 서버 상태는 바꾸지 않는다)
-// - 시작 연출: VS → READY → FIGHT!
-// - 상대 체력 막대(화면 위), 피해 숫자, 화면 흔들림
-// - 맞았을 때·위험할 때 붉은 가장자리
-// - 경기 끝 문구: K.O. / 승리 / 패배
-// - 좌표: drawWorld = 전장(내 시점으로 돌린 좌표), drawCanvas = 캔버스(384×720)
+// 대전 화면 위 연출(보기 전용)
+// - 시작: VS → READY → FIGHT!
+// - 상대 체력 막대, 피해 숫자, 흔들림
+// - 붉은 가장자리(맞을 때·위험할 때)
+// - 끝 문구: K.O. / 승리 / 패배
+// - drawWorld = 전장 좌표, drawCanvas = 캔버스 좌표
 final class BattleOverlay {
-    private static final long READY_AT = 1700;    // 시작 연출에서 READY 가 뜨는 시각(ms). 끝(introMs)에 FIGHT!
+    private static final long READY_AT = 1700; // READY 시각(ms), introMs 에 FIGHT!
     private static final long FIGHT_SHOW_MS = 700;
     private static final long NUMBER_MS = 800;
     private static final long SHAKE_MS = 260;
     private static final long HURT_MS = 450;
-    private static final long TRAIL_DELAY_MS = 350; // 깎인 체력이 이만큼 머문 뒤 줄어든다
+    private static final long TRAIL_DELAY_MS = 350; // 깎인 체력이 머무는 시간
 
     private record Number(double x, double y, int amount, boolean onMe, long at) {
     }
 
     private final ClientMain app;
     private final List<Number> numbers = new ArrayList<>();
-    private long startMs; // Ui.millis()
+    private long startMs;
     private int introMs;
     private long lastTick = -1;
     private final int[] lastHealth = {-1, -1}; // 체력 + 보호막
-    private final double[] trail = {-1, -1};   // 막대 뒤 '깎인 자리' 표시(체력 비율)
+    private final double[] trail = {-1, -1}; // 막대 뒤 깎인 자리(비율)
     private final long[] trailHoldUntil = new long[2];
     private long shakeAt = Long.MIN_VALUE / 2;
     private double shakePower;
     private long hurtAt = Long.MIN_VALUE / 2;
-    private String endBig;   // null 이면 끝나지 않음
+    private String endBig; // null = 안 끝남
     private String endSmall;
     private Color endColor;
-    private boolean endKo;   // 쓰러져서 끝남(K.O.): 번쩍임·흔들림·방사선이 더해진다
+    private boolean endKo; // K.O.: 번쩍임·흔들림·방사선 추가
     private long endAt;
 
     BattleOverlay(ClientMain app) {
         this.app = app;
     }
 
-    // 닉네임·캐릭터는 ClientMain(names, characterIds)에서 읽는다.
+    // 닉네임·캐릭터는 ClientMain 에서
     void start(int introMs) {
         this.introMs = introMs;
         startMs = Ui.millis();
@@ -73,7 +73,7 @@ final class BattleOverlay {
         endColor = color;
         endKo = ko;
         endAt = ms();
-        if (ko) { // 쓰러지는 순간 화면이 크게 흔들린다
+        if (ko) { // 쓰러지면 크게 흔들림
             shakeAt = endAt;
             shakePower = 9;
         }
@@ -87,12 +87,12 @@ final class BattleOverlay {
         return ms() >= READY_AT;
     }
 
-    // 시작 연출 중인가(전투가 아직 멈춰 있음).
+    // 시작 연출 중(전투 멈춤)
     boolean intro() {
         return ms() < introMs;
     }
 
-    // 새 상태마다: 깎인 체력만큼 숫자, 내가 맞으면 흔들림·붉은 가장자리.
+    // 새 상태: 피해 숫자, 내가 맞으면 흔들림·붉은 가장자리
     void observe(Game.Snapshot snap, int me) {
         if (snap.tick() == lastTick) return;
         lastTick = snap.tick();
@@ -117,7 +117,7 @@ final class BattleOverlay {
         numbers.removeIf(n -> now - n.at() > NUMBER_MS);
     }
 
-    // 화면 흔들림(캔버스 px). 시간이 지나며 줄어든다.
+    // 흔들림(px), 점점 줄어듦
     double shakeX() {
         long t = ms() - shakeAt;
         return t >= SHAKE_MS ? 0 : Math.sin(t * 0.9) * shakePower * (1 - t / (double) SHAKE_MS);
@@ -128,7 +128,7 @@ final class BattleOverlay {
         return t >= SHAKE_MS ? 0 : Math.cos(t * 1.3) * shakePower * 0.6 * (1 - t / (double) SHAKE_MS);
     }
 
-    // 체력 막대 뒤의 깎인 자리(비율). 잠시 머문 뒤 지금 체력 쪽으로 줄어든다.
+    // 깎인 자리: 잠시 머문 뒤 줄어듦
     double trail(int slot, double ratio) {
         if (trail[slot] < 0 || trail[slot] < ratio) {
             trail[slot] = ratio;
@@ -171,7 +171,7 @@ final class BattleOverlay {
         long since = ms() - hurtAt;
         double hurt = since < HURT_MS ? 1 - since / (double) HURT_MS : 0;
         double low = 0;
-        if (mine != null && mine.hp() > 0 && mine.hp() <= mine.maxHp() * 0.3) { // 위험: 천천히 깜빡인다
+        if (mine != null && mine.hp() > 0 && mine.hp() <= mine.maxHp() * 0.3) { // 위험: 천천히 깜빡임
             low = 0.35 + 0.25 * Math.sin(ms() / 260.0);
         }
         double a = Math.max(hurt * 0.85, low);
@@ -181,7 +181,7 @@ final class BattleOverlay {
         g.fillRect(0, 0, w, h);
     }
 
-    // 상대 체력: 화면 위 가운데 막대(이름 · 체력 수 · 깎인 자리).
+    // 상대 체력: 위 가운데 막대
     private void drawEnemyBar(Graphics2D g, Game.PlayerView foe, int me, int w) {
         int bw = 220;
         int bx = (w - bw) / 2;
@@ -199,7 +199,7 @@ final class BattleOverlay {
         int barH = 8;
         g.setColor(new Color(40, 14, 16));
         g.fillRect(bx, barY, bw, barH);
-        if (foe == null) { // 숨음(류헌 궁극기): 위치·체력이 오지 않는다
+        if (foe == null) { // 숨음: 위치·체력 안 옴
             g.setColor(Ui.MUTED);
             String t = "???";
             g.drawString(t, bx + bw - g.getFontMetrics().stringWidth(t), by + 8);
@@ -222,7 +222,7 @@ final class BattleOverlay {
         g.drawString(hp, bx + bw - g.getFontMetrics().stringWidth(hp), by + 8);
     }
 
-    // 시작 연출: 위(상대)·아래(나) 판이 미끄러져 들어오고 VS → READY → FIGHT!
+    // 시작 연출: 위(상대)·아래(나) 판 → VS → READY → FIGHT!
     private void drawIntro(Graphics2D g, int w, int h) {
         long t = ms();
         if (introMs <= 0 || t > introMs + FIGHT_SHOW_MS) return;
@@ -248,7 +248,7 @@ final class BattleOverlay {
             }
             return;
         }
-        long f = t - introMs; // FIGHT!: 커졌다가 사라진다
+        long f = t - introMs; // FIGHT!: 커졌다 사라짐
         double k = Ui.easeOut(Math.min(1, f / 160.0));
         Graphics2D c = Ui.layer(g, 1 - Math.max(0, f - 350) / 350.0);
         Ui.outlined(c, "FIGHT!", w / 2.0, h * 0.42, (int) (64 - 14 * k), new Color(255, 210, 70), new Color(110, 30, 0),
@@ -256,7 +256,7 @@ final class BattleOverlay {
         c.dispose();
     }
 
-    // 시작 연출의 한 사람 판: 비스듬한 띠 + 캐릭터 정면 그림 + 닉네임·캐릭터 이름.
+    // 한 사람 판: 사선 띠 + 정면 그림 + 이름
     private void plate(Graphics2D g, int slot, int dx, int cy, int w, boolean mine) {
         Color c = mine ? Ui.MINE : Ui.ENEMY;
         int hh = 70;
@@ -276,7 +276,7 @@ final class BattleOverlay {
         Graphics2D s = (Graphics2D) g.create();
         s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         BufferedImage img = sprites.frame("front_idle", ms(), true);
-        if (!mine) { // 상대는 가운데를 보게 좌우 반전
+        if (!mine) { // 상대는 좌우 반전
             s.drawImage(img, sx + size, cy - size / 2 - 6, -size, size, null);
         } else {
             s.drawImage(img, sx, cy - size / 2 - 6, size, size, null);
@@ -295,9 +295,9 @@ final class BattleOverlay {
         g.drawString(sub, mine ? tx : sx - 10 - sw, cy + 22);
     }
 
-    // 경기 끝 연출(캔버스 좌표)
-    // - K.O.: 흰 번쩍임 → 전장 어두워짐 → 사선 띠 → 큰 글자(잔상) → 방사선 → 승패 리본
-    // - 그 밖(시간 종료·기권): 같은 띠·글자에 승패를 크게, 까닭은 리본에
+    // 경기 끝 연출
+    // - K.O.: 번쩍임 → 어두워짐 → 사선 띠 → 큰 글자 → 방사선 → 리본
+    // - 그 밖: 같은 띠·글자에 승패, 까닭은 리본
     private void drawEnd(Graphics2D g, int w, int h) {
         if (endBig == null) return;
         long t = ms() - endAt;
@@ -305,13 +305,13 @@ final class BattleOverlay {
         Color c = endColor;
         Color deep = Ui.mix(c, Color.BLACK, 0.78);
 
-        // 1) 전장이 어두워진다(가운데는 조금 덜)
+        // 1) 어두워짐
         double dim = Ui.easeOut(Math.min(1, t / 350.0));
         g.setPaint(new RadialGradientPaint(w / 2f, (float) cy, h * 0.75f, new float[]{0f, 1f},
                 new Color[]{Ui.black((int) (90 * dim)), Ui.black((int) (190 * dim))}));
         g.fillRect(0, 0, w, BattleScreen.VIEW_H);
 
-        // 2) 방사선: 가운데에서 바깥으로 뻗어 나가며 사라진다(K.O.만)
+        // 2) 방사선(K.O.만)
         if (endKo && t > 120 && t < 900) {
             double p = (t - 120) / 780.0;
             Graphics2D r = (Graphics2D) g.create();
@@ -328,7 +328,7 @@ final class BattleOverlay {
             r.dispose();
         }
 
-        // 3) 사선 띠: 세로로 펼쳐진다
+        // 3) 사선 띠
         double open = Ui.easeOut(Math.min(1, Math.max(0, t - 40) / 200.0));
         if (open > 0) {
             int hh = (int) (46 * open);
@@ -348,7 +348,7 @@ final class BattleOverlay {
             g.drawLine(-10, (int) cy + hh + skew + 6, w + 10, (int) cy + hh - skew + 6);
         }
 
-        // 4) 큰 글자: 크게 시작해 꽂히듯 작아지고(살짝 튕김), 잔상이 퍼지며 사라진다
+        // 4) 큰 글자: 꽂히듯 작아지고 잔상
         double slam = Math.min(1, t / 200.0);
         double size = endKo ? 84 : 64;
         double scale = slam < 1 ? 2.4 - 1.5 * Ui.easeOut(slam) : 1 + 0.08 * Math.exp(-(t - 200) / 90.0)
@@ -370,13 +370,13 @@ final class BattleOverlay {
             g.fillRect(0, 0, w, BattleScreen.VIEW_H);
         }
 
-        // 6) 리본: 승패(K.O.) 또는 까닭
+        // 6) 리본: 승패 또는 까닭
         if (endSmall != null && t > 380) {
             double k = Ui.easeOut(Math.min(1, (t - 380) / 220.0));
             g.setFont(Ui.font(Font.BOLD, 17));
             int tw = g.getFontMetrics().stringWidth(endSmall);
             int rw = (int) ((tw + 44) * k);
-            int ry = (int) cy + 92; // 띠 아래, 조금 띄움
+            int ry = (int) cy + 92;
             if (rw > 4) {
                 Polygon ribbon = new Polygon(new int[]{w / 2 - rw / 2, w / 2 + rw / 2, w / 2 + rw / 2 + 10,
                         w / 2 + rw / 2, w / 2 - rw / 2, w / 2 - rw / 2 - 10},

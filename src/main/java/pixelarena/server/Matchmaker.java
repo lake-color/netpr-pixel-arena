@@ -16,9 +16,9 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
-// 경기 상대 잡기: 빠른 매칭 대기열과 방
-// - 두 명이 모이면 MatchRunner 를 시작한다
-// - 스레드 안전하지 않음 → 로비 잠금(GameServer.lobbyLock) 안에서만 호출(잠금 순서: 로비 → MatchRunner)
+// 상대 잡기: 빠른 매칭 대기열과 방
+// - 두 명이 모이면 MatchRunner 시작
+// - 스레드 안전 X → 로비 잠금 안에서만 호출
 final class Matchmaker {
 
     private static final class Room {
@@ -27,7 +27,7 @@ final class Matchmaker {
         ClientSession host;
         ClientSession guest;
         final Set<ClientSession> ready = new HashSet<>();
-        String arena = Game.RANDOM_ARENA; // 방장이 고른 전장
+        String arena = Game.RANDOM_ARENA;
 
         Room(int id, String name, ClientSession host) {
             this.id = id;
@@ -54,7 +54,7 @@ final class Matchmaker {
         this.players = players;
     }
 
-    // 이미 경기·매칭 대기·방 안이면 오류를 보내고 true.
+    // 이미 경기·대기·방 안이면 오류 보내고 true
     private boolean rejectBusy(ClientSession c) {
         String busy = c.match() != null ? "경기 중입니다."
                 : queue.contains(c) ? "빠른 매칭 대기 중입니다. 먼저 취소하세요."
@@ -164,11 +164,11 @@ final class Matchmaker {
         if (room.guest != null && room.ready.size() == 2) {
             rooms.remove(room.id);
             broadcastRoomList();
-            startMatch(room.host, room.guest, room.arena); // 두 사람을 roomOf 에서 뺀다
+            startMatch(room.host, room.guest, room.arena); // 두 사람을 roomOf 에서 뺌
         }
     }
 
-    // 방장이 전장을 고른다. 바꾸면 두 사람 모두 준비가 풀린다(바뀐 전장을 보고 다시 준비).
+    // 방장이 전장 고름, 바꾸면 두 사람 준비 풀림
     void roomArena(ClientSession c, String arena) {
         Room room = roomOf.get(c);
         if (room == null || room.host != c) {
@@ -187,13 +187,13 @@ final class Matchmaker {
         sendRoomState(room);
     }
 
-    // 접속이 끊긴 사람을 대기열과 방에서 뺀다.
+    // 끊긴 사람을 대기열·방에서 뺌
     void leave(ClientSession c) {
         queue.remove(c);
         if (roomOf.containsKey(c)) roomLeave(c);
     }
 
-    // 대기열·방에서 이미 뺀 두 사람으로 경기를 시작한다. arena 가 무작위면 여기서 하나를 고른다.
+    // 경기 시작(무작위 전장이면 여기서 고름)
     private void startMatch(ClientSession a, ClientSession b, String arena) {
         if (Game.arena(arena) == null) {
             arena = Game.ARENAS.get(ThreadLocalRandom.current().nextInt(Game.ARENAS.size())).id();

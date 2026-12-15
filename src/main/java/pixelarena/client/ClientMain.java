@@ -37,8 +37,8 @@ import pixelarena.common.Net.Msg;
 
 // 클라이언트 진입점
 // - 화면 전환: 타이틀 → 메인(3탭) → 대전 → 결과
-// - 서버 연결: 이 PC의 서버(Game.HOST:Game.PORT)에 접속
-// - 입력·선택만 서버로 보내고, 판정은 하지 않는다
+// - 서버 연결: Game.HOST:Game.PORT
+// - 입력·선택만 보냄, 판정은 서버
 public final class ClientMain implements Connection.Listener {
 
     public static void main(String[] args) {
@@ -49,19 +49,18 @@ public final class ClientMain implements Connection.Listener {
                 // 기본 LAF
             }
             ClientMain app = new ClientMain(GameData.load(), findAssets(), Settings.load());
-            app.keys.useWindowsKeyState(); // 한 PC에 두 창: 포커스 없어도 대전 키를 받는다(1P/2P 키 자동)
+            app.keys.useWindowsKeyState(); // 포커스 없어도 대전 키 받음(1P/2P 자동)
             app.keys.decode(app.settings.get(app.keysSetting(), null));
             app.main.cards.refresh();
             Ui.clickSound = () -> app.playSound("click");
-            Thread warm = new Thread(() -> app.sound.preload(), "sound-preload"); // 첫 재생 때 멈칫하지 않게
+            Thread warm = new Thread(() -> app.sound.preload(), "sound-preload"); // 첫 재생 멈칫 방지
             warm.setDaemon(true);
             warm.start();
             app.showWindow();
         });
     }
 
-    // 그림 폴더: -Dpixelarena.assets → 현재 폴더의 assets → 실행 파일(jar) 옆·위 폴더의 assets.
-    // 배포 패키지에서 어디서 실행하든 그림을 찾게 한다.
+    // 그림 폴더: -Dpixelarena.assets → ./assets → jar 옆·위 폴더의 assets
     static File findAssets() {
         String prop = System.getProperty("pixelarena.assets");
         if (prop != null && !prop.isBlank()) return new File(prop);
@@ -75,12 +74,11 @@ public final class ClientMain implements Connection.Listener {
                 if (a.isDirectory()) return a;
             }
         } catch (Exception ignored) {
-            // 아래 기본값
         }
         return here;
     }
 
-    // 실행 파일 버전(jar 의 Implementation-Version). IDE 등에서 바로 돌리면 "dev".
+    // jar 의 Implementation-Version, IDE 실행이면 "dev"
     public static final String VERSION = Optional.ofNullable(ClientMain.class.getPackage().getImplementationVersion())
             .orElse("dev");
 
@@ -105,11 +103,11 @@ public final class ClientMain implements Connection.Listener {
     private String current = TITLE;
 
     boolean muted;
-    public String nickname;               // Welcome을 받은 뒤 설정
-    public int wins, losses, draws;       // 이 실행에서의 전적(닉네임이 바뀌면 0부터, 저장하지 않음)
+    public String nickname; // Welcome 뒤 설정
+    public int wins, losses, draws; // 이번 실행 전적(저장 안 함)
     private Connection conn;
 
-    // 경기 상태. 수신 스레드가 쓰고 EDT가 읽는다.
+    // 경기 상태: 수신 스레드가 쓰고 EDT 가 읽음
     public volatile Game.Snapshot snapshot;
     public volatile int mySlot;
     public volatile List<String> names = List.of("", "");
@@ -149,14 +147,14 @@ public final class ClientMain implements Connection.Listener {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keys);
         frame.setContentPane(root);
         frame.setGlassPane(fx);
-        frame.setIconImage(assets.image("ui/app_icon.png")); // 창·작업표시줄 아이콘
+        frame.setIconImage(assets.image("ui/app_icon.png"));
         frame.setMinimumSize(new Dimension(400, 600));
-        // 캔버스를 화면(작업표시줄 제외)에 맞춘 배율로 띄우는 크기
+        // 화면(작업표시줄 제외)에 맞춘 배율 크기
         root.setPreferredSize(BattleScreen.preferredWindowContent(frame.getGraphicsConfiguration()));
         frame.pack();
         frame.setLocationByPlatform(true);
         frame.setVisible(true);
-        // 창이 작업표시줄에 가리면 위로 올린다.
+        // 작업표시줄에 가리면 위로
         Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         Rectangle b = frame.getBounds();
         if (b.y + b.height > usable.y + usable.height) {
@@ -165,13 +163,13 @@ public final class ClientMain implements Connection.Listener {
     }
 
     void show(String screen) {
-        if (!screen.equals(current) && frame != null) fx.fadeIn(); // 화면이 바뀔 때 검은색에서 밝아진다
+        if (!screen.equals(current) && frame != null) fx.fadeIn(); // 화면 바뀔 때 페이드 인
         current = screen;
         cards.show(root, screen);
         if (frame != null) frame.setTitle(windowTitle());
     }
 
-    // 창 제목: 1P/2P와 (접속했으면) 닉네임.
+    // 창 제목: 1P/2P + 닉네임
     private String windowTitle() {
         String title = "Pixel Arena [" + keys.player() + "P]";
         return nickname == null ? title : title + " - " + nickname;
@@ -183,12 +181,12 @@ public final class ClientMain implements Connection.Listener {
         System.exit(0);
     }
 
-    // 위쪽 알림. warn = 오류(붉은 표), 아니면 안내(금색 표).
+    // 위쪽 알림(warn = 붉은 표, 아니면 금색)
     public void toast(String text, boolean warn) {
         if (frame != null) fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
     }
 
-    // 효과음. 음소거면 재생하지 않는다.
+    // 음소거면 재생 안 함
     public void playSound(String name) {
         playSound(name, 1f);
     }
@@ -197,7 +195,7 @@ public final class ClientMain implements Connection.Listener {
         if (!muted) sound.play(name, gain);
     }
 
-    // 우측 상단 음소거 토글(타이틀·메인). 상태는 앱 전체에서 하나.
+    // 우측 상단 음소거 토글(앱 전체 공통)
     public JToggleButton muteButton() {
         JToggleButton b = Ui.styled(new JToggleButton(), Ui.Style.NORMAL, 13);
         Runnable sync = () -> {
@@ -208,7 +206,7 @@ public final class ClientMain implements Connection.Listener {
             setMuted(b.isSelected());
             sync.run();
         });
-        // 다른 화면에서 바꾼 상태를 보일 때마다 맞춘다.
+        // 다른 화면에서 바꾼 상태 맞추기
         b.addHierarchyListener(e -> sync.run());
         sync.run();
         return b;
@@ -219,7 +217,7 @@ public final class ClientMain implements Connection.Listener {
         settings.put("muted", String.valueOf(muted));
     }
 
-    // 키 설정 저장 이름. 한 PC 두 창(1P/2P)은 따로 저장한다.
+    // 키 설정 저장 이름(1P/2P 따로)
     String keysSetting() {
         return "keys." + keys.player();
     }
@@ -230,7 +228,7 @@ public final class ClientMain implements Connection.Listener {
 
     // ===== 서버 연결 =====
 
-    // 타이틀에서 '시작'. 처음이면 이 PC의 서버(Game.HOST:Game.PORT)에 접속하고, 이미 접속돼 있으면 닉네임만 다시 보낸다.
+    // 타이틀 '시작': 처음이면 접속, 이미 접속돼 있으면 닉네임만 다시 보냄
     public void start(String nick) {
         if (conn != null) {
             conn.send(new Net.Hello(nick));
@@ -263,7 +261,7 @@ public final class ClientMain implements Connection.Listener {
         if (conn != null) conn.send(msg);
     }
 
-    // 수신 스레드. 매 틱 오는 상태·이벤트는 바로 저장하고, 나머지는 EDT로 넘긴다.
+    // 수신 스레드: State·Event 는 바로 저장, 나머지는 EDT 로
     @Override
     public void onMessage(Connection c, Msg msg) {
         switch (msg) {
@@ -286,7 +284,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.Welcome w -> {
                 if (!w.nickname().equals(nickname)) wins = losses = draws = 0;
                 nickname = w.nickname();
-                settings.put("nickname", nickname); // 서버가 받아 준 닉네임만 다음 실행에 남긴다
+                settings.put("nickname", nickname); // 서버가 받아 준 닉네임만 저장
                 main.onWelcome();
                 show(MAIN);
             }
@@ -301,13 +299,13 @@ public final class ClientMain implements Connection.Listener {
             case Net.RoomList r -> main.onRoomList(r.rooms());
             case Net.RoomState r -> main.onRoomState(r);
             case Net.MatchStart m -> {
-                main.onQueue(false); // 매칭 대기 끝
+                main.onQueue(false);
                 battle.start(m);
                 show(BATTLE);
                 playSound("match_start");
             }
             case Net.Result r -> {
-                // 바로 넘어가지 않고 마지막 화면(쓰러지는 동작)을 보여 준 뒤 페이드아웃 → 결과 화면.
+                // 마지막 화면(쓰러짐)을 보여 준 뒤 결과 화면
                 boolean knockedOut = r.hpLeft().stream().anyMatch(hp -> hp <= 0);
                 Outcome outcome = Outcome.of(r.winnerSlot(), mySlot);
                 switch (outcome) {
@@ -323,7 +321,6 @@ public final class ClientMain implements Connection.Listener {
                 });
             }
             default -> {
-                // 그 밖의 메시지는 없음
             }
         }
     }
@@ -341,7 +338,7 @@ public final class ClientMain implements Connection.Listener {
         });
     }
 
-    // 결과 화면에서 메인으로 돌아갈 때.
+    // 결과 → 메인
     public void backToMain() {
         main.showTab(MainScreen.MATCH);
         show(MAIN);

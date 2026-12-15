@@ -12,14 +12,14 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 노바
-// - 기본 공격: 상대 위치(숨었으면 상대 진영 안 무작위)에 고정된 조준선 → aimDelayMs 뒤 레이저, 원형 피해
+// - 기본 공격: 상대 위치(숨었으면 무작위)에 조준선 → aimDelayMs 뒤 레이저, 원형 피해
 // - 궁극기: durationMs 동안 강화(이동 속도, 기본 공격 쿨타임·범위·피해)
 public final class Nova extends GameCharacter {
 
-    private static final double LASER_MS = 300; // 격발 뒤 레이저가 남는 시간
+    private static final double LASER_MS = 300; // 격발 뒤 레이저 시간
     private static final double BLAST_MS = 300;
 
-    private final List<Battle.Mark> aims = new ArrayList<>(); // 생긴 순간 자리에 고정된 조준선
+    private final List<Battle.Mark> aims = new ArrayList<>(); // 생긴 자리에 고정
 
     public Nova(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
@@ -27,7 +27,7 @@ public final class Nova extends GameCharacter {
 
     @Override
     protected boolean basicAttack(Battle battle) {
-        aims.add(battle.markOpponent(this, basicSkill().param("aimDelayMs"))); // 숨었으면 상대 진영 아무 데
+        aims.add(battle.markOpponent(this, basicSkill().param("aimDelayMs")));
         return true;
     }
 
@@ -39,14 +39,14 @@ public final class Nova extends GameCharacter {
         apply(StatusEffect.BASIC_COOLDOWN_DOWN, ms, ult.param("basicCooldownPercent") / 100.0);
         apply(StatusEffect.BASIC_RADIUS_UP, ms, ult.param("basicRadiusPercent") / 100.0);
         apply(StatusEffect.BASIC_DAMAGE_UP, ms, ult.param("basicDamagePercent") / 100.0);
-        apply(StatusEffect.EMPOWERED, ms, 0); // 화면 오라·강화 폭발 그림
+        apply(StatusEffect.EMPOWERED, ms, 0); // 오라·강화 폭발 그림
     }
 
     private double radius() {
         return basicSkill().radius() * (1 + value(StatusEffect.BASIC_RADIUS_UP));
     }
 
-    // 시간이 다 된 조준선 격발: 레이저·폭발 이펙트, 원 범위에 맞으면 피해.
+    // 시간 된 조준선 격발: 레이저·폭발, 원 범위 피해
     @Override
     protected void update(double dt, double dtMs, Battle battle) {
         aims.removeIf(aim -> {

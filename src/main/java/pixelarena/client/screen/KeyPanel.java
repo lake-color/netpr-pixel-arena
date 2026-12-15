@@ -32,7 +32,7 @@ import pixelarena.client.Keys;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Action;
 
-// 키 설정 창(메인 화면 위쪽 바의 '키 설정' 버튼으로 연다)
+// 키 설정 창(위쪽 바 '키 설정')
 final class KeyPanel extends JPanel {
     private final ClientMain app;
     private final Runnable onChange;
@@ -105,7 +105,7 @@ final class KeyPanel extends JPanel {
         refresh();
     }
 
-    // 키 이름을 키캡 모양으로(글자색 = 테두리색: 충돌은 빨강, 입력 대기는 파랑).
+    // 키캡(충돌 = 빨강, 입력 대기 = 파랑)
     private static JLabel keyCap() {
         JLabel l = new JLabel(" ") {
             @Override
@@ -154,7 +154,7 @@ final class KeyPanel extends JPanel {
         dialog.toFront();
     }
 
-    // 매칭 대기·방에 있는 동안은 바꿀 수 없다.
+    // 매칭·방 안에서는 못 바꿈
     void setLocked(boolean locked) {
         cancelCapture();
         editors.forEach(e -> e.setEnabled(!locked));
@@ -186,7 +186,7 @@ final class KeyPanel extends JPanel {
                 }
                 cancelCapture();
             }
-            return true; // 지정 중에는 다른 컴포넌트로 키를 넘기지 않는다
+            return true; // 지정 중엔 키를 넘기지 않음
         };
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(capture);
     }

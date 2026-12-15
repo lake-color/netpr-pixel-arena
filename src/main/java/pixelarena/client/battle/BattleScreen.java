@@ -38,46 +38,45 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
 // 대전 화면
-// - 서버가 보낸 상태를 그리기만 한다
-// - 누른 키를 서버로 보낸다(바뀌었을 때 + 0.1초마다)
-// - 내 캐릭터가 항상 아래: 슬롯 1은 전장을 180도 돌려서 본다(viewX / viewY)
+// - 서버가 보낸 상태를 그리기만 함
+// - 누른 키 전송(바뀌었을 때 + 0.1초마다)
+// - 내 캐릭터는 항상 아래: 슬롯 1은 180도 돌려 봄(viewX / viewY)
 // - 그리는 순서: 전장 → 바닥 이펙트 → 투사체 → 캐릭터 → 위 이펙트 → HUD → 컷인 → 연출
-//   (이펙트 = EffectRenderer, HUD = Hud, 컷인 = CutinRenderer, 연출 = BattleOverlay)
 public final class BattleScreen extends JPanel {
-    // 캔버스 384×720 = 전장 384×624(벽 포함) + HUD 96. 창 크기에 맞춰 키운다(pixelScale).
+    // 캔버스 384×720 = 전장 384×624 + HUD 96, 창에 맞춰 키움
     public static final int VIEW_W = 384;
     public static final int VIEW_H = 720;
     static final int HUD_HEIGHT = 96;
     public static final int ARENA_H = VIEW_H - HUD_HEIGHT;
-    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;  // 24
-    public static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2; // 24
+    static final int WALL_X = (VIEW_W - Game.FIELD_WIDTH) / 2;
+    public static final int WALL_Y = (ARENA_H - Game.FIELD_HEIGHT) / 2;
     private static final long FLASH_NANOS = 350_000_000L;
     private static final boolean DEBUG = Boolean.getBoolean("pixelarena.debug");
 
     private record Flash(double x, double y, boolean big, boolean onMe, long start) {
     }
 
-    // 캐릭터 동작 상태(슬롯별). 이동은 화면 위치 변화로, 공격·피격·쓰러짐은 서버 이벤트로 정한다.
+    // 캐릭터 동작 상태(이동 = 화면 위치 변화, 공격·피격·쓰러짐 = 서버 이벤트)
     private static final class Motion {
         double x = Double.NaN;
         double y;
         long movedAt = Long.MIN_VALUE / 2;
         boolean left;
-        String action;   // "attack" / "hit"
+        String action; // "attack" / "hit"
         long actionAt;
         boolean down;
         long downAt;
-        String syncedAim; // 노바: 공격 동작을 이미 맞춘 조준선
-        long hitAt = Long.MIN_VALUE / 2; // 마지막으로 맞은 시각(피격 동작·붉은 번쩍임)
+        String syncedAim; // 노바: 이미 맞춘 조준선
+        long hitAt = Long.MIN_VALUE / 2; // 마지막 피격 시각
     }
 
-    private static final long WALK_HOLD_MS = 100; // 마지막 이동 후 이만큼은 걷는 동작 유지
-    private static final float HIT_GAIN = 0.45f;   // 피격음 크기(자주 나서 작게)
-    private static final long HIT_FLASH_MS = 180; // 피격 시 붉은 번쩍임 시간
+    private static final long WALK_HOLD_MS = 100; // 마지막 이동 후 걷기 유지
+    private static final float HIT_GAIN = 0.45f; // 피격음 크기
+    private static final long HIT_FLASH_MS = 180; // 피격 번쩍임
 
     private final ClientMain app;
-    private String arena = "";        // 이번 경기 전장 id (MatchStart)
-    private BufferedImage background; // 전장 그림. 경기마다 다시 고른다
+    private String arena = ""; // MatchStart 의 전장 id
+    private BufferedImage background;
     private final Timer timer = new Timer(1000 / 60, e -> frame());
     private final List<Flash> flashes = new ArrayList<>();
     private final Motion[] motions = {new Motion(), new Motion()};
@@ -88,21 +87,21 @@ public final class BattleScreen extends JPanel {
     private final CutinRenderer cutins;
     private final Hud hud;
     final BattleOverlay overlay;
-    private int introCue; // 시작 연출 효과음: 0 아직, 1 READY 냄, 2 FIGHT 냄
-    private long lastTickSecond = -1; // 남은 시간 초읽기 효과음을 낸 초
+    private int introCue; // 0 아직, 1 READY, 2 FIGHT
+    private long lastTickSecond = -1; // 초읽기 소리를 낸 초
     private final Map<BufferedImage, BufferedImage> mirroredAura = new IdentityHashMap<>();
-    private final Map<BufferedImage, BufferedImage> silhouettes = new IdentityHashMap<>(); // 피격 번쩍임용 붉은 실루엣
-    // 동작·이펙트용 시계. 궁극기 정지 중에는 흐르지 않는다.
+    private final Map<BufferedImage, BufferedImage> silhouettes = new IdentityHashMap<>(); // 피격용 붉은 실루엣
+    // 동작·이펙트 시계(궁극기 정지 중엔 멈춤)
     private long animClock;
     private long lastRealMs = -1;
 
-    // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
-    // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게.
+    // 종료 연출: 마지막 화면을 잠시 보여 준 뒤 어둡게
+    // - 쓰러짐이면 더 길게
     private static final long KO_HOLD_MS = 3500;
-    private static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
+    private static final long END_HOLD_MS = 1000; // 시간 종료·기권·끊김
     private static final long END_FADE_MS = 800;
-    private Runnable onEnded;   // null 이 아니면 종료 연출 중
-    private long endingAt;      // Ui.millis()
+    private Runnable onEnded; // null 아니면 종료 연출 중
+    private long endingAt;
     private long endHoldMs;
 
     public BattleScreen(ClientMain app) {
@@ -127,7 +126,7 @@ public final class BattleScreen extends JPanel {
         });
     }
 
-    // 서버가 알려 준 경기 시작: 전장, 두 사람 닉네임·캐릭터, 시작 연출 시간.
+    // 경기 시작: 전장, 닉네임·캐릭터, 연출 시간
     public void start(Net.MatchStart m) {
         overlay.start(m.introMs());
         introCue = m.introMs() > 0 ? 0 : 2;
@@ -140,7 +139,7 @@ public final class BattleScreen extends JPanel {
         motions[1] = new Motion();
         lastMask = -1;
         onEnded = null;
-        cutins.reset(); // 이번 대전 캐릭터를 다시 확인해 컷신 그림을 준비한다
+        cutins.reset(); // 이번 캐릭터의 컷신 그림 준비
         timer.start();
     }
 
@@ -149,7 +148,7 @@ public final class BattleScreen extends JPanel {
         timer.stop();
     }
 
-    // 경기가 끝났다: 입력은 더 보내지 않고, 잠시 보여 준 뒤 페이드아웃하고 then 을 부른다(화면 스레드).
+    // 경기 끝: 입력 멈춤 → 잠시 뒤 페이드아웃 → then(EDT)
     public void finish(boolean knockedOut, Net.Result r, Runnable then) {
         Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
         if (knockedOut) {
@@ -179,7 +178,7 @@ public final class BattleScreen extends JPanel {
             repaint();
             return;
         }
-        if (introCue == 0 && overlay.readyShown()) { // 시작 연출 효과음
+        if (introCue == 0 && overlay.readyShown()) { // 시작 연출 소리
             introCue = 1;
             app.playSound("ready");
         }
@@ -203,7 +202,7 @@ public final class BattleScreen extends JPanel {
         repaint();
     }
 
-    // ===== 시점 변환: 그릴 때만 쓴다. 서버 좌표는 바꾸지 않는다. =====
+    // ===== 시점 변환(그릴 때만, 서버 좌표는 그대로) =====
 
     public static double viewX(int mySlot, double worldX) {
         return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
@@ -226,7 +225,7 @@ public final class BattleScreen extends JPanel {
         }
         if (background == null) background = app.assets.image("arenas/" + arena + ".png");
         tickClock(snap.freezeLeftMs() > 0);
-        // 물리 픽셀 기준 배율과 위치(Windows 배율 무시).
+        // 물리 픽셀 기준 배율·위치
         AffineTransform t = g.getTransform();
         double dpi = t.getScaleX();
         int physW = (int) Math.floor(getWidth() * dpi);
@@ -236,49 +235,49 @@ public final class BattleScreen extends JPanel {
         int arenaH = (int) Math.round(ARENA_H * s);
         int px = (physW - w) / 2;
         int py = (physH - (int) Math.round(VIEW_H * s)) / 2;
-        cutins.prepare(snap, me, s); // 컷인 그림은 백그라운드에서 미리 준비(새 캐릭터·새 배율일 때만)
+        cutins.prepare(snap, me, s); // 컷인 그림은 백그라운드에서 준비
         overlay.observe(snap, me);
-        // 캔버스를 키운 그림이 아니라 화면 배율 그대로 직접 그린다(소수배여도 흐려지지 않게). 도트는 최근접.
+        // 화면 배율로 직접 그림(소수배도 선명), 도트는 최근접
         Graphics2D f = canvas(g0, t, px, py, s);
         f.clipRect(0, 0, VIEW_W, ARENA_H);
-        f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 전장이 흔들린다
+        f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 흔들림
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        if (background != null) Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false); // 2배 크기 그림을 곱게 줄여 그린다
-        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표 = 바닥
+        if (background != null) Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false);
+        f.translate(WALL_X, WALL_Y); // 이하 월드 좌표
         collectFlashes(me);
         int sign = Game.viewSign(me);
         effects.draw(f, snap, me, true); // 바닥: 피격선, 박힌 비도
         for (Game.ProjectileView p : snap.projectiles()) {
             effects.drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, me);
         }
-        // 숨은 상대(류헌 궁극기)는 서버가 보내지 않으므로 목록에 없다.
-        thronedSlots.clear(); // 페르세포네 궁극기: 왕좌에 앉은 캐릭터는 8행 6열 그림으로
+        // 숨은 상대는 목록에 없음
+        thronedSlots.clear(); // 왕좌에 앉은 캐릭터는 왕좌 그림으로
         for (Game.EffectView e : snap.effects()) {
             if (e.kind() == EffectKind.PERSEPHONE_THRONE) thronedSlots.add(e.ownerSlot());
         }
         for (Game.PlayerView p : snap.players()) {
             drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.slot() == me);
         }
-        effects.draw(f, snap, me, false); // 캐릭터 위: 조준선, 레이저, 타격, 비도
+        effects.draw(f, snap, me, false); // 위: 조준선, 레이저, 타격, 비도
         drawFlashes(f);
         overlay.drawWorld(f);
         f.dispose();
 
         Game.PlayerView mine = snap.player(me);
-        if (mine != null) { // HUD: 전장 아래 96px
+        if (mine != null) { // HUD(전장 아래 96px)
             Graphics2D h = canvas(g0, t, px, py + arenaH, s);
             hud.draw(h, mine, snap.timeLeftMs(), overlay.trail(me, Hud.hpRatio(mine)));
             h.dispose();
         }
-        if (!snap.cutins().isEmpty()) { // 궁극기 컷인: 캔버스 전체 위에
+        if (!snap.cutins().isEmpty()) { // 컷인(캔버스 전체)
             Graphics2D c = canvas(g0, t, px, py, s);
             cutins.draw(c, snap, me);
             c.dispose();
         }
         Graphics2D o = canvas(g0, t, px, py, s);
-        overlay.drawCanvas(o, snap, me); // 상대 체력 막대, 붉은 가장자리, 시작·끝 문구
+        overlay.drawCanvas(o, snap, me); // 상대 체력, 붉은 가장자리, 시작·끝 문구
         o.dispose();
-        if (onEnded != null) { // 종료 연출: 잠시 뒤 화면 전체가 어두워진다
+        if (onEnded != null) { // 종료 연출: 어두워짐
             double fade = Ui.clamp01((endingMs() - endHoldMs) / (double) END_FADE_MS);
             if (fade > 0) {
                 g.setColor(Ui.black((int) Math.round(255 * fade)));
@@ -288,8 +287,7 @@ public final class BattleScreen extends JPanel {
         g.dispose();
     }
 
-
-    // 캔버스 좌표로 그리는 Graphics: 물리 픽셀 (px, py)에서 시작해 배율 s. 호출자가 dispose.
+    // 캔버스 좌표 Graphics(시작 (px, py), 배율 s), 호출자가 dispose
     private static Graphics2D canvas(Graphics g0, AffineTransform t, int px, int py, double s) {
         Graphics2D c = Ui.smooth(g0);
         c.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
@@ -297,61 +295,60 @@ public final class BattleScreen extends JPanel {
         return c;
     }
 
-    // 캔버스 VIEW_W×VIEW_H를 물리 픽셀 영역에 맞추는 배율.
-    // 정수배로 화면의 90% 이상을 채우면 정수배(가장 선명), 아니면 꽉 차는 소수배. 1배보다 작아지면 작은 소수배 그대로.
+    // 캔버스를 물리 픽셀에 맞추는 배율
+    // - 정수배로 90% 이상 채우면 정수배, 아니면 소수배
     static double pixelScale(int physW, int physH) {
         double fit = Math.min(physW / (double) VIEW_W, physH / (double) VIEW_H);
         int k = (int) Math.floor(fit);
         return k >= 1 && k / fit >= 0.9 ? k : fit;
     }
 
-    // 창 크기: 사용 가능한 화면(작업표시줄 제외)에 맞춘 배율로 캔버스를 띄우는 크기.
+    // 창 크기: 작업표시줄 제외 화면에 맞춘 배율
     public static Dimension preferredWindowContent(GraphicsConfiguration gc) {
         double dpi = gc.getDefaultTransform().getScaleX();
         Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40: 제목 표시줄
+        double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40 = 제목 표시줄
         return new Dimension((int) Math.ceil(VIEW_W * s / dpi), (int) Math.ceil(VIEW_H * s / dpi));
     }
 
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, boolean mine) {
         int hw = Game.BODY_HALF_W;
         int hh = Game.BODY_HALF_H;
-        // 내 캐릭터는 뒷모습, 상대는 정면. 동작(대기·이동·공격·피격·쓰러짐)은 시트에서 고른다.
-        // 판정: 몸통 사각형 24×38(위치 = 사각형 중심), 발밑 = 사각형 아래 변.
+        // 내 캐릭터 = 뒷모습, 상대 = 정면
         Sprites sprites = app.assets.sprites(p.characterId());
         BufferedImage img = pose(sprites, p.slot(), x, y, mine);
         int left = (int) Math.round(x - Sprites.CELL / 2.0);
-        int top = (int) Math.round(y + hh - Sprites.FOOT_Y); // 칸의 발바닥 y = 60, 그림자는 그림에 들어 있다
+        int top = (int) Math.round(y + hh - Sprites.FOOT_Y); // 발바닥 y = 60
         BufferedImage throne = thronedSlots.contains(p.slot()) ? sprites.fx("throne") : null;
-        if (throne != null) { // 페르세포네 궁극기: 가시 왕좌(아치)를 캐릭터 뒤에, 조금 크게
+        if (throne != null) { // 페르세포네 왕좌(캐릭터 뒤, 조금 크게)
             int size = (int) (Sprites.CELL * 1.25);
             g.drawImage(throne, (int) Math.round(x - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
         }
         Composite saved = g.getComposite();
-        if (p.hidden()) { // 류헌 궁극기: 내 화면에서만 반투명하게 보인다
+        if (p.hidden()) { // 류헌 숨음: 내 화면에서만 반투명
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
         }
         g.drawImage(img, left, top, null);
         long sinceHit = nowMs() - motions[p.slot()].hitAt;
-        if (sinceHit < HIT_FLASH_MS) { // 피격: 캐릭터가 붉게 번쩍인다
+        if (sinceHit < HIT_FLASH_MS) { // 피격: 붉게 번쩍임
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                     0.75f * (1 - sinceHit / (float) HIT_FLASH_MS)));
             g.drawImage(silhouette(img), left, top, null);
         }
         BufferedImage aura = p.empowered() ? sprites.fx("aura", (int) (nowMs() / 120 % 2)) : null;
         if (aura != null && !mine && sprites.mirrorFront()) {
-            aura = mirroredAura.computeIfAbsent(aura, Sprites::flipped); // 반전한 정면 그림에 맞춘다
+            aura = mirroredAura.computeIfAbsent(aura, Sprites::flipped); // 반전한 정면에 맞춤
         }
-        if (aura != null) { // 노바 궁극기 오라: 두 장 번갈아, 캐릭터 위에 반투명하게
+        if (aura != null) { // 노바 궁극기 오라(두 장 번갈아, 반투명)
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
             g.drawImage(aura, left, top, null);
         }
         g.setComposite(saved);
-        if (DEBUG) { // 판정 사각형(개발 확인용: -Dpixelarena.debug=true)
+        if (DEBUG) { // 판정 사각형(-Dpixelarena.debug=true)
             g.setColor(Ui.alpha(mine ? Ui.MINE : Ui.ENEMY, 150));
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
         }
-        double r = 50 - hh; // 이름·체력바를 머리 위로 (64칸 캐릭터 키 50)
+        double r = 50 - hh; // 이름·체력바를 머리 위로(키 50)
         Ui.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
@@ -361,21 +358,21 @@ public final class BattleScreen extends JPanel {
             g.fillRect(bx, by, bw, 3);
             g.setColor(Ui.ENEMY);
             g.fillRect(bx, by, (int) (bw * Hud.hpRatio(p)), 3);
-            if (p.shield() > 0) { // 보호막: 체력바 위에 흰 막대
+            if (p.shield() > 0) { // 보호막: 흰 막대
                 g.setColor(Ui.PALE);
                 g.fillRect(bx, by - 2, (int) (bw * Hud.shieldRatio(p)), 2);
             }
         }
     }
 
-    // 이번 프레임에 그릴 동작. 우선순위: 쓰러짐 > 피격 > 공격 > 이동 > 대기.
-    // 공격은 발사 프레임에 실제 공격이 나가므로 움직이는 중에도 끝까지 보여 준다(걷기 그림은 제자리 동작이라 미끄러지듯 보임).
+    // 이번 프레임 동작: 쓰러짐 > 피격 > 공격 > 이동 > 대기
+    // - 공격은 발사 프레임에 나가므로 이동 중에도 끝까지
     private BufferedImage pose(Sprites sprites, int slot, double x, double y, boolean mine) {
         Motion m = motions[slot];
         long now = nowMs();
         if (!Double.isNaN(m.x) && (Math.abs(x - m.x) > 0.01 || Math.abs(y - m.y) > 0.01)) {
             m.movedAt = now;
-            if (Math.abs(x - m.x) > 0.01) m.left = x < m.x; // 화면 기준 왼쪽/오른쪽
+            if (Math.abs(x - m.x) > 0.01) m.left = x < m.x; // 화면 기준 좌우
         }
         m.x = x;
         m.y = y;
@@ -401,7 +398,7 @@ public final class BattleScreen extends JPanel {
         return animClock;
     }
 
-    // 노바: 격발 순간에 공격 동작의 발사 프레임이 오도록, 이펙트 쪽(EffectRenderer.syncShot)이 시작 시각을 정해 준다. 같은 조준선은 한 번만.
+    // 노바: 격발 순간에 발사 프레임이 오게(시작 시각은 EffectRenderer.syncShot), 조준선마다 한 번
     private void startAttack(int slot, String aimKey, long atMs) {
         Motion m = motions[slot];
         if (!aimKey.equals(m.syncedAim)) {
@@ -411,7 +408,7 @@ public final class BattleScreen extends JPanel {
         }
     }
 
-    // 피격 번쩍임용: 그림 모양 그대로 붉게 칠한 실루엣.
+    // 그림 모양 그대로 붉은 실루엣
     private BufferedImage silhouette(BufferedImage src) {
         return silhouettes.computeIfAbsent(src, s -> {
             BufferedImage out = new BufferedImage(s.getWidth(), s.getHeight(), BufferedImage.TYPE_INT_ARGB);
@@ -434,9 +431,9 @@ public final class BattleScreen extends JPanel {
             Motion m = motions[e.slot()];
             if (e.type() == EventType.ABILITY_USED) {
                 String cue = castSound(e.abilityId());
-                if (cue != null) app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 조금 작게
+                if (cue != null) app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 작게
                 if (e.abilityId().equals("nova_basic")) {
-                    continue; // 노바 기본 공격 동작은 조준선이 생길 때가 아니라 격발 시점에 맞춘다(EffectRenderer.syncShot)
+                    continue; // 노바 기본 공격은 격발 때 맞춤(syncShot)
                 }
                 m.action = "attack";
                 m.actionAt = nowMs();
@@ -459,9 +456,9 @@ public final class BattleScreen extends JPanel {
         flashes.removeIf(f -> now - f.start() > FLASH_NANOS);
     }
 
-    // 기술을 쓸 때 소리: 카드 → 종류 이름(투사체는 "cast"). 기본 공격·궁극기는 소리 없음.
+    // 기술 소리: 카드 → 종류 이름(투사체 "cast"), 기본 공격·궁극기는 없음
     private String castSound(String skillId) {
-        GameData.Card card = app.data.card(skillId); // 카드의 스킬 ID = 카드 ID
+        GameData.Card card = app.data.card(skillId); // 카드 ID = 스킬 ID
         return card == null ? null : card.kind().equals("projectile") ? "cast" : card.kind();
     }
 

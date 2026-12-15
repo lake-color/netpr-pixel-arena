@@ -13,29 +13,28 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 페르세포네
-// - 기본 공격: castMs 뒤(GameCharacter 가 기다림) 손끝 줄을 따라 정면 벽까지 빔 → 맞으면 피해 + 속박(ROOT)
-// - 궁극기: 큰 보호막(궁극기가 끝나면 사라짐) + 왕좌에 앉음(CHANNELING: 이동·기본 공격 멈춤) + 상대 진영에 밤
-//   → 대각선 참격 slashCount 번(둔화 SLOW) → 마지막 큰 참격
+// - 기본 공격: castMs 뒤 손끝 줄을 따라 정면 벽까지 빔 → 피해 + 속박(ROOT)
+// - 궁극기: 큰 보호막(끝나면 사라짐) + 왕좌(CHANNELING) + 상대 진영에 밤
+//   → 대각선 참격 slashCount 번(둔화) → 마지막 큰 참격
 public final class Persephone extends GameCharacter {
 
-    private static final double BEAM_MS = 250;          // 빔이 남는 시간
-    private static final double BURST_MS = 400;         // 빔 적중 이펙트(꽃)
-    private static final double SLASH_MS = 350;         // 참격 이펙트
-    private static final double FINAL_MS = 600;         // 마지막 큰 참격 이펙트
-    private static final double SLASH_MARGIN = 10;      // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리
-    private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도)
+    private static final double BEAM_MS = 250; // 빔 시간
+    private static final double BURST_MS = 400; // 빔 적중(꽃)
+    private static final double SLASH_MS = 350; // 참격
+    private static final double FINAL_MS = 600; // 마지막 큰 참격
+    private static final double SLASH_MARGIN = 10; // 참격선과 진영 위아래 끝 거리
+    private static final double SLASH_MIN_SLOPE = 0.25; // 최소 기울기(약 14도)
 
-    // 궁극기 진행(밤). nightMs 기준으로 참격·마지막 참격 시각을 정한다. 밤(약 5초)이 쿨타임보다 짧아 한 번에 하나뿐이다.
-    // 궁극기 정지(컷신)가 끝난 뒤 firstSlashDelayMs 가 지나야 첫 참격 예고가 뜬다.
+    // 궁극기 진행(밤), nightMs 기준으로 참격 시각 정함
+    // - 정지가 끝나고 firstSlashDelayMs 뒤 첫 예고
     private boolean night;
-    private double nightMs;     // 0이 되면 첫 참격 예고
-    private int slashesIssued;  // 예고를 시작한 참격 수
-    private final List<Battle.Mark> slashes = new ArrayList<>(); // 참격 예고: 좌우 벽을 잇는 선
+    private double nightMs; // 0 = 첫 참격 예고
+    private int slashesIssued; // 예고 시작한 참격 수
+    private final List<Battle.Mark> slashes = new ArrayList<>(); // 좌우 벽을 잇는 예고선
 
     public Persephone(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
     }
-
 
     @Override
     protected void ultimateAttack(Battle battle) {
@@ -59,7 +58,7 @@ public final class Persephone extends GameCharacter {
             if (nightMs >= finalAt(ult)) {
                 night = false;
                 remove(StatusEffect.CHANNELING);
-                setShield(0); // 남은 보호막은 궁극기와 함께 사라진다
+                setShield(0); // 보호막은 궁극기와 함께 사라짐
                 finalSlash(battle);
             }
         }
@@ -70,17 +69,17 @@ public final class Persephone extends GameCharacter {
             GameCharacter target = battle.opponent(this);
             if (Hitbox.line(sl.x, sl.y, sl.x2, sl.y2, width, target)) {
                 battle.damage(this, target, ult.id(), (int) ult.param("slashDamage"), target.x(), target.y());
-                target.apply(StatusEffect.SLOW, ult.param("slowMs"), ult.param("slowPercent") / 100.0); // 둔화는 이 참격에만
+                target.apply(StatusEffect.SLOW, ult.param("slowMs"), ult.param("slowPercent") / 100.0); // 둔화는 참격만
             }
             return true;
         });
     }
 
-    // 손끝 줄을 따라 정면 벽까지 곧은 레이저(즉시). 닿으면 피해 + 그 자리에 꽃 이펙트 + 속박.
+    // 손끝 줄 → 정면 벽 빔(즉시): 피해 + 꽃 + 속박
     @Override
     protected boolean basicAttack(Battle battle) {
         GameData.Skill basic = basicSkill();
-        double bx = handX(basic.param("beamOffsetX")); // 판정선 = 손끝 줄
+        double bx = handX(basic.param("beamOffsetX"));
         double y0 = y() + Game.forwardY(slot()) * Game.BODY_HALF_H;
         double wall = enemyWallY();
         double width = basic.param("beamWidth");
@@ -95,14 +94,14 @@ public final class Persephone extends GameCharacter {
         return true;
     }
 
-    // 마지막 큰 참격 시각(밤이 시작된 뒤 ms): 마지막 참격이 벤 뒤 finalDelayMs + 밝아지는 finalWarnMs.
+    // 마지막 참격 시각(밤 시작 후 ms)
     public static double finalAt(GameData.Skill ult) {
         double lastSlash = (ult.param("slashCount") - 1) * ult.param("slashIntervalMs") + ult.param("slashWarnMs");
         return lastSlash + ult.param("finalDelayMs") + ult.param("finalWarnMs");
     }
 
-    // 참격 하나 예고: 상대 위치(숨었거나 쓰러졌으면 상대 진영 안 무작위)를 지나고, 좌우 벽을 잇고,
-    // 상대 진영 밖으로 넘어가지 않는 대각선. 기울기는 가능한 범위에서 무작위.
+    // 참격 예고: 상대 위치(숨었으면 무작위)를 지나 좌우 벽을 잇는 대각선
+    // - 상대 진영 밖으로 안 넘어감, 기울기는 무작위
     private void issueSlash(Battle battle) {
         GameCharacter target = battle.opponent(this);
         Random random = battle.random();
@@ -119,13 +118,13 @@ public final class Persephone extends GameCharacter {
             ty = target.y();
         }
         tx = Hitbox.clamp(tx, 1, w - 1);
-        ty = Hitbox.clamp(ty, top, bottom); // 상대가 내 진영에 들어와 있어도 선은 상대 진영 안에
+        ty = Hitbox.clamp(ty, top, bottom); // 선은 항상 상대 진영 안
         double slope = slashSlope(tx, ty, top, bottom, w, random);
         slashes.add(new Battle.Mark(0, ty - slope * tx, w, ty + slope * (w - tx), ultimateSkill().param("slashWarnMs")));
     }
 
-    // (tx, ty)를 지나는 선의 좌우 끝(x = 0, x = w)이 [top, bottom] 안에 들도록 하는 기울기 중 무작위.
-    // 최소 기울기를 지킬 수 없으면(위아래 끝 가까이) 가능한 가장 큰 기울기.
+    // (tx, ty)를 지나고 양 끝이 [top, bottom] 안인 기울기 중 무작위
+    // - 최소 기울기가 안 되면 가능한 가장 큰 값
     private static double slashSlope(double tx, double ty, double top, double bottom, double w, Random random) {
         double lo = Math.max((ty - bottom) / tx, (top - ty) / (w - tx));
         double hi = Math.min((ty - top) / tx, (bottom - ty) / (w - tx));
@@ -138,7 +137,7 @@ public final class Persephone extends GameCharacter {
         return lo + random.nextDouble() * (-SLASH_MIN_SLOPE - lo);
     }
 
-    // 상대 진영 세로 중앙 기준, 높이 finalHeightPercent% 가로 띠 전체에 1회 피해(둔화 없음).
+    // 상대 진영 중앙의 가로 띠(높이 finalHeightPercent%)에 한 번 피해
     private void finalSlash(Battle battle) {
         GameData.Skill ult = ultimateSkill();
         double cy = Game.enemyHalfTop(slot()) + Game.FIELD_HEIGHT / 4.0;
@@ -150,7 +149,7 @@ public final class Persephone extends GameCharacter {
         }
     }
 
-    // 밤(바닥) → 왕좌 → 참격 예고 순서. (그 뒤에 Battle이 상대의 속박 표시를 넣는다)
+    // 밤 → 왕좌 → 참격 예고 순서
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         GameData.Skill ult = ultimateSkill();
@@ -166,6 +165,6 @@ public final class Persephone extends GameCharacter {
             out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x, sl.y, sl.x2, sl.y2,
                     ult.param("slashWidth"), sl.progress()));
         }
-        // 상대에게 건 속박(ROOT) 표시는 공통(GameCharacter.addStatusEffects)이 이 바로 뒤에 넣는다.
+        // 속박 표시는 GameCharacter.addStatusEffects 가 바로 뒤에 넣음
     }
 }

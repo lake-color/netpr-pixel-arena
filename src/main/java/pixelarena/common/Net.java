@@ -41,11 +41,11 @@ public final class Net {
     public record RoomReady(boolean ready) implements Msg {
     }
 
-    // 방장만: 전장 고르기. arena = Game.ARENAS 의 id 또는 Game.RANDOM_ARENA.
+    // 방장만, arena = 전장 id 또는 RANDOM_ARENA
     public record RoomArena(String arena) implements Msg {
     }
 
-    // 누르고 있는 Game.Action 비트 마스크. 누가 보냈는지는 서버가 연결로 판단한다.
+    // 누르고 있는 Action 비트 마스크(보낸 사람은 연결로 판단)
     public record Input(int mask) implements Msg {
     }
 
@@ -71,13 +71,13 @@ public final class Net {
     public record RoomMember(String nickname, String characterId, boolean ready) implements Serializable {
     }
 
-    // id < 0 이면 방에 없음. arena = 방장이 고른 전장 id 또는 Game.RANDOM_ARENA.
+    // id < 0 = 방에 없음
     public record RoomState(int id, String name, List<RoomMember> members, String arena) implements Msg {
         public static final RoomState NONE = new RoomState(-1, "", List.of(), Game.RANDOM_ARENA);
     }
 
-    // nicknames[slot] 순서. arena = 이 경기의 전장 id(무작위는 서버가 이미 정함).
-    // characterIds[slot] = 두 사람의 캐릭터(시작 연출용). introMs = 경기가 실제로 움직이기 시작할 때까지(VS·카운트다운).
+    // 목록은 slot 순서, arena 는 서버가 정한 전장
+    // introMs = 실제로 움직이기 시작할 때까지(VS·카운트다운)
     public record MatchStart(int matchId, int slot, List<String> nicknames, String arena, List<String> characterIds,
                              int introMs) implements Msg {
     }
@@ -88,8 +88,8 @@ public final class Net {
     public record Event(EventType type, int slot, String abilityId, float x, float y) implements Msg {
     }
 
-    // winnerSlot -1 = 무승부. hpLeft[slot] = 끝났을 때 남은 체력.
-    // reason 은 두 사람에게 똑같이 가므로 '나/상대' 관점 없이 쓴다.
+    // winnerSlot -1 = 무승부, hpLeft = 끝났을 때 체력
+    // reason 은 두 사람 공통(나/상대 관점 없음)
     public record Result(int winnerSlot, String reason, List<Integer> hpLeft) implements Msg {
     }
 }

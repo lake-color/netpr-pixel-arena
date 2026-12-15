@@ -25,9 +25,7 @@ final class Hud {
         this.app = app;
     }
 
-    // ===== HUD: 체력바 + 남은 시간(위) → 스킬 쿨타임(아래) =====
-
-    // HUD 좌표(0, 0) ~ (VIEW_W, HUD_HEIGHT)의 g 에 그린다. trail = 체력 막대 뒤 '깎인 자리'(비율, BattleOverlay.trail).
+    // HUD 좌표에 그림, trail = 체력 막대 뒤 깎인 자리(비율)
     void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, double trail) {
         int x = 0;
         int top = 0;
@@ -46,8 +44,8 @@ final class Hud {
         int hpX = x + pad;
         int hpW = width - pad * 2 - timeW - 8;
 
-        // 남은 시간: 작은 판. 마지막 30초는 붉게, 10초부터는 커졌다 작아진다
-        long leftSec = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0)); // 궁극기 정지 중에는 줄지 않는다
+        // 남은 시간: 마지막 30초 붉게, 10초부터 맥박
+        long leftSec = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0)); // 궁극기 정지 중엔 안 줄어듦
         int tx = x + width - pad - timeW;
         Polygon badge = Ui.chamfer(tx, hpY - 2, timeW, hpH + 4, 4);
         g.setColor(new Color(10, 11, 18));
@@ -56,13 +54,13 @@ final class Hud {
         g.draw(badge);
         int size = 14;
         if (leftSec <= 10 && leftSec > 0) {
-            double frac = (timeLeftMs % 1000) / 1000.0; // 초가 바뀔 때 커진다
+            double frac = (timeLeftMs % 1000) / 1000.0; // 초가 바뀔 때 커짐
             size = (int) Math.round(14 + 4 * Math.max(0, frac - 0.6) / 0.4);
         }
         Ui.shadowText(g, String.format("%d:%02d", leftSec / 60, leftSec % 60), tx + timeW / 2, hpY + hpH - 3,
                 leftSec <= 30 ? Ui.WARN : Color.WHITE, size);
 
-        // 체력: 어두운 칸 → 깎인 자리(밝은 색) → 체력(색은 남은 비율에 따라 초록 → 노랑 → 빨강) → 10 단위 눈금
+        // 체력: 칸 → 깎인 자리 → 체력(초록 → 노랑 → 빨강) → 10 단위 눈금
         double ratio = hpRatio(me);
         Polygon frame = Ui.chamfer(hpX, hpY, hpW, hpH, 4);
         g.setColor(new Color(44, 16, 18));
@@ -82,7 +80,7 @@ final class Hud {
             int lx = hpX + (int) (hpW * v / (double) me.maxHp());
             bar.drawLine(lx, hpY + hpH - 5, lx, hpY + hpH);
         }
-        if (me.shield() > 0) { // 보호막: 체력바 아래쪽에 흰 막대
+        if (me.shield() > 0) { // 보호막: 흰 막대
             bar.setColor(new Color(240, 240, 255, 230));
             bar.fillRect(hpX, hpY + hpH - 5, (int) (hpW * shieldRatio(me)), 5);
         }
@@ -102,8 +100,8 @@ final class Hud {
         }
     }
 
-    // 기술 칸 하나: 아이콘 위에 왼쪽 위 키, 아래 이름.
-    // 쿨타임 중에는 이름 대신 가운데에 남은 초만 크게(글자가 겹치지 않게).
+    // 기술 칸: 아이콘 + 왼쪽 위 키 + 아래 이름
+    // - 쿨타임 중엔 이름 대신 남은 초
     private void drawAbility(Graphics2D g, Game.PlayerView me, Ability a, int x, int y, int w, int h) {
         GameData.Skill skill = app.data.findSkill(me.abilityIds().get(a.ordinal()));
         boolean ult = a == Ability.ULTIMATE;
@@ -119,11 +117,11 @@ final class Hud {
         Graphics2D art = (Graphics2D) g.create();
         art.clip(box);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
-        int artH = h - 13; // 아래 이름 줄을 뺀 높이
+        int artH = h - 13; // 이름 줄 뺀 높이
         Ui.drawImage(art, app.assets.image(skill.icon()), x + 2, y + 2, w - 4, artH - 2, false);
         art.dispose();
 
-        if (!ready) { // 시계 방향으로 걷히는 그림자 + 남은 초
+        if (!ready) { // 시계 방향 그림자 + 남은 초
             Graphics2D clip = (Graphics2D) g.create();
             clip.clip(box);
             clip.setColor(Ui.black(120));
@@ -142,7 +140,7 @@ final class Hud {
         g.draw(Ui.chamfer(x, y, w - 1, h - 1, 5));
         g.setStroke(new BasicStroke(1f));
 
-        // 키(왼쪽 위 작은 표). 기본 공격은 자동이라 표 대신 'AUTO'
+        // 키 표(기본 공격은 'AUTO')
         String key = a.action == null ? "AUTO" : app.keys.shortLabel(a.action);
         g.setFont(Ui.font(Font.BOLD, 9));
         FontMetrics fm = g.getFontMetrics();
@@ -153,7 +151,7 @@ final class Hud {
         g.drawString(key, x + 2 + (kw - fm.stringWidth(key)) / 2, y + 11);
     }
 
-    // 기술 이름을 한 줄로 칸 너비(maxW) 안에: 글자를 9 → 7까지 줄이고, 그래도 넘치면 뒤를 '…'로 자른다.
+    // 칸 너비 안에 이름 한 줄: 9 → 7 크기, 넘치면 '…'
     private static void drawSkillName(Graphics2D g, String name, int cx, int baseline, int maxW) {
         Color color = new Color(230, 230, 236);
         for (int size = 9; size >= 7; size--) {
@@ -169,7 +167,7 @@ final class Hud {
         return p.maxHp() <= 0 ? 0 : Ui.clamp01(p.hp() / (double) p.maxHp());
     }
 
-    // 보호막 막대 길이: 최대 체력 기준.
+    // 최대 체력 기준
     static double shieldRatio(Game.PlayerView p) {
         return p.maxHp() <= 0 ? 0 : Ui.clamp01(p.shield() / (double) p.maxHp());
     }

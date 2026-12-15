@@ -16,17 +16,17 @@ import pixelarena.server.battle.character.Persephone;
 import pixelarena.server.battle.character.Ryuheon;
 
 // 전투 한 판(1:1)
-// - 전장 위의 것(캐릭터 둘, 투사체, 잠깐 이펙트)을 매 틱 순서대로 움직인다
-// - 궁극기 정지·컷인, 승패를 정한다
-// - 받는 사람별 화면 정보를 만든다
-// - 네트워크는 모른다. 스레드 안전하지 않음(MatchRunner 가 동기화해서 호출)
+// - 매 틱 캐릭터·투사체·이펙트를 순서대로 진행
+// - 궁극기 정지·컷인, 승패 판정
+// - 받는 사람별 화면 정보(Snapshot)
+// - 네트워크 모름, 스레드 안전 X(MatchRunner 가 동기화)
 public final class Battle {
 
-    // 피격 정보(로그용).
+    // 피격 정보(로그용)
     public record Hit(int attacker, int target, String skillId, int damage, int hpLeft) {
     }
 
-    // 잠깐 보였다 사라지는 표시(레이저, 타격 이펙트).
+    // 잠깐 보였다 사라지는 표시(레이저, 타격)
     private static final class TimedEffect {
         final EffectKind kind;
         final int owner;
@@ -51,8 +51,8 @@ public final class Battle {
         }
     }
 
-    // 자리에 고정된 예고 표시: delayMs 뒤에 그 자리를 때린다.
-    // 점 (x, y): 노바 조준선, 나자르 촉수, 메테오. 선 (x, y) → (x2, y2): 페르세포네 참격.
+    // 자리에 고정된 예고: delayMs 뒤 그 자리를 때림
+    // - 점: 노바 조준선, 나자르 촉수, 메테오 / 선: 페르세포네 참격
     public static final class Mark {
         public final double x;
         public final double y;
@@ -70,7 +70,6 @@ public final class Battle {
             this.leftMs = delayMs;
         }
 
-        // 시간을 흘리고, 때릴 때가 됐으면 true.
         public boolean due(double dtMs) {
             leftMs -= dtMs;
             return leftMs <= 0;
@@ -81,7 +80,6 @@ public final class Battle {
         }
     }
 
-    // 떨어지기를 기다리는 메테오(카드).
     private record Meteor(GameCharacter owner, GameData.Skill skill, Mark at) {
     }
 
@@ -95,19 +93,18 @@ public final class Battle {
     private final List<int[]> cutins = new ArrayList<>(); // {slot, ageMs}
     private double freezeMs;
     private final List<Hit> hits = new ArrayList<>();
-    private List<Net.Event> events = new ArrayList<>(); // 이번 틱에 일어난 사건
+    private List<Net.Event> events = new ArrayList<>(); // 이번 틱 사건
     private boolean finished;
     private int winner = -1;
     private String finishReason = "";
     private double elapsedMs;
-    private boolean resolvingIncoming; // incomingDamage 안에서 준 피해(반사)는 다시 바꾸지 않는다
+    private boolean resolvingIncoming; // 반사 피해는 다시 바꾸지 않음
 
-    // loadouts[slot]. 서버가 미리 검증한 값만 넘긴다.
     public Battle(GameData data, Loadout slot0, Loadout slot1) {
         this(data, slot0, slot1, new Random());
     }
 
-    // random: 페르세포네 참격 기울기, 숨은 상대일 때 참격 위치(테스트에서 고정).
+    // random: 페르세포네 참격용(테스트에서 고정)
     public Battle(GameData data, Loadout slot0, Loadout slot1, Random random) {
         characters = new GameCharacter[]{create(0, data, slot0), create(1, data, slot1)};
         this.random = random;
@@ -115,7 +112,6 @@ public final class Battle {
         sortInto(effectOrder, GameCharacter.EFFECT_ORDER);
     }
 
-    // 캐릭터 id → 그 캐릭터 클래스(character/).
     private static GameCharacter create(int slot, GameData data, Loadout loadout) {
         return switch (loadout.characterId()) {
             case "nova" -> new Nova(slot, data, loadout);
@@ -136,19 +132,19 @@ public final class Battle {
         if (out.size() != characters.length) throw new IllegalStateException("GameCharacter 순서 목록에 없는 캐릭터");
     }
 
-    // ===== 경기 진행 (MatchRunner가 부른다) =====
+    // ===== 경기 진행 (MatchRunner 가 부름) =====
 
     public void input(int slot, int mask) {
         characters[slot].input(mask);
     }
 
-    // 한 틱 진행. 이번 틱에 일어난 사건을 돌려준다.
+    // 한 틱 진행, 이번 틱 사건 반환
     public List<Net.Event> tick(double dtMs) {
         events = new ArrayList<>();
         hits.clear();
         if (finished) return events;
         if (freezeMs > 0) {
-            // 궁극기 정지: 아무것도 움직이지 않는다. 궁극기만 쓸 수 있다(쓰면 정지 시간을 다시 채움).
+            // 궁극기 정지: 궁극기만 쓸 수 있음(쓰면 정지 시간 다시 채움)
             freezeMs -= dtMs;
             for (int[] c : cutins) {
                 c[1] += (int) Math.round(dtMs);
@@ -168,7 +164,7 @@ public final class Battle {
         for (GameCharacter c : characters) {
             c.act(dt, dtMs, this);
         }
-        // 2. 버프/디버프 시간 (끝나면 onStatusEnded: 류헌 숨음 끝 → 일격)
+        // 2. 버프/디버프 시간(끝나면 onStatusEnded)
         for (GameCharacter c : characters) {
             c.tickStatuses(dtMs, this);
         }
@@ -177,11 +173,11 @@ public final class Battle {
             f.leftMs -= dtMs;
         }
         timedEffects.removeIf(f -> f.leftMs <= 0);
-        // 4. 진행 중인 캐릭터 기술 (조준선, 비도, 참격 …)
+        // 4. 진행 중인 캐릭터 기술(조준선, 비도, 참격 …)
         for (GameCharacter c : updateOrder) {
             c.update(dt, dtMs, this);
         }
-        // 5. 투사체, 떨어지는 메테오(카드)
+        // 5. 투사체, 메테오
         projectiles.removeIf(p -> !p.tick(dt, this));
         meteors.removeIf(m -> {
             boolean land = m.at().due(dtMs);
@@ -193,8 +189,8 @@ public final class Battle {
         return events;
     }
 
-    // 승리 조건: 단판. 상대 체력 0이면 승리(동시에 0이면 무승부).
-    // 3분이 지나도 안 끝나면 체력 많은 쪽 승리, 같으면 무승부.
+    // 승리 조건(단판)
+    // - 체력 0 = 패배(동시면 무승부) / 3분 지나면 체력 많은 쪽 승(같으면 무승부)
     private void checkFinish() {
         boolean down0 = characters[0].hp() <= 0;
         boolean down1 = characters[1].hp() <= 0;
@@ -207,12 +203,12 @@ public final class Battle {
             }
             winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
             finishReason = winner < 0 ? "동시에 쓰러짐" : "체력 0으로 쓰러짐";
-        } else if (elapsedMs + 1e-6 >= Game.MATCH_TIME_MS) { // 1e-6: 틱 시간(16.67ms) 누적 오차
+        } else if (elapsedMs + 1e-6 >= Game.MATCH_TIME_MS) { // 틱 누적 오차
             finished = true;
             int hp0 = characters[0].hp();
             int hp1 = characters[1].hp();
             winner = hp0 == hp1 ? -1 : (hp0 > hp1 ? 0 : 1);
-            finishReason = "시간 종료"; // 남은 체력은 결과(hpLeft)로 따로 보낸다
+            finishReason = "시간 종료";
         }
     }
 
@@ -232,7 +228,7 @@ public final class Battle {
         return List.copyOf(hits);
     }
 
-    // ===== 캐릭터(character/)가 부르는 도구: 피해·투사체·이펙트·상대 찾기 =====
+    // ===== 캐릭터(character/)가 부르는 도구 =====
 
     public GameCharacter character(int slot) {
         return characters[slot];
@@ -242,12 +238,11 @@ public final class Battle {
         return characters[1 - c.slot()];
     }
 
-    // 페르세포네 참격처럼 무작위가 필요한 기술용. 테스트에서 고정할 수 있다.
     public Random random() {
         return random;
     }
 
-    // 피해를 준다. 실제로 들어갔으면 true(피해 무시·이미 쓰러짐이면 false).
+    // 실제로 들어갔으면 true
     public boolean damage(GameCharacter attacker, GameCharacter target, String skillId, int amount, double x,
                           double y) {
         if (target.hp() <= 0) return false;
@@ -260,28 +255,27 @@ public final class Battle {
                 resolvingIncoming = false;
             }
         }
-        if (dealt <= 0) return false; // 피해 무시(나자르 실): 피격 표시도 없다
+        if (dealt <= 0) return false; // 나자르 실: 피격 표시 없음
         target.takeDamage(dealt);
         hits.add(new Hit(attacker.slot(), target.slot(), skillId, dealt, target.hp()));
         events.add(new Net.Event(EventType.HIT, target.slot(), skillId, (float) x, (float) y));
         return true;
     }
 
-    // 원 범위 폭발(파이어볼). 상대가 범위 안이면 피해. 폭발 그림은 맞든 안 맞든 남긴다.
+    // 원 범위 폭발(파이어볼), 그림은 항상 남김
     void explode(GameCharacter attacker, GameData.Skill skill, double x, double y, double radius) {
         GameCharacter target = opponent(attacker);
         if (Hitbox.circle(x, y, radius, target)) damage(attacker, target, skill.id(), skill.damage(), x, y);
         addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, x, y, radius, 350);
     }
 
-    // c 의 상대가 지금 선 자리에 예고 표시(숨었으면 상대 진영 아무 데). delayMs 뒤에 때린다.
+    // 상대 자리에 예고(숨었으면 상대 진영 무작위), delayMs 뒤 타격
     public Mark markOpponent(GameCharacter c, double delayMs) {
         GameCharacter target = opponent(c);
         double[] at = target.hidden() ? randomEnemyPoint(c) : new double[]{target.x(), target.y()};
         return new Mark(at[0], at[1], at[0], at[1], delayMs);
     }
 
-    // 메테오 카드: 예고를 깔고 delayMs 뒤 떨어진다.
     void dropMeteor(GameCharacter c, GameData.Skill skill) {
         meteors.add(new Meteor(c, skill, markOpponent(c, skill.param("delayMs"))));
     }
@@ -295,7 +289,7 @@ public final class Battle {
         addTimedEffect(EffectKind.CARD_METEOR, m.owner().slot(), at.x, at.y, at.x, at.y, m.skill().radius(), 450);
     }
 
-    // 부채꼴로 count 개를 낼 때 k번째의 정면 기준 각도(라디안). 양 끝 사이 각 = skill.spreadDegrees.
+    // 부채꼴 k번째 각도(라디안), 양 끝 사이 = spreadDegrees
     public static double fanAngle(GameData.Skill skill, int k) {
         int count = Math.max(1, skill.count());
         double spread = Math.toRadians(skill.spreadDegrees());
@@ -309,7 +303,7 @@ public final class Battle {
             double angle = base + fanAngle(skill, k);
             double dx = Math.cos(angle);
             double dy = Math.sin(angle);
-            double r = Game.BODY_HALF_H; // 몸통 앞쪽 끝에서 나간다
+            double r = Game.BODY_HALF_H; // 몸통 앞 끝에서 발사
             projectiles.add(new Projectile(c.slot(), skill, c.x() + dx * r, c.y() + dy * r,
                     dx * skill.speed(), dy * skill.speed()));
         }
@@ -320,7 +314,7 @@ public final class Battle {
         timedEffects.add(new TimedEffect(kind, owner, x, y, x2, y2, size, ms));
     }
 
-    // c 의 상대 진영 안 무작위 위치 {x, y} (몸통이 전장 안에 들어가는 범위). 숨은 상대를 노릴 때 쓴다.
+    // 상대 진영 안 무작위 {x, y}(숨은 상대 노릴 때)
     private double[] randomEnemyPoint(GameCharacter c) {
         Random r = random();
         double top = Game.enemyHalfTop(c.slot()) + Game.BODY_HALF_H;
@@ -329,14 +323,14 @@ public final class Battle {
                 top + r.nextDouble() * (bottom - top)};
     }
 
-    // 이펙트 정보 하나. 진행도는 0~1로 자른다.
+    // 진행도는 0~1로 자름
     public static Game.EffectView effect(EffectKind kind, int owner, double x, double y, double x2, double y2,
                                           double size, double progress) {
         return new Game.EffectView(kind, owner, (float) x, (float) y, (float) x2, (float) y2, (float) size,
                 (float) Math.max(0, Math.min(1, progress)));
     }
 
-    // 기술을 썼다: 사용 이벤트, 궁극기면 컷신과 2초 정지. (GameCharacter가 부른다)
+    // 기술 사용: 이벤트, 궁극기면 컷신·2초 정지
     void abilityUsed(GameCharacter c, GameData.Skill skill, boolean ultimate) {
         events.add(new Net.Event(EventType.ABILITY_USED, c.slot(), skill.id(), (float) c.x(), (float) c.y()));
         if (ultimate) {
@@ -348,15 +342,15 @@ public final class Battle {
 
     // ===== 화면 정보 =====
 
-    // 모든 것을 담은 상태(테스트용).
+    // 전부 담은 상태(테스트)
     public Game.Snapshot snapshot(long tick) {
         return snapshot(tick, -1);
     }
 
-    // viewer 슬롯에게 보낼 상태
-    // - 숨은 상대(류헌 궁극기)는 위치를 아예 넣지 않는다
-    // - 이펙트는 클라이언트가 이 순서대로 겹쳐 그린다
-    //   캐릭터 기술(EFFECT_ORDER, 각 캐릭터 바로 뒤에 그 상대의 디버프 표시) → 메테오 예고 → 잠깐 이펙트
+    // viewer 에게 보낼 상태
+    // - 숨은 상대(류헌 궁극기)는 위치를 안 넣음
+    // - 이펙트 순서 = 그리는 순서
+    //   캐릭터 기술(EFFECT_ORDER, 각자 뒤에 상대 디버프) → 메테오 예고 → 잠깐 이펙트
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {
@@ -370,17 +364,17 @@ public final class Battle {
         List<Game.EffectView> fx = new ArrayList<>();
         for (GameCharacter c : effectOrder) {
             c.addEffects(fx, viewer, this);
-            // 디버프 표시는 건 쪽(1:1이므로 상대)의 이펙트 바로 뒤에: 페르세포네 참격 예고 → 상대 속박 → 류헌 비도 순서 유지
+            // 디버프는 건 쪽 이펙트 바로 뒤
             opponent(c).addStatusEffects(fx, viewer);
         }
-        for (Meteor m : meteors) { // 예고는 바닥에 깔리므로 잠깐 이펙트보다 먼저
+        for (Meteor m : meteors) { // 예고는 바닥이라 먼저
             fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner().slot(), m.at().x, m.at().y, m.at().x, m.at().y,
                     m.skill().radius(), m.at().progress()));
         }
         for (TimedEffect f : timedEffects) {
             boolean onSelf = f.kind == EffectKind.CARD_BLINK || f.kind == EffectKind.CARD_HEAL;
             if (onSelf && viewer >= 0 && f.owner != viewer && characters[f.owner].hidden()) {
-                continue; // 숨은 채 순간이동·회복한 자리는 상대에게 보내지 않는다
+                continue; // 숨은 채 순간이동·회복한 자리는 안 보냄
             }
             fx.add(effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
         }

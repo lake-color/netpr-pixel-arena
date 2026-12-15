@@ -12,8 +12,8 @@ import pixelarena.common.Net;
 import pixelarena.server.battle.Battle;
 
 // 경기 한 판 진행
-// - 1/60초마다 Battle 을 한 틱 진행 → 상태·이벤트·결과를 두 클라이언트에 보낸다
-// - 입력 · 기권 · 접속 끊김을 받아 Battle 에 넘기거나 경기를 끝낸다
+// - 1/60초마다 Battle 한 틱 → 상태·이벤트·결과 전송
+// - 입력·기권·끊김을 Battle 에 넘기거나 경기 끝냄
 final class MatchRunner {
     private final int id;
     private final GameData data;
@@ -25,7 +25,6 @@ final class MatchRunner {
     private long tick;
     private boolean over;
 
-    // 경기를 만들고 두 사람을 슬롯 0 / 1에 앉힌 뒤 시작한다.
     MatchRunner(int id, GameData data, ScheduledExecutorService ticker, ClientSession slot0, ClientSession slot1,
                 String arena, int introMs) {
         this.id = id;
@@ -46,7 +45,7 @@ final class MatchRunner {
         }
         log("[매치#%d 시작] %s vs %s · 전장 %s", id, describe(0), describe(1), Game.arena(arena).name());
         long period = 1_000_000_000L / Game.TICK_RATE;
-        // 시작 연출(introMs) 동안은 틱을 돌리지 않는다: 입력은 받아 두지만 아무것도 움직이지 않는다.
+        // 시작 연출 동안 틱 안 돌림(입력은 받아 둠)
         task = ticker.scheduleAtFixedRate(this::safeTick, introMs * 1_000_000L + period, period, TimeUnit.NANOSECONDS);
     }
 
@@ -97,7 +96,7 @@ final class MatchRunner {
                     players[h.target()].nickname(), data.skill(h.skillId()).name(), h.damage(), h.hpLeft());
         }
         for (int slot = 0; slot < 2; slot++) {
-            // 숨은 상대(류헌 궁극기)의 위치는 상태에도, 기술 사용 이벤트에도 넣지 않는다.
+            // 숨은 상대(류헌 궁극기)는 상태·사용 이벤트에서 뺌
             Game.Snapshot snap = world.snapshot(tick, slot);
             for (Net.Event e : events) {
                 boolean hiddenUse = e.type() == Game.EventType.ABILITY_USED && e.slot() != slot

@@ -35,12 +35,12 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
 // 3번 탭: 방
-// - 방 목록: 만들기 · 입장
-// - 방 안: 두 사람 · 전장 고르기 · 준비 · 나가기
+// - 목록: 만들기·입장
+// - 방 안: 두 사람·전장 고르기·준비·나가기
 final class RoomTab extends JPanel {
     private final ClientMain app;
-    private final Supplier<Loadout> readyLoadout; // 방에 들고 갈 설정. 문제가 있으면 오류를 보여 주고 null
-    private boolean leaveRequested; // 내가 '나가기'를 눌렀다(경기 시작으로 방이 비워질 때는 알림을 띄우지 않는다)
+    private final Supplier<Loadout> readyLoadout; // 문제 있으면 오류 띄우고 null
+    private boolean leaveRequested; // 직접 나감(경기 시작으로 비워질 땐 알림 안 띄움)
     private final CardLayout roomCards = new CardLayout();
     private final DefaultListModel<Net.RoomInfo> roomModel = new DefaultListModel<>();
     private final JList<Net.RoomInfo> roomList = new JList<>(roomModel) {
@@ -60,7 +60,7 @@ final class RoomTab extends JPanel {
     private final JLabel roomTitle = Ui.title(" ", 20);
     private final JComponent members = membersView();
     private final JToggleButton readyButton = Ui.toggle("준비", Ui.Style.PRIMARY, 16);
-    // 방 안: 전장 고르기(방장만). 순서 = 무작위, Game.ARENAS
+    // 전장 고르기(방장만), 순서 = 무작위, ARENAS
     private final JButton prevArena = Ui.button("◀");
     private final JButton nextArena = Ui.button("▶");
     private final JLabel arenaName = Ui.title(" ", 15);
@@ -73,7 +73,7 @@ final class RoomTab extends JPanel {
         this.readyLoadout = readyLoadout;
         setLayout(roomCards);
         setOpaque(false);
-        // 방 목록을 판으로 감싼다: 제목줄 / 목록 / 버튼줄
+        // 목록 판: 제목 / 목록 / 버튼
         JPanel listView = Ui.framed(new JPanel(new BorderLayout(0, 8)), 12);
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
@@ -110,7 +110,7 @@ final class RoomTab extends JPanel {
         refresh.addActionListener(e -> app.send(new Net.RoomListRequest()));
         create.addActionListener(e -> createRoom());
         join.addActionListener(e -> joinRoom());
-        join.setEnabled(false); // 방을 고르면 켜진다(가득 찬 방은 못 들어간다)
+        join.setEnabled(false); // 방 고르면 켜짐(가득 찬 방 제외)
         roomList.addListSelectionListener(e -> {
             Net.RoomInfo r = roomList.getSelectedValue();
             join.setEnabled(r != null && r.players() < 2);
@@ -166,8 +166,7 @@ final class RoomTab extends JPanel {
         add(inside, "inside");
     }
 
-    // 방 목록 한 줄: 번호 표, 방 이름, 방장, 사람 수 점(●○).
-    // 목록이 줄마다 같은 컴포넌트에 값만 바꿔 그린다(렌더러).
+    // 목록 한 줄: 번호, 이름, 방장, 인원(●○)
     private static final class RoomRow extends JComponent {
         private Net.RoomInfo r;
         private boolean selected;
@@ -202,7 +201,7 @@ final class RoomTab extends JPanel {
             g.setFont(Ui.font(Font.PLAIN, 12));
             g.setColor(Ui.MUTED);
             g.drawString("방장 " + r.host() + (full ? "  ·  가득 참" : ""), tx, h / 2 + 15);
-            for (int i = 0; i < 2; i++) { // 사람 수
+            for (int i = 0; i < 2; i++) {
                 int cx = w - 40 + i * 16;
                 g.setColor(i < r.players() ? (full ? Ui.MUTED : Ui.GOOD) : Ui.LINE);
                 if (i < r.players()) {
@@ -215,7 +214,7 @@ final class RoomTab extends JPanel {
         }
     }
 
-    // 방 안 두 사람: 왼쪽 방장, 가운데 VS, 오른쪽 상대(없으면 빈 자리). 캐릭터 정면 그림 + 닉네임 + 준비 표.
+    // 방 안 두 사람: 방장 | VS | 상대(없으면 빈 자리)
     private JComponent membersView() {
         JComponent c = new JComponent() {
             @Override
@@ -271,7 +270,7 @@ final class RoomTab extends JPanel {
         Ui.paintChip(g, state, x + (w - cw) / 2, y + 124, m.ready() ? Ui.GOOD : Ui.MUTED, 11);
     }
 
-    // 방장이 ◀ ▶ 로 전장을 바꾼다. 서버가 바꾼 뒤 RoomState 로 다시 알려 준다.
+    // 방장이 ◀ ▶ 로 변경, 서버가 RoomState 로 다시 알림
     private void stepArena(int step) {
         List<String> ids = arenaChoices();
         int i = Math.max(0, ids.indexOf(room.arena()));
@@ -285,7 +284,7 @@ final class RoomTab extends JPanel {
         return ids;
     }
 
-    // 고른 전장의 작은 미리보기(캔버스 384×624 의 1/4).
+    // 전장 미리보기(1/4 크기)
     private JComponent arenaPreview() {
         JComponent c = new JComponent() {
             @Override
@@ -333,7 +332,7 @@ final class RoomTab extends JPanel {
         }
     }
 
-    // 방 상태를 받는다. 방에 새로 들어왔으면 true(메인 화면이 이 탭을 보여 준다).
+    // 새로 들어왔으면 true(메인이 이 탭을 보여 줌)
     boolean onRoomState(Net.RoomState state) {
         boolean wasInRoom = room.id() >= 0;
         room = state;

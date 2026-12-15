@@ -10,13 +10,13 @@ import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.GameData;
 
-// 스킬 카드 앞면 그리기(카드 탭)
-// - 카드 색 틀 + 카드 그림(assets/ui/cards/<id>.png) + 이름 띠 + 쿨타임·종류 표
+// 스킬 카드 앞면(카드 탭)
+// - 색 틀 + 그림(assets/ui/cards/<id>.png) + 이름 띠 + 쿨타임·종류 표
 final class CardArt {
     private CardArt() {
     }
 
-    // 카드 종류(kind) → 카드 오른쪽 위 작은 표.
+    // kind → 오른쪽 위 표
     static String kindLabel(GameData.Card card) {
         return switch (card.kind()) {
             case "meteor" -> "낙하";
@@ -28,14 +28,14 @@ final class CardArt {
         };
     }
 
-    // 카드 앞면. state: 덱에 있음(목록에서 어둡게), 고름(금색 테두리).
+    // state: 덱에 있음(어둡게) / 고름(금색 테두리)
     static void paintCard(Graphics2D g, ClientMain app, GameData.Card card, int w, int h, boolean dim,
                           boolean picked, boolean hover) {
         GameData.Skill s = app.data.skill(card.skillId());
         Color c = app.assets.cardColor(card.id());
         int bannerH = Math.max(22, h / 6);
 
-        // 바깥 틀: 카드 색 테두리 2겹
+        // 색 테두리 2겹
         Polygon outer = Ui.chamfer(0, 0, w, h, 7);
         g.setColor(Ui.mix(c, Ui.BG, 0.55));
         g.fill(outer);
@@ -43,7 +43,6 @@ final class CardArt {
         g.setColor(Ui.PANEL_DEEP);
         g.fill(inner);
 
-        // 그림 칸
         int ax = 6;
         int ay = 6;
         int aw = w - 12;
@@ -53,7 +52,6 @@ final class CardArt {
         Ui.drawImage(a, app.assets.image(card.image()), ax, ay, aw, ah, true);
         a.dispose();
 
-        // 이름 띠
         int by = h - 6 - bannerH;
         g.setColor(Ui.mix(c, Ui.BG, 0.72));
         g.fillRect(6, by, w - 12, bannerH);
@@ -65,7 +63,7 @@ final class CardArt {
         g.setColor(Ui.TEXT);
         g.drawString(card.name(), (w - fm.stringWidth(card.name())) / 2, by + (bannerH - fm.getHeight()) / 2 + fm.getAscent());
 
-        // 왼쪽 위: 쿨타임 보석, 오른쪽 위: 종류 표
+        // 왼쪽 위 쿨타임, 오른쪽 위 종류
         int tag = Math.max(9, Math.min(11, w / 10));
         String cd = trim(s.cooldownMs() / 1000.0) + "s";
         g.setFont(Ui.font(Font.BOLD, tag));

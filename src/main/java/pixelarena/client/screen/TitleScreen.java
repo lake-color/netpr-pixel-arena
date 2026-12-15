@@ -19,11 +19,11 @@ import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Ui;
 
 // 타이틀 화면
-// - 배경 그림(로고 포함) 위에 닉네임 · 시작 · 종료
+// - 배경(로고 포함) 위에 닉네임·시작·종료
 // - 우측 상단 음소거, 우측 하단 버전
-// - 닉네임은 다음 실행에도 남는다(Settings)
+// - 닉네임은 다음 실행에도 남음
 public final class TitleScreen extends JPanel {
-    static final String BACKGROUND = "ui/title_bg.png"; // 원본: assets/raw/title/title.webp (940×1672)
+    static final String BACKGROUND = "ui/title_bg.png"; // 원본 assets/raw/title/title.webp
 
     private static final int PANEL_W = 330;
 
@@ -37,12 +37,12 @@ public final class TitleScreen extends JPanel {
     public TitleScreen(ClientMain app) {
         this.app = app;
         setBackground(Ui.BG);
-        setLayout(null); // 위치는 doLayout 에서 창 크기 비율로 정한다
+        setLayout(null); // 위치는 doLayout 에서 비율로
 
         mute = app.muteButton();
         add(mute);
 
-        // 반투명 어두운 판 위에 기존 버튼들
+        // 반투명 판 위에 버튼
         controls = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -106,7 +106,7 @@ public final class TitleScreen extends JPanel {
         form.add(field, k);
     }
 
-    // 로고가 그림 위쪽 약 35%에 있으니 조작판은 그 아래(높이 약 62% 지점부터)에 둔다.
+    // 로고(위쪽 35%) 아래, 62% 지점부터
     @Override
     public void doLayout() {
         int w = getWidth();
@@ -143,7 +143,7 @@ public final class TitleScreen extends JPanel {
 
     public void showError(String text) {
         status.setForeground(Ui.WARN);
-        // 긴 문구(접속 실패 안내)는 판 너비에서 줄바꿈
+        // 긴 문구는 줄바꿈
         status.setText("<html><div style='text-align:center'>" + Ui.escape(text) + "</div></html>");
     }
 }

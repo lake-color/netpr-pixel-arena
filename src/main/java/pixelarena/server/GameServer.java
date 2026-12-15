@@ -12,15 +12,15 @@ import pixelarena.common.Connection;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
-// 게임 서버 진입점: 접속을 받아 ClientSession 에 넘긴다
+// 서버 진입점: 접속을 받아 ClientSession 에 넘김
 // - ClientSession  : 접속 하나
-// - PlayerRegistry : 닉네임 · 접속자 목록
-// - Matchmaker     : 빠른 매칭 · 방
-// - MatchRunner    : 경기 한 판을 60Hz로 돌림
-// - battle/        : 전투 규칙(네트워크를 모른다)
+// - PlayerRegistry : 닉네임·접속자
+// - Matchmaker     : 빠른 매칭·방
+// - MatchRunner    : 경기 한 판(60Hz)
+// - battle/        : 전투 규칙(네트워크 모름)
 public final class GameServer implements AutoCloseable {
 
-    // 이 PC(127.0.0.1)에서만 접속을 받는다. 포트 = Game.PORT.
+    // 127.0.0.1:Game.PORT 에서만
     public static void main(String[] args) throws Exception {
         GameServer server = new GameServer(Game.PORT, Game.INTRO_MS);
         try {
@@ -41,14 +41,14 @@ public final class GameServer implements AutoCloseable {
         t.setDaemon(true);
         return t;
     });
-    // 로비 잠금: PlayerRegistry·Matchmaker 상태를 함께 보호한다. (잠금 순서: 로비 → MatchRunner)
+    // 로비 잠금: PlayerRegistry·Matchmaker 보호(순서: 로비 → MatchRunner)
     private final Object lobbyLock = new Object();
     private final PlayerRegistry players = new PlayerRegistry();
     private final Matchmaker matchmaker;
     private ServerSocket serverSocket;
     private volatile boolean running;
 
-    // 시작 연출 없음(테스트용).
+    // 시작 연출 없음(테스트)
     public GameServer(int port) {
         this(port, 0);
     }

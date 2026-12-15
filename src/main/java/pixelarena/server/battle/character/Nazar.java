@@ -12,18 +12,17 @@ import pixelarena.server.battle.Hitbox;
 import pixelarena.server.battle.StatusEffect;
 
 // 나자르
-// - 기본 공격: 상대 위치 고정(숨었으면 상대 진영 안 무작위)
-//   → delayMs 뒤 상대 진영 벽부터 그 위치까지 촉수(세로 직사각형)
-//   → 맞으면 피해 + 받는 피해 증가(VULNERABLE, 중첩 없음, 다시 맞으면 시간만 다시 채움)
+// - 기본 공격: 상대 위치 고정(숨었으면 무작위) → delayMs 뒤 벽부터 그 위치까지 촉수
+//   → 맞으면 피해 + 받는 피해 증가(VULNERABLE, 중첩 없음)
 // - 궁극기: durationMs 동안 상대와 실로 연결
-//   → 받는 피해 감소(줄인 피해가 ignoreBelow 이하면 무시)
-//   → 줄이기 전 피해의 reflectPercent% 를 상대에게(무시돼도 똑같이)
+//   → 받는 피해 감소(ignoreBelow 이하면 무시)
+//   → 줄이기 전 피해의 reflectPercent% 반사
 public final class Nazar extends GameCharacter {
 
     private static final double TENTACLE_MS = 350; // 촉수 타격 이펙트
 
-    private final List<Battle.Mark> tentacles = new ArrayList<>(); // 고정한 위치. 시간이 되면 촉수가 때린다
-    private double linkLeftMs; // 궁극기 실 남은 시간
+    private final List<Battle.Mark> tentacles = new ArrayList<>(); // 고정한 위치, 시간 되면 촉수
+    private double linkLeftMs;
 
     public Nazar(int slot, GameData data, Loadout loadout) {
         super(slot, data, loadout);
@@ -40,7 +39,7 @@ public final class Nazar extends GameCharacter {
         linkLeftMs = ultimateSkill().param("durationMs");
     }
 
-    // 실: 반사(줄이기 전 피해 기준) → 줄인 피해(작으면 0).
+    // 반사(줄이기 전 기준) → 줄인 피해
     @Override
     protected int incomingDamage(GameCharacter attacker, int amount, Battle battle) {
         if (linkLeftMs <= 0) return amount;
@@ -71,7 +70,7 @@ public final class Nazar extends GameCharacter {
         });
     }
 
-    // 실(나자르 → 상대) → 촉수 예고. 숨은 상대에게 이어진 실은 상대 위치가 드러나므로 상대 본인 화면에만 보낸다.
+    // 실 → 촉수 예고(숨은 상대와 이은 실은 상대 화면에만)
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         if (linkLeftMs > 0) {

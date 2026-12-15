@@ -26,9 +26,9 @@ import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 
 // 1번 탭: 스킬 카드 덱
-// - 위: 장착한 카드 3장(1·2·3번 칸 = 스킬 1·2·3 키) / 아래: 전체 카드 목록
-// - 목록 카드 + 덱 칸을 누르면(순서 무관) 그 칸의 카드가 바뀐다
-// - 덱 칸끼리 누르면 자리를 바꾼다
+// - 위: 장착 3장(스킬 1·2·3) / 아래: 전체 목록
+// - 목록 카드 + 덱 칸(순서 무관) → 그 칸 교체
+// - 덱 칸끼리 → 자리 바꿈
 public final class CardTab extends JPanel {
     private static final Action[] SLOT_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
 
@@ -41,25 +41,25 @@ public final class CardTab extends JPanel {
     private final Detail detail = new Detail();
     private final JPanel deckBox;
     private static final int DETAIL_MIN = 96;
-    private String hovered;          // 마우스가 올라간 카드(설명 칸에 먼저 보인다)
-    private int pickedSlot = -1;     // 먼저 누른 덱 칸
-    private String pickedCard;       // 먼저 누른 목록 카드(덱에 없는 것)
+    private String hovered; // 마우스 올린 카드
+    private int pickedSlot = -1; // 먼저 누른 덱 칸
+    private String pickedCard; // 먼저 누른 목록 카드
     private boolean locked;
 
     CardTab(ClientMain app) {
         this.app = app;
         List<GameData.Card> cards = app.data.cards();
         for (int i = 0; i < 3; i++) {
-            deck[i] = cards.get(Math.min(i, cards.size() - 1)).id(); // 기본으로 앞의 3장
+            deck[i] = cards.get(Math.min(i, cards.size() - 1)).id(); // 기본: 앞의 3장
         }
-        String[] saved = app.settings.get("deck", "").split(","); // 지난번 덱(서로 다른 카드 3장일 때만)
+        String[] saved = app.settings.get("deck", "").split(","); // 지난번 덱(서로 다른 3장일 때만)
         if (saved.length == 3 && app.data.validate(new Loadout(app.data.characters().get(0).id(), List.of(saved))) == null) {
             System.arraycopy(saved, 0, deck, 0, 3);
         }
         setOpaque(false);
         setLayout(new BorderLayout(0, 10));
 
-        // ----- 위: 내 덱 3장 -----
+        // ----- 위: 덱 3장 -----
         deckBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
         JPanel deckHead = new JPanel(new BorderLayout());
         deckHead.setOpaque(false);
@@ -83,10 +83,10 @@ public final class CardTab extends JPanel {
         deckBox.add(slots, BorderLayout.CENTER);
         add(deckBox, BorderLayout.NORTH);
 
-        // ----- 아래: 전체 카드 목록 -----
+        // ----- 아래: 전체 목록 -----
         JPanel listBox = Ui.framed(new JPanel(new BorderLayout(0, 8)), 10);
         listBox.add(Ui.heading("카드 목록  " + cards.size() + "장"), BorderLayout.NORTH);
-        // 카드 비율(3:4)을 지키도록 칸 너비에 맞춰 높이를 정한다(창이 넓으면 카드도 커진다)
+        // 카드 비율 3:4, 칸 너비에 맞춘 높이
         JPanel grid = new JPanel(new GridLayout(0, 4, 8, 8)) {
             @Override
             public Dimension getPreferredSize() {
@@ -94,7 +94,7 @@ public final class CardTab extends JPanel {
                 int w = parent == null ? 0 : parent.getWidth() - parent.getInsets().left - parent.getInsets().right;
                 if (w <= 0) return super.getPreferredSize();
                 int rows = (cards.size() + 3) / 4;
-                // 설명 칸(최소 DETAIL_MIN)을 남기고 들어가는 높이까지
+                // 설명 칸(DETAIL_MIN)을 남기는 높이까지
                 int avail = CardTab.this.getHeight() - deckBox.getHeight() - DETAIL_MIN - 70;
                 int cardH = Math.min(150, (int) ((w - 3 * 8) / 4 * 1.3));
                 if (CardTab.this.getHeight() > 0 && deckBox.getHeight() > 0) {
@@ -116,13 +116,13 @@ public final class CardTab extends JPanel {
         ComponentAdapter relayout = new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                grid.revalidate(); // 탭 크기·목록 너비가 바뀌면 카드 크기를 다시 정한다
+                grid.revalidate(); // 크기 바뀌면 카드 크기 다시
             }
         };
         addComponentListener(relayout);
         listBox.addComponentListener(relayout);
 
-        // ----- 목록 바로 아래: 고른(또는 마우스가 올라간) 카드 설명. 남는 높이는 설명 칸이 갖는다 -----
+        // ----- 목록 아래: 카드 설명(남는 높이) -----
         JPanel rest = new JPanel(new BorderLayout(0, 10));
         rest.setOpaque(false);
         rest.add(listBox, BorderLayout.NORTH);
@@ -136,7 +136,7 @@ public final class CardTab extends JPanel {
         return List.of(deck);
     }
 
-    // 매칭 대기·방에 있는 동안은 들고 들어간 덱이 바뀌지 않게 잠근다.
+    // 매칭·방 안에서는 잠금
     void setLocked(boolean locked) {
         this.locked = locked;
         pickedSlot = -1;
@@ -144,7 +144,7 @@ public final class CardTab extends JPanel {
         refresh();
     }
 
-    // 키 설정이 바뀌면 칸 아래 키 이름을 다시 쓴다.
+    // 키 설정 바뀌면 키 이름 다시
     public void refresh() {
         app.settings.put("deck", String.join(",", deck));
         for (int i = 0; i < 3; i++) {
@@ -168,12 +168,12 @@ public final class CardTab extends JPanel {
         repaint();
     }
 
-    // 설명 칸에 보일 카드: 마우스가 올라간 카드 → 고른 카드 → 고른 덱 칸.
+    // 설명할 카드: 마우스 → 고른 카드 → 고른 덱 칸
     private String shownCard() {
         return hovered != null ? hovered : pickedCard != null ? pickedCard : pickedSlot >= 0 ? deck[pickedSlot] : null;
     }
 
-    // 덱 칸 아래 키 표시: 칸 이름(스킬 1) + 키캡 모양 키 이름.
+    // 덱 칸 아래: 칸 이름 + 키캡
     private static final class SlotKey extends JComponent {
         private final String label;
         String key = "";
@@ -229,7 +229,7 @@ public final class CardTab extends JPanel {
         int inDeck = List.of(deck).indexOf(id);
         if (inDeck >= 0) {
             pickedCard = null;
-            clickSlot(inDeck); // 이미 장착한 카드는 그 덱 칸을 누른 것과 같다
+            clickSlot(inDeck); // 이미 장착한 카드 = 그 덱 칸 누름
             return;
         }
         if (pickedSlot >= 0) {
@@ -241,7 +241,7 @@ public final class CardTab extends JPanel {
         refresh();
     }
 
-    // 카드 한 장(CardArt 가 그린다). 마우스를 올리면 설명 칸에 먼저 보인다.
+    // 카드 한 장(CardArt)
     private final class CardView extends JComponent {
         private final boolean big;
         String cardId;
@@ -286,7 +286,7 @@ public final class CardTab extends JPanel {
         }
     }
 
-    // 설명 칸: 카드 이름·종류, 설명, 수치 표(피해·쿨타임·사거리/범위).
+    // 설명 칸: 이름·종류, 설명, 수치 표
     private final class Detail extends JComponent {
         Detail() {
             setPreferredSize(new Dimension(100, 92));
@@ -331,7 +331,7 @@ public final class CardTab extends JPanel {
         }
     }
 
-    // 띄어쓰기 단위로 maxW 안에 들어가게 줄을 나눈다.
+    // 띄어쓰기 단위 줄바꿈
     private static List<String> wrap(String text, FontMetrics fm, int maxW) {
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
