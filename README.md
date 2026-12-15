@@ -60,7 +60,8 @@ src/main/java/pixelarena/
   common/   서버·클라이언트 공용
     Game.java        규칙 상수(전장 크기, 틱, 제한 시간, 궁극기 정지 2초), 입력 행동(Action), 상태 자료형(Snapshot, PlayerView, EffectView/EffectKind …)
     GameData.java    data/*.properties 읽기, 선택(Loadout) 검증. 기술의 표준 칸 밖의 키는 params 로(skill.param("키"))
-    Net.java         메시지 정의 + TCP 연결(Connection, Java 직렬화 + 허용 클래스 필터)
+    Net.java         메시지 정의(record, Msg 로 묶음)
+    Connection.java  TCP 연결 하나: 수신·송신 스레드, Java 직렬화 + 허용 클래스 필터
   server/
     GameServer.java      진입점. 서버에 하나씩 있는 객체(접속자 목록·매칭·틱 스레드·로비 잠금)를 만들고 접속을 받는다
     ServerLog.java       서버 터미널 로그(시각, 터미널 인코딩)

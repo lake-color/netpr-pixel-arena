@@ -20,11 +20,11 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pixelarena.common.Connection;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.Net;
-import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
 // 서버·네트워크 확인(실제 TCP 소켓으로 클라이언트 여러 개를 붙임)

@@ -8,9 +8,9 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import pixelarena.common.Connection;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
-import pixelarena.common.Net.Connection;
 
 // 게임 서버 진입점: 접속을 받아 ClientSession 에 넘긴다
 // - ClientSession  : 접속 하나

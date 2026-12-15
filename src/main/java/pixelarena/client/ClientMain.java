@@ -29,10 +29,10 @@ import pixelarena.client.screen.ResultScreen;
 import pixelarena.client.screen.TitleScreen;
 import pixelarena.client.ui.ScreenFx;
 import pixelarena.client.ui.Ui;
+import pixelarena.common.Connection;
 import pixelarena.common.Game;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
-import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
 // 클라이언트 진입점

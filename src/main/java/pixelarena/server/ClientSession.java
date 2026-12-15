@@ -2,9 +2,9 @@ package pixelarena.server;
 
 import static pixelarena.server.ServerLog.log;
 
+import pixelarena.common.Connection;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.Net;
-import pixelarena.common.Net.Connection;
 import pixelarena.common.Net.Msg;
 
 // 접속한 클라이언트 하나
