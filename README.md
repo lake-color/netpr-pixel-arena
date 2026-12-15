@@ -34,15 +34,6 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 - 테스트: `.\gradlew.bat test`
 - 개발 확인용 판정 사각형: `java -Dpixelarena.debug=true -jar build\libs\pixel-arena.jar`
 
-### 배포본 만들기
-
-| 명령 | 결과 | 받는 사람 |
-|---|---|---|
-| `.\gradlew.bat packageWindows` | `build/distributions/PixelArena-windows-<버전>.zip` — `PixelArena.exe`(게임), `PixelArenaServer.exe`(서버), Java 포함 | Java 설치 불필요 (Windows) |
-| `.\gradlew.bat distZip` | `build/distributions/PixelArena-<버전>.zip` — jar, 그림, `PixelArena.bat`, `PixelArena-Server.bat` | Java 21 필요 |
-
-압축을 풀고 실행하면 된다. 플레이어용 안내는 `dist/README.txt`(배포본에 같이 들어감). 버전은 `build.gradle.kts`의 `version`이고 타이틀 화면 오른쪽 아래에 보인다.
-
 ### 플레이 순서
 
 1. **타이틀**: 닉네임 입력 → `시작` (닉네임은 필수, 접속 중인 사람과 중복 불가)
