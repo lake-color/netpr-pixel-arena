@@ -96,7 +96,8 @@ src/main/java/pixelarena/
       BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
       BattleOverlay.java   대전 연출: 시작(두 사람 컷인 띠 + VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
       Hud.java             대전 화면 아래 HUD: 틀은 구운 그림, 체력·보호막 막대, 남은 시간, 기술 칸 쿨타임
-      EffectRenderer.java  기술 이펙트: 주인 색 테두리 그림(blue/·red/) 고르기, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
+      EffectRenderer.java  기술 이펙트: 주인 색 테두리 그림(blue/·red/) 고르기, 투사체, 그림 놓기 공통, 한 자리에 그림 한 장인 것은 표(effects.properties)대로
+      NovaFx.java …        캐릭터별 이펙트(NovaFx, RyuheonFx, OscarFx, PersephoneFx, NazarFx, 서버 character/ 와 짝): 빔·띠·역장·궁극기 칸
       CutinRenderer.java   궁극기 컷인·시작 연출 띠: 기운 띠 + 미리 기울여 구운 키프레임(cutin/tilt/)
     asset/               그림·소리
       Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
@@ -113,6 +114,7 @@ src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
   character_skills.properties  캐릭터 기술 수치. 기술별 키 설명은 파일 안 주석
   cards.properties             스킬 카드 12장 수치(kind = 쓰는 방식)
+  effects.properties           한 자리에 그림 한 장인 이펙트: 그림, 칸, 자리, 크기, 투명도(클라이언트)
 assets/              이미지 에셋. raw/ = 원본 시트·초안(게임이 읽지 않음)
 tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·fx 내보내기(이펙트 이름 ↔ 시트 칸 표 FX)
 ```
@@ -122,7 +124,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 1. `character_skills.properties`에 기술과 필요한 키를 추가한다(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
    - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `Battle.create()`와 `GameCharacter`의 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
-3. 그리기: `client/battle/EffectRenderer.java`의 `draw` 안 `switch`에 새 종류를 그 캐릭터 메서드로 넘기고, 캐릭터 메서드에 그리기를 추가한다(바닥에 깔리는 것이면 `onGround`에도). 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
+3. 그리기: 한 자리에 그림 한 장이면 `effects.properties`에 한 줄을 추가한다. 길이·각도가 바뀌면 `client/battle/EffectRenderer.java`의 `draw` 안 `switch`에서 그 캐릭터 클래스(`XxxFx`)로 넘기고 거기에 그리기를 추가한다. 바닥에 깔리는 것이면 `onGround`에도 넣는다. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. 꼭 필요하면 `server/battle/BattleTest`에 판정 테스트를 추가한다.
 
 ### 화면 확인 방법

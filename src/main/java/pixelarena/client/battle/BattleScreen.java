@@ -378,7 +378,7 @@ public final class BattleScreen extends JPanel {
         return animClock;
     }
 
-    // 노바: 격발 순간에 발사 프레임이 오게(시작 시각은 EffectRenderer.syncShot), 조준선마다 한 번
+    // 노바: 격발 순간에 발사 프레임이 오게(시작 시각은 NovaFx.syncShot), 조준선마다 한 번
     private void startAttack(int slot, String aimKey, long atMs) {
         Motion m = motions[slot];
         if (!aimKey.equals(m.syncedAim)) {

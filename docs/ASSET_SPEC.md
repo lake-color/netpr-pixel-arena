@@ -220,7 +220,7 @@ JSON에 동작마다 적는 것:
 
 ### 4.4 기술 이펙트 그림 (기술 규칙은 요구사항 명세 5.1)
 
-이펙트 위치는 원본 시트(`assets/raw/characters/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표). 그리는 코드는 `client/battle/EffectRenderer.java`(캐릭터별 메서드).
+이펙트 위치는 원본 시트(`assets/raw/characters/<id>/<id>_64.png`)의 **N열 M행**(1부터 셈, 열 = 가로, 행 = 세로). 게임은 이 칸들을 이름 붙여 내보낸 `assets/characters/<id>/fx/<이름>.png`를 읽는다(칸 ↔ 이름은 `tools/export_character_art.py`의 `FX` 표). 그리는 코드는 `client/battle/EffectRenderer.java`(한 장짜리는 표 `data/effects.properties`)와 캐릭터별 `client/battle/<캐릭터>Fx.java`.
 
 **공통**
 
@@ -233,11 +233,11 @@ JSON에 동작마다 적는 것:
 | 기술 | 그림 |
 |---|---|
 | 조준선 | 1열 7행, 캐릭터 위에. 격발이 가까울수록 진해진다 |
-| 레이저 | 5열 7행(가로 그림을 길이만큼 늘림). 시작점 = 공격 동작 발사 프레임(2·5행의 6열, JSON `events.fire_frame` = 5)의 총구 반짝임 위치(칸 안 좌표: 뒷모습 (45, 9), 정면 (51, 49) → 좌우 반전해서 (13, 49), `EffectRenderer.MUZZLE_*`) |
+| 레이저 | 5열 7행(가로 그림을 길이만큼 늘림). 시작점 = 공격 동작 발사 프레임(2·5행의 6열, JSON `events.fire_frame` = 5)의 총구 반짝임 위치(칸 안 좌표: 뒷모습 (45, 9), 정면 (51, 49) → 좌우 반전해서 (13, 49), `NovaFx.MUZZLE_*`) |
 | 타격 | 8열 7행, 궁극기 강화 중엔 10열 7행 |
 | 궁극기 오라 | 4열 8행 / 5열 8행 번갈아, 불투명도 45% |
 
-- 공격 동작 맞추기: 클라이언트가 격발까지 남은 시간이 "동작 시작 → 발사 프레임"(0.38초)과 같아질 때 공격 동작을 시작한다(`EffectRenderer.syncShot`). 그래서 조준선이 생길 때(`ABILITY_USED`)는 노바 공격 동작을 재생하지 않는다.
+- 공격 동작 맞추기: 클라이언트가 격발까지 남은 시간이 "동작 시작 → 발사 프레임"(0.38초)과 같아질 때 공격 동작을 시작한다(`NovaFx.syncShot`). 그래서 조준선이 생길 때(`ABILITY_USED`)는 노바 공격 동작을 재생하지 않는다.
 
 **류헌**
 
@@ -250,6 +250,7 @@ JSON에 동작마다 적는 것:
 | 궁극기 9칸 | 크림슨. 칸(행 × 3 + 열)마다 그림을 나눈다: 수리검 1·3·8번(12행 1~4열, 오래 남아 1.5바퀴 돌며 가름), 단검 0·4·6번(11행 1~6열, 바닥에 꽂힘), 베기 2·5·7번(10행 1~6열). 칸마다 방향·반전을 다르게 |
 
 - 9~12행(`fx/dagger`, `ult_slash`, `ult_dagger`, `ult_shuriken`)은 **코드로 그린 그림**(생성 스크립트 `assets/raw/characters/ryuheon/gen_ryuheon_fx.py`). 줄 단위 원본은 `assets/raw/characters/ryuheon/ryuheon_fx_*.png`.
+- 게임은 `fx/blue·red/`에 구운 것을 읽는다: `dagger_trail`(비도 + 뒤 잔상 두 겹, 92px 칸), `ult_slash_2·5·7`(궁극기 베기를 칸마다 돌리고 뒤집어 둔 것).
 
 **오스카 크루시아**
 

@@ -139,7 +139,8 @@ public final class GameData {
         return null;
     }
 
-    private static Properties read(String resource) {
+    // 리소스의 properties(UTF-8), 없으면 예외
+    public static Properties read(String resource) {
         try (InputStream in = GameData.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) throw new IllegalStateException("리소스 없음: " + resource);
             Properties p = new Properties();
