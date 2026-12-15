@@ -197,7 +197,7 @@ class GameServerTest {
         b.await(Net.RoomState.class, r -> r.members().size() == 2);
 
         b.conn.send(new Net.RoomReady(true));
-        a.await(Net.RoomState.class, r -> r.members().get(1).ready());
+        a.await(Net.RoomState.class, r -> r.members().size() == 2 && r.members().get(1).ready());
         b.conn.send(new Net.RoomReady(false));
         a.await(Net.RoomState.class, r -> r.members().size() == 2 && !r.members().get(1).ready()); // 준비 취소
 

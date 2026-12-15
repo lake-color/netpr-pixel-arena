@@ -26,6 +26,7 @@ public final class TitleScreen extends Canvas {
     private final Button mute;
     private String status = "";
     private boolean error;
+    private boolean busy; // 접속 중: Enter 로도 다시 시작 안 함
 
     public TitleScreen(ClientMain app) {
         super(MainScreen.W, MainScreen.H);
@@ -40,6 +41,7 @@ public final class TitleScreen extends Canvas {
     }
 
     private void go() {
+        if (busy) return;
         String nick = nickname.getText().strip();
         if (nick.isEmpty()) {
             showError("닉네임을 입력하세요.");
@@ -95,6 +97,7 @@ public final class TitleScreen extends Canvas {
     }
 
     public void setBusy(boolean busy) {
+        this.busy = busy;
         start.enabled = !busy;
         if (busy) {
             error = false;

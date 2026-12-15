@@ -168,6 +168,13 @@ public final class Ui {
 
     // ===== 대화상자: 게임 판 모양, Esc = 취소, Enter = 확인 =====
 
+    private static JDialog open; // 지금 떠 있는 대화상자
+
+    // 떠 있는 대화상자를 취소로 닫음(예: 기권 확인 중 경기가 끝남)
+    public static void closeDialog() {
+        if (open != null) open.dispose();
+    }
+
     // 확인 = true
     public static boolean confirm(Component near, String title, String message, String ok, Style okStyle) {
         return dialog(near, title, message, null, ok, okStyle) != null;
@@ -237,7 +244,9 @@ public final class Ui {
         });
         d.pack();
         d.setLocationRelativeTo(owner);
+        open = d;
         d.setVisible(true); // 닫힐 때까지 대기(화면 타이머는 계속)
+        open = null;
         return result[0];
     }
 

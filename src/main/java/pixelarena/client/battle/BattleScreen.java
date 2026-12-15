@@ -142,12 +142,14 @@ public final class BattleScreen extends JPanel {
     }
 
     public void stop() {
+        Ui.closeDialog(); // 끊기면 기권 확인 창도 닫음
         onEnded = null;
         timer.stop();
     }
 
     // 경기 끝: 입력 멈춤 → 잠시 뒤 페이드아웃 → then(EDT)
     public void finish(boolean knockedOut, Net.Result r, Runnable then) {
+        Ui.closeDialog(); // 기권 확인 중에 끝나면 창을 닫음
         Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
         overlay.finish(outcome, knockedOut, knockedOut ? outcome.label : r.reason());
         app.keys.clearHeld();

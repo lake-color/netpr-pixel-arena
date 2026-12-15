@@ -76,7 +76,7 @@ src/main/java/pixelarena/
                            자식이 구현: basicAttack, ultimateAttack, update, onStatusEnded, addEffects, incomingDamage
       Projectile.java      투사체(카드 스킬): 스스로 날아가고 닿으면 피해(폭발·둔화·밀쳐냄)
       StatusEffect.java    버프/디버프 종류(ROOT, SLOW, HIDDEN, VULNERABLE …)와 다시 걸 때 규칙
-      Hitbox.java          충돌 계산(원, 띠, 선분 띠, 세로 기둥)
+      Hitbox.java          충돌 계산(원, 직선 띠, 선분 띠, 세로 기둥, 가로 띠)
       character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
     ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결·메시지 처리, 그림 폴더 찾기, 전적, 음소거
