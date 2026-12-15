@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +20,7 @@ import javax.imageio.ImageIO;
 
 // 캐릭터 그림 한 벌: assets/characters/<id>/
 // - motion/<facing>_<motion>.png: 동작 한 줄(64칸 이음), facing = back(나) / front(상대)
+// - motion/hit/<같은 이름>.png: 피격 때 겹치는 붉은 실루엣(구운 그림)
 // - motion/motion.json: durations_ms, fire_frame
 // - fx/<name>.png: 이펙트 한 줄(64칸)
 // - 없으면 기본 시간 · null(안 그림)
@@ -49,6 +51,7 @@ public final class Sprites {
     private final boolean mirrorFront;
     private final Map<String, Anim> anims = new HashMap<>();
     private final Map<String, Optional<BufferedImage[]>> fx = new HashMap<>();
+    private final Map<BufferedImage, BufferedImage> hit = new IdentityHashMap<>(); // 동작 칸 → 붉은 실루엣
 
     private Sprites(File dir) {
         this.dir = dir;
@@ -73,10 +76,10 @@ public final class Sprites {
                         .replace("walk_@", "walk_right"); // 반전: 왼쪽 걷기 = 원래 오른쪽
                 BufferedImage[] frames = frames(new File(dir, "motion/" + file + ".png"));
                 if (frames == null) return null;
-                if (flip) {
-                    for (int i = 0; i < frames.length; i++) {
-                        frames[i] = flipped(frames[i]);
-                    }
+                BufferedImage[] red = frames(new File(dir, "motion/hit/" + file + ".png"));
+                for (int i = 0; i < frames.length; i++) {
+                    if (flip) frames[i] = flipped(frames[i]);
+                    if (red != null) s.hit.put(frames[i], flip ? flipped(red[i]) : red[i]);
                 }
                 int[] durations = durations(text, file, frames.length);
                 if (durations == null) {
@@ -119,7 +122,8 @@ public final class Sprites {
         int n = Math.max(1, strip.getWidth() / size);
         BufferedImage[] out = new BufferedImage[n];
         for (int i = 0; i < n; i++) {
-            out[i] = strip.getSubimage(i * size, 0, size, Math.min(size, strip.getHeight()));
+            out[i] = strip.getSubimage(i * size, 0, Math.min(size, strip.getWidth()),
+                    Math.min(size, strip.getHeight())); // 한 칸보다 좁은 그림(빔 몸통)도
         }
         return out;
     }
@@ -167,6 +171,11 @@ public final class Sprites {
             i++;
         }
         return a.frames()[i];
+    }
+
+    // 동작 칸의 피격 실루엣, 없으면 null
+    public BufferedImage hit(BufferedImage frame) {
+        return hit.get(frame);
     }
 
     // fx 의 i번째 프레임(넘치면 마지막), 없으면 null

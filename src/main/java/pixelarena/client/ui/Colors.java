@@ -55,9 +55,6 @@ public final class Colors {
     public static final Color DMG_BIG = new Color(255, 210, 80); // 15 이상
     public static final Color DMG_EDGE = new Color(20, 10, 10);
     public static final Color HURT = new Color(200, 10, 10); // 붉은 가장자리
-    public static final Color FOE_PLATE = new Color(12, 12, 20, 200); // 위쪽 상대 체력 판
-    public static final Color FOE_PLATE_EDGE = new Color(150, 60, 60, 200);
-    public static final Color FOE_BAR_BG = new Color(40, 14, 16);
     public static final Color FOE_TRAIL = new Color(255, 230, 200);
     public static final Color FOE_HP_TOP = new Color(255, 110, 90);
     public static final Color FOE_HP_BOTTOM = new Color(190, 40, 40);
@@ -66,10 +63,6 @@ public final class Colors {
 
     // ----- 이펙트(그림 위에 코드로 칠하는 색) -----
     public static final Color BAND_FILL = new Color(210, 30, 45); // 직선 판정 띠
-    public static final Color GLINT_BLUE_DARK = new Color(6, 10, 40); // 오스카 결계 반짝임: 어두운 곳 → 밝은 곳
-    public static final Color GLINT_BLUE = new Color(90, 140, 255);
-    public static final Color GLINT_PURPLE_DARK = new Color(18, 4, 40);
-    public static final Color GLINT_PURPLE = new Color(165, 95, 255);
     public static final Color FIELD_CENTER = new Color(30, 14, 80); // 오스카 결계 바닥
     public static final Color FIELD_EDGE = new Color(4, 4, 24);
     public static final Color NIGHT = new Color(8, 0, 6); // 페르세포네 궁극기 밤
@@ -91,7 +84,5 @@ public final class Colors {
     public static final Color DANGER_EDGE = new Color(88, 30, 34);
     public static final Color SELECTION = new Color(90, 110, 170); // 입력 칸 선택 영역
     public static final Color KEY_ROW = new Color(36, 40, 58); // 키 설정 줄
-    public static final Color TITLE_PANEL = new Color(18, 20, 32, 215);
     public static final Color TOAST = new Color(20, 22, 34);
-    public static final Color KO_EDGE = new Color(40, 0, 0);
 }

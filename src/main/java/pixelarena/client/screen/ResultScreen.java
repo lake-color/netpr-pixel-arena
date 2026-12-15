@@ -3,43 +3,39 @@ package pixelarena.client.screen;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.GradientPaint;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.Shape;
-import javax.swing.JButton;
-import javax.swing.JPanel;
+import java.awt.image.BufferedImage;
+import java.util.List;
 import javax.swing.Timer;
 import pixelarena.client.ClientMain;
 import pixelarena.client.Outcome;
-import pixelarena.client.asset.Sprites;
 import pixelarena.client.battle.BattleScreen;
+import pixelarena.client.ui.Button;
+import pixelarena.client.ui.Canvas;
 import pixelarena.client.ui.Colors;
-import pixelarena.client.ui.Ui;
-import pixelarena.common.GameData;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Net;
 
-// 결과 화면
-// - 결과 그림(assets/ui/result_*.png)을 꽉 채움
-// - 그 위에 남은 체력 판, 아래 '메인으로'
-// - 판은 캔버스(384×720) 좌표, 창 크기에 맞춰 키움
-public final class ResultScreen extends JPanel {
-    private static final int VIEW_W = BattleScreen.VIEW_W;
-    private static final int VIEW_H = BattleScreen.VIEW_H;
+// 결과 화면: 캔버스 528×990(메인과 같음)
+// - 결과 그림(assets/ui/result_*.png)을 꽉 채움, 아래 '메인으로'
+// - 그 위에 남은 체력 판: 대전 캔버스(384×720) 좌표로 그려 1.375배
+//   - 머리말·줄 판(표 포함)은 구운 그림 ui/result/, 이름·숫자·막대만 코드
+public final class ResultScreen extends Canvas {
+    private static final double K = MainScreen.W / (double) BattleScreen.VIEW_W; // 1.375
     private static final int PANEL_X = 22;
-    private static final int PANEL_W = VIEW_W - 44;
+    private static final int PANEL_W = BattleScreen.VIEW_W - 44;
     private static final int PANEL_Y = 352; // 승패 글자 바로 아래
     private static final int ROW_H = 74;
     private static final int ROW_GAP = 10;
     private static final long ANIM_MS = 1100; // 판 올라옴·체력 차오름
+    private static final double STAMP_SCALE = 3; // 구운 K.O. 도장 배율
 
     private final ClientMain app;
-    private final JButton back = Ui.bigButton("메인으로");
+    private final Button back;
     private final Timer anim = new Timer(16, e -> repaint());
     private Outcome outcome = Outcome.WIN;
     private long shownAt;
@@ -51,18 +47,14 @@ public final class ResultScreen extends JPanel {
     private int winner = -1; // 0 = 나, 1 = 상대, -1 = 무승부
 
     public ResultScreen(ClientMain app) {
+        super(MainScreen.W, MainScreen.H);
         this.app = app;
-        setBackground(Colors.BG);
-        setLayout(null);
-        back.addActionListener(e -> app.backToMain());
-        add(back);
+        back = new Button("result_back", 124, 870, 280, 50, app::backToMain);
     }
 
     @Override
-    public void doLayout() {
-        Dimension d = back.getPreferredSize();
-        int w = Math.min(d.width, getWidth() - 40);
-        back.setBounds((getWidth() - w) / 2, getHeight() - d.height - Math.max(24, getHeight() / 14), w, d.height);
+    protected List<Button> buttons() {
+        return List.of(back);
     }
 
     // 내 슬롯·닉네임·캐릭터는 ClientMain 에서
@@ -78,158 +70,121 @@ public final class ResultScreen extends JPanel {
             characters[i] = app.characterIds.get(slot);
             maxHp[i] = app.data.character(characters[i]).maxHp();
         }
-        shownAt = Ui.millis();
+        shownAt = Draw.millis();
         anim.restart();
         repaint();
     }
 
     @Override
-    protected void paintComponent(Graphics g0) {
-        Graphics2D g = Ui.smooth(g0);
-        int w = getWidth();
-        int h = getHeight();
-        Ui.drawImage(g, app.assets.image(outcome.image), 0, 0, w, h, true);
-        long t = Ui.millis() - shownAt;
+    protected void draw(Graphics2D g) {
+        Draw.drawImage(g, app.assets.image(outcome.image), 0, 0, MainScreen.W, MainScreen.H, true);
+        long t = Draw.millis() - shownAt;
         if (t > ANIM_MS + 200) anim.stop();
-        // 캔버스 좌표로 가운데 맞춤
-        double s = Math.max(w / (double) VIEW_W, h / (double) VIEW_H);
         Graphics2D c = (Graphics2D) g.create();
-        c.translate((w - VIEW_W * s) / 2, (h - VIEW_H * s) / 2);
-        c.scale(s, s);
-        // 창이 납작하면 판을 위로
-        double buttonTop = (back.getY() - (h - VIEW_H * s) / 2) / s;
-        double panelH = 24 + 2 * ROW_H + ROW_GAP;
-        double top = Math.min(PANEL_Y, buttonTop - 14 - panelH);
-        paintPanel(c, top, t);
+        c.scale(K, K);
+        paintPanel(c, t);
         c.dispose();
-        g.dispose();
+        back.draw(g, app.assets);
     }
 
     // 체력 판: 머리말 + 두 줄, 올라오며 나타나고 체력이 차오름
-    private void paintPanel(Graphics2D g0, double top, long t) {
-        double in = Ui.easeOut(Ui.clamp01(t / 320.0));
-        double fill = Ui.easeOut(Ui.clamp01((t - 260) / (double) (ANIM_MS - 260)));
-        Graphics2D g = Ui.layer(g0, in);
+    private void paintPanel(Graphics2D g0, long t) {
+        double in = Draw.easeOut(Draw.clamp01(t / 320.0));
+        double fill = Draw.easeOut(Draw.clamp01((t - 260) / (double) (ANIM_MS - 260)));
+        Graphics2D g = Draw.layer(g0, in);
         g.translate(0, (1 - in) * 24);
-
-        // ◆── 남은 체력 ──◆
-        int hy = (int) top + 8;
-        g.setFont(Ui.font(Font.BOLD, 13));
-        FontMetrics fm = g.getFontMetrics();
-        String label = "남은 체력";
-        int lw = fm.stringWidth(label);
-        int cx = VIEW_W / 2;
-        g.setColor(Ui.alpha(outcome.light, 200));
-        g.setStroke(new BasicStroke(1.2f));
-        g.drawLine(PANEL_X + 18, hy, cx - lw / 2 - 10, hy);
-        g.drawLine(cx + lw / 2 + 10, hy, PANEL_X + PANEL_W - 18, hy);
-        diamond(g, PANEL_X + 14, hy, 4, outcome.light);
-        diamond(g, PANEL_X + PANEL_W - 14, hy, 4, outcome.light);
-        Ui.outlined(g, label, cx, hy, 13, outcome.light, outcome.dark, 3f);
-
+        String name = outcome.name().toLowerCase();
+        image(g, "head_" + name, PANEL_X, PANEL_Y - 1, PANEL_W, 18); // ◆── 남은 체력 ──◆
         for (int i = 0; i < 2; i++) {
-            paintRow(g, i, PANEL_X, (int) top + 24 + i * (ROW_H + ROW_GAP), fill, t);
+            int y = PANEL_Y + 24 + i * (ROW_H + ROW_GAP);
+            image(g, "row_" + name + "_" + i, PANEL_X - 1, y - 1, PANEL_W + 2, ROW_H + 2);
+            paintRow(g, i, PANEL_X, y, fill, t);
         }
         g.dispose();
     }
 
-    // 한 줄: 얼굴 | 닉네임·캐릭터 | 체력 숫자·막대 (이긴 쪽 밝게, 쓰러지면 K.O.)
+    private void image(Graphics2D g, String name, int x, int y, int w, int h) {
+        Draw.drawImage(g, app.assets.image("ui/result/" + name + ".png"), x, y, w, h, false);
+    }
+
+    // 한 줄(판·표는 구운 그림): 얼굴 | 닉네임·캐릭터 | 체력 숫자·막대 (이긴 쪽 밝게, 쓰러지면 K.O.)
     private void paintRow(Graphics2D g, int i, int x, int y, double fill, long t) {
         boolean won = winner == i;
         boolean down = hp[i] <= 0;
-        Shape plate = Ui.chamfer(x, y, PANEL_W, ROW_H, 9);
-        g.setPaint(new GradientPaint(x, y, Ui.alpha(Ui.mix(outcome.dark, outcome.mid, won ? 0.45 : 0.18), 225),
-                x + PANEL_W, y + ROW_H, Ui.alpha(outcome.dark, 235)));
-        g.fill(plate);
-        g.setStroke(new BasicStroke(won ? 2f : 1.2f));
-        g.setColor(Ui.alpha(won ? outcome.light : outcome.mid, won ? 230 : 150));
-        g.draw(plate);
-        g.setColor(Ui.alpha(Color.WHITE, 40));
-        g.drawLine(x + 10, y + 3, x + PANEL_W - 10, y + 3);
 
         // 얼굴(쓰러지면 어둡게)
         int fs = ROW_H - 16;
         int fx = x + 8;
         int fy = y + 8;
-        Shape frame = Ui.chamfer(fx, fy, fs, fs, 5);
-        g.setColor(Ui.alpha(Color.BLACK, 150));
-        g.fill(frame);
-        GameData.Character ch = app.data.character(characters[i]);
-        Sprites sprites = app.assets.sprites(ch.id());
+        Shape frame = Draw.chamfer(fx, fy, fs, fs, 5);
         Graphics2D f = (Graphics2D) g.create();
         f.clip(frame);
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         int size = (int) (fs * 1.55);
-        f.drawImage(sprites.frame("front_idle", down ? 0 : t, true), fx + (fs - size) / 2, fy + fs - size + 10,
-                size, size, null);
+        f.drawImage(app.assets.sprites(characters[i]).frame("front_idle", down ? 0 : t, true), fx + (fs - size) / 2,
+                fy + fs - size + 10, size, size, null);
         if (down) {
-            f.setColor(Ui.black(120));
+            f.setColor(Draw.black(120));
             f.fill(frame);
         }
         f.dispose();
         g.setStroke(new BasicStroke(1.5f));
-        g.setColor(Ui.alpha(outcome.light, won ? 230 : 140));
+        g.setColor(Draw.alpha(outcome.light, won ? 230 : 140));
         g.draw(frame);
 
         int tx = fx + fs + 12;
-        Ui.paintChip(g, i == 0 ? "나" : "상대", tx, y + 9, i == 0 ? Colors.MINE : Colors.ENEMY, 11);
-        int chipW = Ui.chipWidth(g, i == 0 ? "나" : "상대", 11);
-        g.setFont(Ui.font(Font.BOLD, 16));
+        g.setFont(Draw.font(Font.BOLD, 16));
         g.setColor(Color.WHITE);
-        g.drawString(names[i], tx + chipW + 6, y + 23);
-        g.setFont(Ui.font(Font.PLAIN, 11));
-        g.setColor(Ui.alpha(outcome.light, 190));
-        g.drawString(ch.name(), tx, y + 40);
-        if (won) {
-            Ui.paintChip(g, "WIN", x + PANEL_W - Ui.chipWidth(g, "WIN", 11) - 10, y + 9, outcome.light, 11);
-        }
+        g.drawString(names[i], tx + Draw.chipWidth(g, i == 0 ? "나" : "상대", 11) + 6, y + 23);
+        g.setFont(Draw.font(Font.PLAIN, 11));
+        g.setColor(Draw.alpha(outcome.light, 190));
+        g.drawString(app.data.character(characters[i]).name(), tx, y + 40);
 
         // 체력 숫자 + 막대
         int shown = (int) Math.round(hp[i] * fill);
         int right = x + PANEL_W - 12;
         String max = " / " + maxHp[i];
-        g.setFont(Ui.font(Font.BOLD, 11));
+        g.setFont(Draw.font(Font.BOLD, 11));
         int mw = g.getFontMetrics().stringWidth(max);
-        g.setColor(Ui.alpha(outcome.light, 170));
+        g.setColor(Draw.alpha(outcome.light, 170));
         g.drawString(max, right - mw, y + 46);
-        Ui.outlined(g, String.valueOf(shown), right - mw - Ui.textWidth(g, String.valueOf(shown), 22) / 2.0 - 2,
+        Draw.outlined(g, String.valueOf(shown), right - mw - Draw.textWidth(g, String.valueOf(shown), 22) / 2.0 - 2,
                 y + 40, 22, down ? Colors.WARN : won ? outcome.light : Color.WHITE, outcome.dark, 4f);
 
         int bx = tx;
         int by = y + ROW_H - 18;
         int bw = right - bx;
         int bh = 9;
-        g.setColor(Ui.black(170));
+        g.setColor(Draw.black(170));
         g.fillRect(bx, by, bw, bh);
         double ratio = Math.min(1, hp[i] / (double) maxHp[i]);
         int fw = (int) Math.round(bw * ratio * fill);
         if (fw > 0) {
             g.setPaint(new GradientPaint(0, by, outcome.light, 0, by + bh, outcome.mid));
             g.fillRect(bx, by, fw, bh);
-            g.setColor(Ui.alpha(Color.WHITE, 110));
+            g.setColor(Draw.alpha(Color.WHITE, 110));
             g.drawLine(bx, by, bx + fw - 1, by);
         }
         g.setStroke(new BasicStroke(1f));
-        g.setColor(Ui.alpha(outcome.light, 120));
+        g.setColor(Draw.alpha(outcome.light, 120));
         g.drawRect(bx, by, bw - 1, bh - 1);
 
-        if (down) { // K.O. 도장
-            double k = Ui.easeOut(Ui.clamp01((t - 500) / 220.0));
-            if (k > 0) {
-                Graphics2D st = (Graphics2D) g.create();
-                st.translate(fx + fs / 2.0, fy + fs / 2.0);
-                st.rotate(Math.toRadians(-14));
-                double sc = 1.8 - 0.8 * k;
-                st.scale(sc, sc);
-                st.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) k));
-                Ui.outlined(st, "K.O.", 0, 0, 17, Colors.KO_RED, Colors.KO_EDGE, 4f);
-                st.dispose();
-            }
-        }
+        if (down) stamp(g, fx + fs / 2.0, fy + fs / 2.0, t);
     }
 
-    private static void diamond(Graphics2D g, int cx, int cy, int r, Color c) {
-        g.setColor(c);
-        g.fill(new Polygon(new int[]{cx, cx + r, cx, cx - r}, new int[]{cy - r, cy, cy + r, cy}, 4));
+    // K.O. 도장: 크게 → 제자리로 찍힘, -14도
+    private void stamp(Graphics2D g, double cx, double cy, long t) {
+        double k = Draw.easeOut(Draw.clamp01((t - 500) / 220.0));
+        BufferedImage img = app.assets.image("ui/result/ko_stamp.png");
+        if (k <= 0 || img == null) return;
+        Graphics2D st = (Graphics2D) g.create();
+        st.translate(cx, cy);
+        st.rotate(Math.toRadians(-14));
+        double sc = (1.8 - 0.8 * k) / STAMP_SCALE;
+        st.scale(sc, sc);
+        st.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) k));
+        st.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        st.drawImage(img, -img.getWidth() / 2, -img.getHeight() / 2, null);
+        st.dispose();
     }
 }

@@ -12,7 +12,7 @@ import pixelarena.client.asset.Assets;
 public final class Button {
     private static final String DIR = "ui/main/button/";
 
-    public final Rectangle bounds;
+    final Rectangle bounds;
     public String name;
     public boolean enabled = true;
     public boolean selected;
@@ -30,7 +30,7 @@ public final class Button {
         String state = selected ? "_on" : !enabled ? "_disabled" : down ? "_down" : hover ? "_hover" : "";
         BufferedImage img = assets.image(DIR + name + state + ".png");
         if (img == null) img = assets.image(DIR + name + ".png");
-        if (img != null) Ui.drawImage(g, img, bounds.x, bounds.y, bounds.width, bounds.height, false);
+        if (img != null) Draw.drawImage(g, img, bounds.x, bounds.y, bounds.width, bounds.height, false);
     }
 
     // ===== 마우스(캔버스 좌표) =====
@@ -57,7 +57,7 @@ public final class Button {
     }
 
     // 누른 버튼 위에서 떼면 실행
-    public static void release(List<Button> buttons, int x, int y) {
+    static void release(List<Button> buttons, int x, int y) {
         Button hit = null;
         for (Button b : buttons) {
             if (b.down && b.bounds.contains(x, y)) hit = b;

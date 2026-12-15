@@ -42,6 +42,9 @@ assets/
     cutin/                궁극기 컷신 1.png ~ N.png                                          ← 손으로 넣음
     cutin/tilt/           solo_<n>.png(내 것 -30도) · solo_foe_<n>.png(상대 것 +30도), 1.5배   ← 구움
     fx/blue/ · fx/red/    fx 그림에 주인 색 1px 테두리(내 것 파랑, 상대 것 빨강)                ← 구움
+    fx/beam_body.png      빔 칸에서 늘릴 몸통만 잘라 둔 것(오스카·나자르)                        ← 구움
+    fx/field_*.png        오스카 역장 마법진·결정 조각을 파랑·보라로 색 입힌 것                   ← 구움
+    motion/hit/           동작 줄과 같은 이름, 맞을 때 겹치는 붉은 실루엣                         ← 구움
     icon/                 basic.png, ult.png (HUD 기술 칸, 류헌 외에는 얼굴 원 그림)           ← 손으로 넣음
     illust.png            캐릭터 탭 소개 일러스트(4:5). 없으면 비워 둠                           ← 손으로 넣음
   skills/icon/            카드 스킬 아이콘
@@ -49,8 +52,10 @@ assets/
   skills/fx/              카드 스킬 이펙트(폭발, 메테오, 블링크, 결계, 둔화, 적중)
   skills/*/blue/ · red/   투사체·이펙트의 주인 색 테두리 그림                                    ← 구움
   ui/main/                메인 화면 바탕(bg, cards, match_<id>, rooms, room)·카드 덮개, button/ 버튼 상태별  ← 구움(2배)
-  ui/cards/face/          카드 앞면 12장(115×149의 2배)                                            ← 구움
-  ui/battle/              HUD 틀(hud, hud_warn, hud_top), 시작 글자(vs, ready, fight), 끝 문구(end_*), 3배  ← 구움
+  ui/cards/face/          카드 앞면 12장(115×149의 2배), deck/ 덱 칸용(154×136의 2배)              ← 구움
+  ui/result/              결과 화면 머리말(head_*)·줄 판(row_<결과>_<0 나|1 상대>)·K.O. 도장        ← 구움
+  ui/title_panel.png      타이틀 판(닉네임 글자 포함)                                              ← 구움
+  ui/battle/              HUD 틀(hud, hud_warn, hud_top), 상대 체력 판(foe_bar), 시작 글자(vs, ready, fight), 끝 문구(end_*), 3배  ← 구움
   ui/cards/               카드 그림
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)

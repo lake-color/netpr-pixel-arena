@@ -1,6 +1,7 @@
 package pixelarena.client.battle;
 
 import pixelarena.client.ui.Colors;
+import pixelarena.client.ui.Draw;
 import static pixelarena.common.Game.EffectKind.*;
 
 import java.awt.Color;
@@ -9,12 +10,10 @@ import java.awt.RadialGradientPaint;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
 import pixelarena.client.ClientMain;
 import pixelarena.client.asset.Sprites;
-import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.GameData;
@@ -127,36 +126,13 @@ final class EffectRenderer {
         return sprites == null ? null : sprites.fx(teamPath(name, team), frame);
     }
 
-    // 빔 칸에서 그림 있는 가로 구간만(늘릴 때 끊김 방지)
-    private final Map<BufferedImage, BufferedImage> beamBodies = new IdentityHashMap<>();
-
-    BufferedImage beamBody(Sprites sprites, String name, int frame) {
-        BufferedImage src = sprites == null ? null : sprites.fx(name, frame);
-        if (src == null) return null;
-        return beamBodies.computeIfAbsent(src, img -> {
-            int left = img.getWidth();
-            int right = -1;
-            for (int x = 0; x < img.getWidth(); x++) {
-                for (int y = 0; y < img.getHeight(); y++) {
-                    if ((img.getRGB(x, y) >>> 24) > 40) {
-                        left = Math.min(left, x);
-                        right = Math.max(right, x);
-                    }
-                }
-            }
-            if (right - left < 4) return img;
-            int margin = (right - left) / 6; // 양 끝 가는 부분 빼고 몸통만
-            return img.getSubimage(left + margin, 0, right - left + 1 - margin * 2, img.getHeight());
-        });
-    }
-
     // ===== 그림 놓기: 칸, 늘인 빔, 발밑 칸, 돌린 그림 =====
 
     // (cx, cy) 중심 size 크기, 방향 있으면 위쪽이 그 방향
     private static void drawCell(Graphics2D g, BufferedImage img, double cx, double cy, double size, double dirX,
                                  double dirY, double alpha) {
         if (img != null) {
-            Graphics2D c = Ui.layer(g, alpha);
+            Graphics2D c = Draw.layer(g, alpha);
             drawRotated(c, img, cx, cy, size, dirX, dirY);
             c.dispose();
         }
@@ -167,7 +143,7 @@ final class EffectRenderer {
                                  double alpha, int height) {
         double len = Math.hypot(x2 - x1, y2 - y1);
         if (img == null || len < 1) return;
-        Graphics2D c = Ui.layer(g, alpha);
+        Graphics2D c = Draw.layer(g, alpha);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
         c.drawImage(img, (int) (-len / 2), -height / 2, (int) Math.ceil(len), height, null);
@@ -195,17 +171,17 @@ final class EffectRenderer {
                                  Color team, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
         if (len < 1 || alpha <= 0) return;
-        int a = (int) (255 * Ui.clamp01(alpha));
+        int a = (int) (255 * Draw.clamp01(alpha));
         int hw = (int) Math.round(width / 2);
         Graphics2D c = (Graphics2D) g.create();
         c.translate(x1, y1);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
-        c.setColor(Ui.alpha(Colors.BAND_FILL, a / 3));
+        c.setColor(Draw.alpha(Colors.BAND_FILL, a / 3));
         c.fillRect(0, -hw, len, hw * 2);
-        c.setColor(Ui.alpha(team, a * 2 / 3));
+        c.setColor(Draw.alpha(team, a * 2 / 3));
         c.fillRect(0, -hw - 1, len, 1);
         c.fillRect(0, hw, len, 1);
-        c.setColor(Ui.alpha(Colors.KO_RED, a));
+        c.setColor(Draw.alpha(Colors.KO_RED, a));
         for (int x = 0; x < len; x += dashed ? 8 : len) {
             c.fillRect(x, -1, dashed ? 5 : len, 2);
         }
@@ -312,7 +288,7 @@ final class EffectRenderer {
         }
         double size = e.size() * 2.4;
         if (img == null) return;
-        Graphics2D c = Ui.layer(g, alpha);
+        Graphics2D c = Draw.layer(g, alpha);
         c.translate(x, y);
         c.rotate(angle);
         c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
@@ -332,7 +308,7 @@ final class EffectRenderer {
                 float a = 1 - t * t;
                 double nx = s.y2() - s.y(); // 발사구·착탄 칸은 빔과 직각
                 double ny = s.x() - s.x2();
-                drawBeam(g, beamBody(oscar, "beam", 2), s.x(), s.y(), s.x2(), s.y2(), a, Sprites.CELL);
+                drawBeam(g, oscar == null ? null : oscar.fx("beam_body"), s.x(), s.y(), s.x2(), s.y2(), a, Sprites.CELL);
                 drawCell(g, fx(oscar, "beam", 0, team), s.x(), s.y(), 40, nx, ny, a);
                 drawCell(g, fx(oscar, "beam", 3, team), s.x2(), s.y2(), 48, nx, ny, a);
             }
@@ -348,39 +324,13 @@ final class EffectRenderer {
     // - 상대 진영을 남색으로 덮음
     // - 큰 마법진을 잘라 천천히 돌리며 밝기 변화
     // - 결정 조각이 자리마다 시간차로 반짝임
+    // - 마법진·조각 = 파랑·보라로 미리 색 입힌 그림(fx/field_*.png)
     // - 시작·끝은 서서히
     private static final double[][] FIELD_GLINTS = { // 위치(비율), 시간차(ms), 색(0 파랑, 1 보라)
             {0.10, 0.20, 0, 0}, {0.30, 0.10, 900, 1}, {0.52, 0.28, 1800, 0}, {0.74, 0.12, 450, 1},
             {0.92, 0.30, 1350, 0}, {0.18, 0.55, 2250, 1}, {0.40, 0.62, 300, 0}, {0.63, 0.50, 1200, 1},
             {0.86, 0.62, 2100, 0}, {0.08, 0.88, 1500, 0}, {0.30, 0.90, 600, 1}, {0.55, 0.86, 2400, 0},
             {0.80, 0.90, 150, 1}};
-    private static final Color[][] FIELD_TINTS = { // 어두운 곳 → 밝은 곳
-            {Colors.GLINT_BLUE_DARK, Colors.GLINT_BLUE}, {Colors.GLINT_PURPLE_DARK, Colors.GLINT_PURPLE}};
-    private final Map<BufferedImage, BufferedImage[]> fieldTinted = new IdentityHashMap<>();
-
-    private BufferedImage tinted(BufferedImage src, int tint) {
-        if (src == null) return null;
-        return fieldTinted.computeIfAbsent(src, img -> {
-            BufferedImage[] out = new BufferedImage[FIELD_TINTS.length];
-            for (int k = 0; k < out.length; k++) {
-                Color lo = FIELD_TINTS[k][0];
-                Color hi = FIELD_TINTS[k][1];
-                out[k] = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                for (int y = 0; y < img.getHeight(); y++) {
-                    for (int x = 0; x < img.getWidth(); x++) {
-                        int c = img.getRGB(x, y);
-                        double l = (0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)) / 255;
-                        int r = (int) (lo.getRed() + (hi.getRed() - lo.getRed()) * l);
-                        int gg = (int) (lo.getGreen() + (hi.getGreen() - lo.getGreen()) * l);
-                        int bb = (int) (lo.getBlue() + (hi.getBlue() - lo.getBlue()) * l);
-                        out[k].setRGB(x, y, (c & 0xff000000) | r << 16 | gg << 8 | bb);
-                    }
-                }
-            }
-            return out;
-        })[tint];
-    }
-
     private void drawField(Graphics2D g, Sprites oscar, double x1, double y1, double x2, double y2, float t) {
         double left = Math.min(x1, x2);
         double top = Math.min(y1, y2);
@@ -390,8 +340,8 @@ final class EffectRenderer {
         double cx = left + w / 2;
         double cy = top + h / 2;
         g.setPaint(new RadialGradientPaint((float) cx, (float) cy, (float) Math.max(w, h) * 0.7f,
-                new float[]{0f, 1f}, new Color[]{Ui.alpha(Colors.FIELD_CENTER, (int) (90 * fade)),
-                Ui.alpha(Colors.FIELD_EDGE, (int) (150 * fade))}));
+                new float[]{0f, 1f}, new Color[]{Draw.alpha(Colors.FIELD_CENTER, (int) (90 * fade)),
+                Draw.alpha(Colors.FIELD_EDGE, (int) (150 * fade))}));
         g.fillRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
         if (oscar == null) return;
         double pulse = 0.5 + 0.5 * Math.sin(now() / 500.0);
@@ -399,18 +349,16 @@ final class EffectRenderer {
         c.clipRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
         double size = Math.max(w, h) * 1.05;
         double spin = now() / 9000.0; // 9초에 1라디안
-        BufferedImage circle = oscar.fx("circle", 2);
-        drawCell(c, tinted(circle, 1), cx, cy, size, Math.cos(spin), Math.sin(spin),
+        drawCell(c, oscar.fx("field_circle_purple"), cx, cy, size, Math.cos(spin), Math.sin(spin),
                 (float) ((0.5 + 0.2 * pulse) * fade));
-        drawCell(c, tinted(circle, 0), cx, cy, size * 0.55, Math.cos(-spin * 1.6), Math.sin(-spin * 1.6),
+        drawCell(c, oscar.fx("field_circle_blue"), cx, cy, size * 0.55, Math.cos(-spin * 1.6), Math.sin(-spin * 1.6),
                 (float) ((0.45 + 0.2 * (1 - pulse)) * fade));
-        BufferedImage glint = oscar.fx("glint");
         for (double[] p : FIELD_GLINTS) {
             double phase = ((now() + p[2]) % 2700) / 2700.0; // 2.7초마다 떠올랐다 사라짐
             float a = (float) Math.max(0, Math.sin(phase * Math.PI * 2)) * 0.85f * fade;
             if (a > 0) {
                 double rise = phase * 10;
-                drawCell(c, tinted(glint, (int) p[3]), left + w * p[0], top + h * p[1] - rise, 36, 0, 0, a);
+                drawCell(c, oscar.fx(p[3] == 0 ? "field_glint_blue" : "field_glint_purple"), left + w * p[0], top + h * p[1] - rise, 36, 0, 0, a);
             }
         }
         c.dispose();
@@ -468,7 +416,7 @@ final class EffectRenderer {
         int h = (int) Math.round(Sprites.CELL * ROSE_SCALE);
         int bloomW = (int) Math.round((ROSE_BLOOM[1] - ROSE_BLOOM[0]) * ROSE_SCALE);
         int bloomCenter = (int) Math.round((56 - ROSE_BLOOM[0]) * ROSE_SCALE); // 꽃 가운데 = 칸 x 56
-        Graphics2D c = Ui.layer(g, alpha);
+        Graphics2D c = Draw.layer(g, alpha);
         c.translate(x1, y1); // 원점 = 손끝, -x = 벽 쪽
         c.rotate(Math.atan2(y1 - y2, x1 - x2));
         int stemEnd = -bloomCenter;
@@ -491,10 +439,10 @@ final class EffectRenderer {
         int top = (int) Math.round(Math.min(y1, y2));
         int w = (int) Math.round(Math.abs(x2 - x1));
         int h = (int) Math.round(Math.abs(y2 - y1));
-        g.setColor(Ui.alpha(Colors.NIGHT, (int) (215 * (1 - bright))));
+        g.setColor(Draw.alpha(Colors.NIGHT, (int) (215 * (1 - bright))));
         g.fillRect(left, top, w, h);
         if (bright > 0) {
-            g.setColor(Ui.alpha(Colors.NIGHT_LIGHT, (int) (150 * bright)));
+            g.setColor(Draw.alpha(Colors.NIGHT_LIGHT, (int) (150 * bright)));
             g.fillRect(left, top, w, h);
         }
     }
@@ -511,14 +459,14 @@ final class EffectRenderer {
         double k = width / SLASH_ART_BAND;
         int w = (int) Math.round(img.getWidth() * k);
         int h = (int) Math.round(img.getHeight() * k);
-        Graphics2D c = Ui.layer(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
+        Graphics2D c = Draw.layer(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
         c.clipRect((int) Math.floor(-len / 2), -h, (int) Math.ceil(len) + 1, h * 2);
         for (double x = w >= len ? -w / 2.0 : -len / 2; x < len / 2; x += w) {
             c.drawImage(img, (int) Math.round(x), -h / 2, w, h, null);
         }
-        c.setColor(Ui.alpha(team, 150)); // 주인 색 테두리
+        c.setColor(Draw.alpha(team, 150)); // 주인 색 테두리
         int hw = (int) Math.round(width / 2);
         c.fillRect((int) Math.floor(-len / 2), -hw - 1, (int) Math.ceil(len), 1);
         c.fillRect((int) Math.floor(-len / 2), hw, (int) Math.ceil(len), 1);
@@ -532,11 +480,11 @@ final class EffectRenderer {
         int left = (int) Math.round(Math.min(x1, x2));
         int w = (int) Math.round(Math.abs(x2 - x1));
         int a = (int) (255 * (1 - t));
-        g.setColor(Ui.alpha(Colors.SLASH_FLASH, (int) (200 * Math.max(0, 1 - t * 3)))); // 처음 번쩍
+        g.setColor(Draw.alpha(Colors.SLASH_FLASH, (int) (200 * Math.max(0, 1 - t * 3)))); // 처음 번쩍
         g.fillRect(left, (int) (cy - h / 2), w, (int) h);
-        g.setColor(Ui.alpha(Colors.SLASH_FILL, a / 2));
+        g.setColor(Draw.alpha(Colors.SLASH_FILL, a / 2));
         g.fillRect(left, (int) (cy - h / 2), w, (int) h);
-        g.setColor(Ui.alpha(team, a));
+        g.setColor(Draw.alpha(team, a));
         g.fillRect(left, (int) (cy - h / 2), w, 1);
         g.fillRect(left, (int) (cy + h / 2) - 1, w, 1);
         for (int i = -2; i <= 2; i++) {
@@ -564,7 +512,7 @@ final class EffectRenderer {
             }
             case NAZAR_MARK -> drawFoot(g, fx(nazar, "circle", 0, team), s.x(), s.y(), 34,
                     0.6f * (t < 0.85f ? 1 : (1 - t) / 0.15f));
-            case NAZAR_LINK -> drawBeam(g, beamBody(nazar, "beam", 1), s.x(), s.y(), s.x2(), s.y2(), 0.5f, 22); // 가는 실
+            case NAZAR_LINK -> drawBeam(g, nazar == null ? null : nazar.fx("beam_body"), s.x(), s.y(), s.x2(), s.y2(), 0.5f, 22); // 가는 실
             default -> {
             }
         }
@@ -639,7 +587,7 @@ final class EffectRenderer {
             case CARD_HEAL -> {
                 drawCell(g, cardFrame("heal", t, team), x, y, 96, 0, 0, 1);
                 if (r > 0) {
-                    Ui.shadowText(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), app.assets.cardColor("heal"), 13);
+                    Draw.shadowText(g, "+" + (int) r, (int) x + 14, (int) (y - 4 - 18 * t), app.assets.cardColor("heal"), 13);
                 }
             }
             default -> {

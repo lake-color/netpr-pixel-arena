@@ -29,6 +29,7 @@ import javax.swing.SwingUtilities;
 import pixelarena.client.ClientMain;
 import pixelarena.client.Keys;
 import pixelarena.client.ui.Colors;
+import pixelarena.client.ui.Draw;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Action;
 
@@ -66,14 +67,14 @@ final class KeyPanel extends JPanel {
             JLabel key = keyCap();
             keyLabels.put(a, key);
             JButton change = Ui.button("변경");
-            change.setFont(Ui.font(Font.BOLD, 13));
+            change.setFont(Draw.font(Font.BOLD, 13));
             change.addActionListener(e -> beginCapture(a));
             editors.add(change);
             k.gridx = 0;
             k.gridwidth = 1;
             k.weightx = 0;
             JLabel name = Ui.text(a.label);
-            name.setFont(Ui.font(Font.BOLD, 14));
+            name.setFont(Draw.font(Font.BOLD, 14));
             name.setPreferredSize(new Dimension(64, 30));
             add(name, k);
             k.gridx = 1;
@@ -110,26 +111,26 @@ final class KeyPanel extends JPanel {
         JLabel l = new JLabel(" ") {
             @Override
             protected void paintComponent(Graphics g0) {
-                Graphics2D g = Ui.smooth(g0);
+                Graphics2D g = Draw.smooth(g0);
                 g.setFont(getFont());
                 FontMetrics fm = g.getFontMetrics();
                 String t = getText();
                 int w = Math.min(getWidth() - 2, Math.max(44, fm.stringWidth(t) + 22));
                 int h = getHeight() - 4;
-                g.setColor(Ui.black(120));
-                g.fill(Ui.chamfer(0, 4, w, h - 1, 4));
+                g.setColor(Draw.black(120));
+                g.fill(Draw.chamfer(0, 4, w, h - 1, 4));
                 g.setColor(Colors.KEY_ROW);
-                g.fill(Ui.chamfer(0, 1, w, h - 2, 4));
-                g.setColor(Ui.mix(getForeground(), Colors.BG, 0.35));
-                g.draw(Ui.chamfer(0, 1, w - 1, h - 3, 4));
-                g.setColor(Ui.white(30));
+                g.fill(Draw.chamfer(0, 1, w, h - 2, 4));
+                g.setColor(Draw.mix(getForeground(), Colors.BG, 0.35));
+                g.draw(Draw.chamfer(0, 1, w - 1, h - 3, 4));
+                g.setColor(Draw.white(30));
                 g.drawLine(5, 3, w - 6, 3);
                 g.setColor(getForeground());
-                g.drawString(t, (w - fm.stringWidth(t)) / 2, 1 + (h - 2 - fm.getHeight()) / 2 + fm.getAscent());
+                Draw.centered(g, t, 0, w, Draw.middle(g, 1, h - 2));
                 g.dispose();
             }
         };
-        l.setFont(Ui.font(Font.BOLD, 14));
+        l.setFont(Draw.font(Font.BOLD, 14));
         l.setPreferredSize(new Dimension(190, 32));
         return l;
     }

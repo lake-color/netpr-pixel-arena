@@ -84,14 +84,14 @@ src/main/java/pixelarena/
     Keys.java            키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
     screen/              대전 밖 화면
-      TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
+      TitleScreen.java     타이틀: 캔버스 528×990, 배경 그림 + 구운 판·버튼 + 닉네임 입력 칸(Swing)
       MainScreen.java      메인: 고정 캔버스 528×990, 위쪽 바 + 가운데 탭 + 아래 탭 버튼 3개, 매칭·방 동안 잠금
       Tab.java             가운데 탭 공통(바탕 그림, 버튼 목록, 마우스)
       CardTab.java         카드 탭: 구운 카드 앞면 12장 + 덮개(장착 중·고름·마우스) + 설명 칸
       MatchTab.java        캐릭터·매칭 탭: 캐릭터마다 구운 화면 한 장 + ◀ ▶ · 빠른 매칭
       RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람, 준비, 나가기)
       KeyPanel.java        키 설정 창
-      ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
+      ResultScreen.java    결과: 캔버스 528×990, 결과 그림 + 구운 줄 판 위에 양쪽 남은 체력
     battle/              대전 화면
       BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
       BattleOverlay.java   대전 연출: 시작(두 사람 컷인 띠 + VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
@@ -103,9 +103,10 @@ src/main/java/pixelarena/
       Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
       Sound.java           효과음 재생: assets/sounds/*.wav 를 읽어 출력 하나에 여러 소리를 섞음
     ui/                  화면 공통
-      Ui.java              Swing 위젯(타이틀·결과·대화상자·키 설정의 버튼·입력 칸·판), 그림 그리기(선명한 축소)
+      Ui.java              Swing 위젯(키 설정 창·대화상자의 버튼·입력 칸·판)
+      Draw.java            그리기 도구: 글자 맞춤(text·centered·middle), 테두리·그림자 글자, 표, 깎은 모서리, 색 섞기, 선명한 축소
       Colors.java          화면 색 모음(코드가 직접 칠하는 색, 캐릭터·카드 색은 데이터)
-      Canvas.java          고정 크기 캔버스를 창에 맞춰 키워 그리기 + 마우스 좌표 변환
+      Canvas.java          고정 크기 캔버스를 창에 맞춰 키워 그리기 + 마우스 좌표 변환 + 버튼 마우스 처리
       Button.java          캔버스 위 버튼: 구운 그림을 상태(기본·마우스·누름·꺼짐·고름)별로
       ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
 src/main/resources/data/

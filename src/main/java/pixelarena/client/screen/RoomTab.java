@@ -11,6 +11,7 @@ import pixelarena.client.ClientMain;
 import pixelarena.client.asset.Sprites;
 import pixelarena.client.ui.Button;
 import pixelarena.client.ui.Colors;
+import pixelarena.client.ui.Draw;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
@@ -148,16 +149,16 @@ final class RoomTab extends Tab {
         }
         background(g, "rooms");
         String count = "방 " + list.size() + "개";
-        g.setFont(Ui.font(Font.PLAIN, 12));
+        g.setFont(Draw.font(Font.PLAIN, 12));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Colors.MUTED);
-        g.drawString(count, 504 - fm.stringWidth(count), 94 + (22 - fm.getHeight()) / 2 + fm.getAscent());
+        Draw.text(g, count, 504, Draw.middle(g, 94, 22), Draw.RIGHT);
         Graphics2D c = (Graphics2D) g.create();
         c.clip(LIST);
         if (list.isEmpty()) {
             String s = "열린 방이 없습니다. 방을 만들어 보세요.";
-            c.setFont(Ui.font(Font.PLAIN, 14));
-            c.drawString(s, LIST.x + (LIST.width - c.getFontMetrics().stringWidth(s)) / 2, LIST.y + 40);
+            c.setFont(Draw.font(Font.PLAIN, 14));
+            Draw.centered(c, s, LIST.x, LIST.width, LIST.y + 40);
         }
         for (int i = 0; i < list.size(); i++) {
             drawRow(c, list.get(i), list.get(i).id() == selectedId, LIST.x, LIST.y + i * ROW_H - scroll, LIST.width, ROW_H);
@@ -176,21 +177,21 @@ final class RoomTab extends Tab {
     private static void drawRow(Graphics2D g, Net.RoomInfo r, boolean selected, int x, int y, int w, int h) {
         boolean full = r.players() >= 2;
         g.setColor(selected ? Colors.ROW_SELECTED : Colors.PANEL);
-        g.fill(Ui.chamfer(x + 2, y + 3, w - 4, h - 6, 4));
+        g.fill(Draw.chamfer(x + 2, y + 3, w - 4, h - 6, 4));
         if (selected) {
             g.setColor(Colors.GOLD);
             g.fillRect(x + 2, y + 9, 3, h - 18);
         }
         String no = "#" + r.id();
-        g.setFont(Ui.font(Font.BOLD, 12));
+        g.setFont(Draw.font(Font.BOLD, 12));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Colors.MUTED);
         g.drawString(no, x + 14, y + h / 2 + fm.getAscent() / 2 - 1);
         int tx = x + 14 + Math.max(28, fm.stringWidth(no) + 10);
-        g.setFont(Ui.font(Font.BOLD, 15));
+        g.setFont(Draw.font(Font.BOLD, 15));
         g.setColor(full ? Colors.MUTED : Colors.TEXT);
         g.drawString(r.name(), tx, y + h / 2 - 3);
-        g.setFont(Ui.font(Font.PLAIN, 12));
+        g.setFont(Draw.font(Font.PLAIN, 12));
         g.setColor(Colors.MUTED);
         g.drawString("방장 " + r.host() + (full ? "  ·  가득 참" : ""), tx, y + h / 2 + 15);
         for (int i = 0; i < 2; i++) {
@@ -209,10 +210,10 @@ final class RoomTab extends Tab {
     private void drawInside(Graphics2D g) {
         background(g, "room");
         String title = "#" + room.id() + "  " + room.name();
-        g.setFont(Ui.font(Font.BOLD, 20));
+        g.setFont(Draw.font(Font.BOLD, 20));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Colors.TEXT);
-        g.drawString(title, 264 - fm.stringWidth(title) / 2, 343 + (28 - fm.getHeight()) / 2 + fm.getAscent());
+        Draw.text(g, title, 264, Draw.middle(g, 343, 28), Draw.CENTER);
         int plateW = Math.min(170, (MEMBERS.width - 50) / 2);
         int gap = MEMBERS.width - plateW * 2;
         for (int i = 0; i < 2; i++) {
@@ -220,21 +221,20 @@ final class RoomTab extends Tab {
             memberPlate(g, i < room.members().size() ? room.members().get(i) : null, i == 0, x, MEMBERS.y, plateW,
                     MEMBERS.height);
         }
-        g.setFont(Ui.font(Font.BOLD, 22));
+        g.setFont(Draw.font(Font.BOLD, 22));
         fm = g.getFontMetrics();
         g.setColor(Colors.GOLD);
-        g.drawString("VS", MEMBERS.x + (MEMBERS.width - fm.stringWidth("VS")) / 2,
-                MEMBERS.y + MEMBERS.height / 2 + fm.getAscent() / 2 - 2);
+        Draw.centered(g, "VS", MEMBERS.x, MEMBERS.width, MEMBERS.y + MEMBERS.height / 2 + fm.getAscent() / 2 - 2);
     }
 
     private void memberPlate(Graphics2D g, Net.RoomMember m, boolean host, int x, int y, int w, int h) {
         Ui.paintFrame(g, x, y, w, h, Colors.PANEL_DEEP);
         if (m == null) {
-            g.setFont(Ui.font(Font.PLAIN, 13));
+            g.setFont(Draw.font(Font.PLAIN, 13));
             FontMetrics fm = g.getFontMetrics();
             String t = "상대를 기다리는 중…";
             g.setColor(Colors.MUTED);
-            g.drawString(t, x + (w - fm.stringWidth(t)) / 2, y + h / 2);
+            Draw.centered(g, t, x, w, y + h / 2);
             return;
         }
         GameData.Character ch = app.data.character(m.characterId());
@@ -243,17 +243,17 @@ final class RoomTab extends Tab {
         s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         s.drawImage(sprites.frame("front_idle", 0, true), x + (w - 80) / 2, y + 4, 80, 80, null);
         s.dispose();
-        g.setFont(Ui.font(Font.BOLD, 15));
+        g.setFont(Draw.font(Font.BOLD, 15));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(m.nickname().equals(app.nickname) ? Colors.GOLD : Colors.TEXT);
-        g.drawString(m.nickname(), x + (w - fm.stringWidth(m.nickname())) / 2, y + 100);
+        Draw.centered(g, m.nickname(), x, w, y + 100);
         String sub = (host ? "방장 · " : "") + ch.name();
-        g.setFont(Ui.font(Font.PLAIN, 12));
+        g.setFont(Draw.font(Font.PLAIN, 12));
         fm = g.getFontMetrics();
         g.setColor(Colors.MUTED);
-        g.drawString(sub, x + (w - fm.stringWidth(sub)) / 2, y + 117);
+        Draw.centered(g, sub, x, w, y + 117);
         String state = m.ready() ? "준비 완료" : "준비 중";
-        int cw = Ui.chipWidth(g, state, 11);
-        Ui.paintChip(g, state, x + (w - cw) / 2, y + 124, m.ready() ? Colors.GOOD : Colors.MUTED, 11);
+        int cw = Draw.chipWidth(g, state, 11);
+        Draw.paintChip(g, state, x + (w - cw) / 2, y + 124, m.ready() ? Colors.GOOD : Colors.MUTED, 11);
     }
 }

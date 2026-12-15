@@ -28,6 +28,7 @@ import pixelarena.client.Outcome;
 import pixelarena.client.asset.Sprites;
 import pixelarena.client.ui.Canvas;
 import pixelarena.client.ui.Colors;
+import pixelarena.client.ui.Draw;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
@@ -88,7 +89,6 @@ public final class BattleScreen extends JPanel {
     private int introCue; // 0 아직, 1 READY, 2 FIGHT
     private long lastTickSecond = -1; // 초읽기 소리를 낸 초
     private final Map<BufferedImage, BufferedImage> mirroredAura = new IdentityHashMap<>();
-    private final Map<BufferedImage, BufferedImage> silhouettes = new IdentityHashMap<>(); // 피격용 붉은 실루엣
     // 동작·이펙트 시계(궁극기 정지 중엔 멈춤)
     private long animClock;
     private long lastRealMs = -1;
@@ -151,14 +151,14 @@ public final class BattleScreen extends JPanel {
         Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
         overlay.finish(outcome, knockedOut, knockedOut ? outcome.label : r.reason());
         app.keys.clearHeld();
-        endingAt = Ui.millis();
+        endingAt = Draw.millis();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
         onEnded = then;
         if (!timer.isRunning()) timer.start();
     }
 
     private long endingMs() {
-        return Ui.millis() - endingAt;
+        return Draw.millis() - endingAt;
     }
 
     private void frame() {
@@ -209,11 +209,11 @@ public final class BattleScreen extends JPanel {
     @Override
     protected void paintComponent(Graphics g0) {
         super.paintComponent(g0);
-        Graphics2D g = Ui.smooth(g0);
+        Graphics2D g = Draw.smooth(g0);
         Game.Snapshot snap = app.snapshot;
         int me = app.mySlot;
         if (snap == null) {
-            Ui.shadowText(g, "서버 상태를 기다리는 중...", getWidth() / 2, getHeight() / 2, Color.LIGHT_GRAY, 16);
+            Draw.shadowText(g, "서버 상태를 기다리는 중...", getWidth() / 2, getHeight() / 2, Color.LIGHT_GRAY, 16);
             g.dispose();
             return;
         }
@@ -235,7 +235,7 @@ public final class BattleScreen extends JPanel {
         f.clipRect(0, 0, VIEW_W, ARENA_H);
         f.translate(overlay.shakeX(), overlay.shakeY()); // 내가 맞으면 흔들림
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        if (background != null) Ui.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false);
+        if (background != null) Draw.drawImage(f, background, 0, 0, VIEW_W, ARENA_H, false);
         f.translate(WALL_X, WALL_Y); // 이하 월드 좌표
         collectFlashes(me);
         int sign = Game.viewSign(me);
@@ -271,9 +271,9 @@ public final class BattleScreen extends JPanel {
         overlay.drawCanvas(o, snap, me); // 상대 체력, 붉은 가장자리, 시작·끝 문구
         o.dispose();
         if (onEnded != null) { // 종료 연출: 어두워짐
-            double fade = Ui.clamp01((endingMs() - endHoldMs) / (double) END_FADE_MS);
+            double fade = Draw.clamp01((endingMs() - endHoldMs) / (double) END_FADE_MS);
             if (fade > 0) {
-                g.setColor(Ui.black((int) Math.round(255 * fade)));
+                g.setColor(Draw.black((int) Math.round(255 * fade)));
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
         }
@@ -282,7 +282,7 @@ public final class BattleScreen extends JPanel {
 
     // 캔버스 좌표 Graphics(시작 (px, py), 배율 s), 호출자가 dispose
     private static Graphics2D canvas(Graphics g0, AffineTransform t, int px, int py, double s) {
-        Graphics2D c = Ui.smooth(g0);
+        Graphics2D c = Draw.smooth(g0);
         c.setTransform(AffineTransform.getTranslateInstance(t.getTranslateX() + px, t.getTranslateY() + py));
         c.scale(s, s);
         return c;
@@ -307,10 +307,11 @@ public final class BattleScreen extends JPanel {
         }
         g.drawImage(img, left, top, null);
         long sinceHit = nowMs() - motions[p.slot()].hitAt;
-        if (sinceHit < HIT_FLASH_MS) { // 피격: 붉게 번쩍임
+        BufferedImage red = sprites.hit(img);
+        if (sinceHit < HIT_FLASH_MS && red != null) { // 피격: 붉은 실루엣(구운 그림)이 번쩍임
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                     0.75f * (1 - sinceHit / (float) HIT_FLASH_MS)));
-            g.drawImage(silhouette(img), left, top, null);
+            g.drawImage(red, left, top, null);
         }
         BufferedImage aura = p.empowered() ? sprites.fx("aura", (int) (nowMs() / 120 % 2)) : null;
         if (aura != null && !mine && sprites.mirrorFront()) {
@@ -322,16 +323,16 @@ public final class BattleScreen extends JPanel {
         }
         g.setComposite(saved);
         if (DEBUG) { // 판정 사각형(-Dpixelarena.debug=true)
-            g.setColor(Ui.alpha(mine ? Colors.MINE : Colors.ENEMY, 150));
+            g.setColor(Draw.alpha(mine ? Colors.MINE : Colors.ENEMY, 150));
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
         }
         double r = 50 - hh; // 이름·체력바를 머리 위로(키 50)
-        Ui.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
+        Draw.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
             int bx = (int) (x - bw / 2.0);
             int by = (int) (y - r - 6);
-            g.setColor(Ui.black(160));
+            g.setColor(Draw.black(160));
             g.fillRect(bx, by, bw, 3);
             g.setColor(Colors.ENEMY);
             g.fillRect(bx, by, (int) (bw * Hud.hpRatio(p)), 3);
@@ -366,7 +367,7 @@ public final class BattleScreen extends JPanel {
     }
 
     private void tickClock(boolean frozen) {
-        long real = Ui.millis();
+        long real = Draw.millis();
         if (lastRealMs >= 0 && !frozen) animClock += real - lastRealMs;
         lastRealMs = real;
     }
@@ -383,20 +384,6 @@ public final class BattleScreen extends JPanel {
             m.action = "attack";
             m.actionAt = atMs;
         }
-    }
-
-    // 그림 모양 그대로 붉은 실루엣
-    private BufferedImage silhouette(BufferedImage src) {
-        return silhouettes.computeIfAbsent(src, s -> {
-            BufferedImage out = new BufferedImage(s.getWidth(), s.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            for (int y = 0; y < s.getHeight(); y++) {
-                for (int x = 0; x < s.getWidth(); x++) {
-                    int a = s.getRGB(x, y) >>> 24;
-                    if (a > 0) out.setRGB(x, y, a << 24 | 0xFF3030);
-                }
-            }
-            return out;
-        });
     }
 
     // ===== 피격 효과 =====
@@ -446,7 +433,7 @@ public final class BattleScreen extends JPanel {
             double t = (now - f.start()) / (double) FLASH_NANOS;
             double r = (f.big() ? 60 : 24) * (0.4 + t);
             Color base = f.onMe() ? Colors.ENEMY : Color.WHITE; // 내가 맞으면 붉게
-            g.setColor(Ui.alpha(base, (int) (220 * Math.max(0, 1 - t))));
+            g.setColor(Draw.alpha(base, (int) (220 * Math.max(0, 1 - t))));
             g.draw(new Ellipse2D.Double(f.x() - r, f.y() - r, r * 2, r * 2));
         }
         g.setStroke(new BasicStroke(1f));

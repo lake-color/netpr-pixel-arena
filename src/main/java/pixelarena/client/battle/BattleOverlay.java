@@ -13,14 +13,15 @@ import java.util.List;
 import pixelarena.client.ClientMain;
 import pixelarena.client.Outcome;
 import pixelarena.client.ui.Colors;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Game;
+import pixelarena.common.GameData;
 
 // 대전 화면 위 연출(보기 전용)
-// - 시작: 두 사람 컷인 띠(CutinRenderer) + VS → READY → FIGHT!(구운 글자)
+// - 시작: 두 사람 컷인 띠(CutinRenderer) + 닉네임 + VS → READY → FIGHT!(구운 글자)
 // - 상대 체력 막대, 피해 숫자, 흔들림
 // - 붉은 가장자리(맞을 때·위험할 때)
-// - 끝: 구운 문구(K.O. / 승리 / 패배 / 무승부)가 한 번 쓸고 들어옴 + 리본
+// - 끝: 어두워짐 + 구운 문구(K.O. / 승리 / 패배 / 무승부)가 한 번 쓸고 들어옴 + 리본
 // - drawWorld = 전장 좌표, drawCanvas = 캔버스 좌표
 final class BattleOverlay {
     private static final long READY_AT = 1700; // READY 시각(ms), introMs 에 FIGHT!
@@ -59,7 +60,7 @@ final class BattleOverlay {
     // 닉네임·캐릭터는 ClientMain 에서
     void start(int introMs) {
         this.introMs = introMs;
-        startMs = Ui.millis();
+        startMs = Draw.millis();
         numbers.clear();
         lastTick = -1;
         lastHealth[0] = lastHealth[1] = -1;
@@ -81,7 +82,7 @@ final class BattleOverlay {
     }
 
     private long ms() {
-        return Ui.millis() - startMs;
+        return Draw.millis() - startMs;
     }
 
     boolean readyShown() {
@@ -148,8 +149,8 @@ final class BattleOverlay {
             double pop = t < 0.15 ? 0.7 + t / 0.15 * 0.5 : 1.2 - Math.min(0.2, (t - 0.15));
             int size = (int) Math.round((n.amount() >= 15 ? 17 : 13) * pop);
             Color fill = n.onMe() ? Colors.DMG_ON_ME : n.amount() >= 15 ? Colors.DMG_BIG : Color.WHITE;
-            Graphics2D c = Ui.layer(g, (1 - t) * 1.6);
-            Ui.outlined(c, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
+            Graphics2D c = Draw.layer(g, (1 - t) * 1.6);
+            Draw.outlined(c, String.valueOf(n.amount()), n.x() + (n.onMe() ? -8 : 8) * t, n.y() - 26 * t, size, fill,
                     Colors.DMG_EDGE, 3f);
             c.dispose();
         }
@@ -178,32 +179,26 @@ final class BattleOverlay {
         double a = Math.max(hurt * 0.85, low);
         if (a <= 0.01) return;
         g.setPaint(new RadialGradientPaint(w / 2f, h / 2f, Math.max(w, h) * 0.62f, new float[]{0.55f, 1f},
-                new Color[]{Ui.alpha(Colors.HURT, 0), Ui.alpha(Colors.HURT, (int) (150 * a))}));
+                new Color[]{Draw.alpha(Colors.HURT, 0), Draw.alpha(Colors.HURT, (int) (150 * a))}));
         g.fillRect(0, 0, w, h);
     }
 
-    // 상대 체력: 위 가운데 막대
+    // 상대 체력: 위 가운데 막대(판 + 막대 바탕 = 구운 그림 ui/battle/foe_bar.png, (75, 3) 234×28)
     private void drawEnemyBar(Graphics2D g, Game.PlayerView foe, int me, int w) {
         int bw = 220;
         int bx = (w - bw) / 2;
         int by = 6;
-        Polygon plate = Ui.chamfer(bx - 6, by - 2, bw + 12, 26, 4);
-        g.setColor(Colors.FOE_PLATE);
-        g.fill(plate);
-        g.setColor(Colors.FOE_PLATE_EDGE);
-        g.draw(plate);
+        Draw.drawImage(g, app.assets.image("ui/battle/foe_bar.png"), bx - 7, by - 3, bw + 14, 28, false);
         String name = app.names.get(1 - me);
-        g.setFont(Ui.font(Font.BOLD, 9));
+        g.setFont(Draw.font(Font.BOLD, 9));
         g.setColor(Colors.TEXT);
         g.drawString(name, bx, by + 8);
         int barY = by + 11;
         int barH = 8;
-        g.setColor(Colors.FOE_BAR_BG);
-        g.fillRect(bx, barY, bw, barH);
         if (foe == null) { // 숨음: 위치·체력 안 옴
             g.setColor(Colors.MUTED);
             String t = "???";
-            g.drawString(t, bx + bw - g.getFontMetrics().stringWidth(t), by + 8);
+            Draw.text(g, t, bx + bw, by + 8, Draw.RIGHT);
             return;
         }
         double ratio = Hud.hpRatio(foe);
@@ -216,32 +211,54 @@ final class BattleOverlay {
             g.setColor(Colors.FOE_SHIELD);
             g.fillRect(bx, barY, (int) (bw * Hud.shieldRatio(foe)), 2);
         }
-        g.setColor(Ui.black(140));
+        g.setColor(Draw.black(140));
         g.drawRect(bx, barY, bw - 1, barH - 1);
         String hp = foe.hp() + " / " + foe.maxHp();
         g.setColor(Colors.MUTED);
-        g.drawString(hp, bx + bw - g.getFontMetrics().stringWidth(hp), by + 8);
+        Draw.text(g, hp, bx + bw, by + 8, Draw.RIGHT);
     }
 
-    // 시작 연출: 두 사람 띠(위 상대, 아래 나) + VS → READY 에서 띠가 빠짐 → FIGHT!
+    // 시작 연출: 두 사람 띠(위 상대, 아래 나) + 닉네임 + VS → READY 에서 띠가 빠짐 → FIGHT!
     private void drawIntro(Graphics2D g, int w, int h) {
         long t = ms();
         if (introMs <= 0 || t > introMs + FIGHT_SHOW_MS) return;
         if (t < introMs) {
             double out = t > READY_AT ? Math.min(1, (t - READY_AT) / 400.0) : 0; // 띠 빠짐 0 → 1
-            g.setColor(Ui.black((int) (150 * Math.max(0.35, 1 - out))));
+            g.setColor(Draw.black((int) (150 * Math.max(0.35, 1 - out))));
             g.fillRect(0, 0, w, h);
             if (out < 1) {
                 cutins.drawIntro(g, app.characterIds, app.mySlot, (int) t, out);
-                double vs = Ui.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
+                double in = Draw.easeOut(Math.min(1, t / 380.0));
+                Graphics2D c = Draw.layer(g, 1 - out);
+                nameplate(c, 1 - app.mySlot, (int) ((1 - in) * w), 150, w, false);
+                nameplate(c, app.mySlot, (int) (-(1 - in) * w), 420, w, true);
+                c.dispose();
+                double vs = Draw.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
                 if (vs > 0) text(g, "vs", w / 2.0, 355, 1.6 - 0.6 * vs, 1 - out);
             }
-            if (t >= READY_AT) text(g, "ready", w / 2.0, h * 0.42, Ui.easeOut(Math.min(1, (t - READY_AT) / 200.0)), 1);
+            if (t >= READY_AT) text(g, "ready", w / 2.0, h * 0.42, Draw.easeOut(Math.min(1, (t - READY_AT) / 200.0)), 1);
             return;
         }
         long f = t - introMs; // FIGHT!: 커졌다 사라짐(64 → 50 크기)
-        double k = Ui.easeOut(Math.min(1, f / 160.0));
+        double k = Draw.easeOut(Math.min(1, f / 160.0));
         text(g, "fight", w / 2.0, h * 0.42, (64 - 14 * k) / 64, 1 - Math.max(0, f - 350) / 350.0);
+    }
+
+    // 닉네임 + '캐릭터 · 설명'(나 = 왼쪽 정렬, 상대 = 오른쪽 정렬), dx = 미끄러져 들어옴
+    private void nameplate(Graphics2D g, int slot, int dx, int cy, int w, boolean mine) {
+        GameData.Character ch = app.data.character(app.characterIds.get(slot));
+        int x = dx + (mine ? 24 : w - 24);
+        double align = mine ? Draw.LEFT : Draw.RIGHT;
+        shadow(g, app.names.get(slot), x, cy + 2, align, Draw.font(Font.BOLD, 22), Color.WHITE);
+        shadow(g, ch.name() + "  ·  " + ch.description(), x, cy + 22, align, Draw.font(Font.BOLD, 13), Draw.white(190));
+    }
+
+    private static void shadow(Graphics2D g, String s, int x, int baseline, double align, Font font, Color color) {
+        g.setFont(font);
+        g.setColor(Draw.black(160));
+        Draw.text(g, s, x + 1, baseline + 1, align);
+        g.setColor(color);
+        Draw.text(g, s, x, baseline, align);
     }
 
     // 구운 글자(ui/battle/<name>.png) 가운데 (cx, cy), 배율 scale(1 = 구운 크기)
@@ -250,8 +267,8 @@ final class BattleOverlay {
         if (img == null || scale <= 0 || alpha <= 0) return;
         double w = img.getWidth() / BAKED_SCALE * scale;
         double h = img.getHeight() / BAKED_SCALE * scale;
-        Graphics2D c = Ui.layer(g, alpha);
-        Ui.drawImage(c, img, cx - w / 2, cy - h / 2, w, h, false);
+        Graphics2D c = Draw.layer(g, alpha);
+        Draw.drawImage(c, img, cx - w / 2, cy - h / 2, w, h, false);
         c.dispose();
     }
 
@@ -261,14 +278,18 @@ final class BattleOverlay {
         long t = ms() - endAt;
         double cy = h * 0.45;
         Color c = end.endColor;
-        Color deep = Ui.mix(c, Color.BLACK, 0.78);
-        double in = Ui.easeOut(Math.min(1, t / 260.0));
+        Color deep = Draw.mix(c, Color.BLACK, 0.78);
+        double dim = Draw.easeOut(Math.min(1, t / 350.0)); // 가운데 옅게, 가장자리 짙게 어두워짐
+        g.setPaint(new RadialGradientPaint(w / 2f, (float) cy, h * 0.75f, new float[]{0f, 1f},
+                new Color[]{Draw.black((int) (90 * dim)), Draw.black((int) (190 * dim))}));
+        g.fillRect(0, 0, w, BattleScreen.VIEW_H);
+        double in = Draw.easeOut(Math.min(1, t / 260.0));
         String name = "end_" + (endKo ? "ko_" : "") + end.name().toLowerCase();
         text(g, name, w / 2.0 - (1 - in) * w, cy, 1, 1);
 
         if (endSmall != null && t > 380) {
-            double k = Ui.easeOut(Math.min(1, (t - 380) / 220.0));
-            g.setFont(Ui.font(Font.BOLD, 17));
+            double k = Draw.easeOut(Math.min(1, (t - 380) / 220.0));
+            g.setFont(Draw.font(Font.BOLD, 17));
             int tw = g.getFontMetrics().stringWidth(endSmall);
             int rw = (int) ((tw + 44) * k);
             int ry = (int) cy + 92;
@@ -276,15 +297,15 @@ final class BattleOverlay {
                 Polygon ribbon = new Polygon(new int[]{w / 2 - rw / 2, w / 2 + rw / 2, w / 2 + rw / 2 + 10,
                         w / 2 + rw / 2, w / 2 - rw / 2, w / 2 - rw / 2 - 10},
                         new int[]{ry - 15, ry - 15, ry, ry + 15, ry + 15, ry}, 6);
-                g.setColor(Ui.alpha(deep, 240));
+                g.setColor(Draw.alpha(deep, 240));
                 g.fill(ribbon);
-                g.setColor(Ui.alpha(c, 230));
+                g.setColor(Draw.alpha(c, 230));
                 g.setStroke(new BasicStroke(1.5f));
                 g.draw(ribbon);
                 g.setStroke(new BasicStroke(1f));
             }
-            Graphics2D text = Ui.layer(g, k);
-            Ui.outlined(text, endSmall, w / 2.0, ry, 17, Color.WHITE, Colors.TEXT_EDGE, 3f);
+            Graphics2D text = Draw.layer(g, k);
+            Draw.outlined(text, endSmall, w / 2.0, ry, 17, Color.WHITE, Colors.TEXT_EDGE, 3f);
             text.dispose();
         }
     }

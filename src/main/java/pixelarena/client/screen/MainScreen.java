@@ -1,7 +1,6 @@
 package pixelarena.client.screen;
 
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
@@ -10,7 +9,7 @@ import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Button;
 import pixelarena.client.ui.Canvas;
 import pixelarena.client.ui.Colors;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
@@ -21,8 +20,8 @@ import pixelarena.common.Net;
 // - 아래: 탭 버튼 3개(고른 탭 = _on 그림)
 // - 바탕·버튼은 구운 그림(assets/ui/main/), 바뀌는 글자만 코드
 public final class MainScreen extends Canvas {
-    public static final int W = 528;
-    public static final int H = 990;
+    static final int W = 528;
+    static final int H = 990;
     static final int CARDS = 0;
     public static final int MATCH = 1;
     static final int ROOMS = 2;
@@ -58,7 +57,7 @@ public final class MainScreen extends Canvas {
 
     @Override
     protected void draw(Graphics2D g) {
-        Ui.drawImage(g, app.assets.image("ui/main/bg.png"), 0, 0, W, H, false);
+        Draw.drawImage(g, app.assets.image("ui/main/bg.png"), 0, 0, W, H, false);
         drawProfile(g, 18, 18, 46);
         muteButton.name = app.muted() ? "sound_off" : "sound_on"; // 타이틀에서 바꾼 것도 맞춤
         tabs[tab].draw(g);
@@ -66,7 +65,8 @@ public final class MainScreen extends Canvas {
     }
 
     // 지금 보이는 버튼 전부
-    private List<Button> buttons() {
+    @Override
+    protected List<Button> buttons() {
         List<Button> all = new ArrayList<>(List.of(keyButton, muteButton));
         all.addAll(List.of(tabButtons));
         all.addAll(tabs[tab].buttons());
@@ -74,28 +74,18 @@ public final class MainScreen extends Canvas {
     }
 
     @Override
-    protected void hover(int x, int y) {
-        boolean hand = Button.hover(buttons(), x, y) | tabs[tab].move(x, y);
-        setCursor(Cursor.getPredefinedCursor(hand ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-        repaint();
+    protected boolean hover(int x, int y) {
+        return tabs[tab].move(x, y);
     }
 
     @Override
     protected void press(int x, int y, int clicks) {
-        if (!Button.press(buttons(), x, y)) tabs[tab].press(x, y, clicks);
-        repaint();
-    }
-
-    @Override
-    protected void release(int x, int y) {
-        Button.release(buttons(), x, y);
-        repaint();
+        tabs[tab].press(x, y, clicks);
     }
 
     @Override
     protected void wheel(int x, int y, int notches) {
         tabs[tab].wheel(x, y, notches);
-        repaint();
     }
 
     public void showTab(int id) {
@@ -146,24 +136,24 @@ public final class MainScreen extends Canvas {
         GameData.Character ch = match.character();
         portrait(g, app, ch.id(), x + 4, y + (h - d) / 2, d, app.assets.characterColor(ch.id()));
         int tx = x + 4 + d + 10;
-        g.setFont(Ui.font(Font.BOLD, 16));
+        g.setFont(Draw.font(Font.BOLD, 16));
         g.setColor(Colors.GOLD);
         g.drawString(app.nickname == null ? "" : app.nickname, tx, y + h / 2 - 2);
         int games = app.wins + app.losses + app.draws;
         String rec = app.wins + "승 " + app.losses + "패" + (app.draws > 0 ? " " + app.draws + "무" : "");
-        g.setFont(Ui.font(Font.PLAIN, 12));
+        g.setFont(Draw.font(Font.PLAIN, 12));
         g.setColor(Colors.MUTED);
         g.drawString(rec, tx, y + h / 2 + 15);
         if (games > 0) {
             String rate = "승률 " + Math.round(app.wins * 100.0 / games) + "%";
-            Ui.paintChip(g, rate, tx + g.getFontMetrics().stringWidth(rec) + 8, y + h / 2 + 2,
+            Draw.paintChip(g, rate, tx + g.getFontMetrics().stringWidth(rec) + 8, y + h / 2 + 2,
                     app.wins * 2 >= games ? Colors.GOOD : Colors.MUTED, 10);
         }
     }
 
     // 원 안 얼굴(테두리 ring)
     static void portrait(Graphics2D g, ClientMain app, String characterId, int x, int y, int d, Color ring) {
-        Ui.portrait(g, app.assets.sprites(characterId), x, y, d, Ui.mix(ring, Colors.BG, 0.7), ring, 2f);
+        Draw.portrait(g, app.assets.sprites(characterId), x, y, d, Draw.mix(ring, Colors.BG, 0.7), ring, 2f);
     }
 
     public void onQueue(boolean queued) {

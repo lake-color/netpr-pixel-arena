@@ -16,7 +16,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
@@ -196,23 +195,6 @@ public final class ClientMain implements Connection.Listener {
 
     public void playSound(String name, float gain) {
         if (!muted) sound.play(name, gain);
-    }
-
-    // 우측 상단 음소거 토글(앱 전체 공통)
-    public JToggleButton muteButton() {
-        JToggleButton b = Ui.styled(new JToggleButton(), Ui.Style.NORMAL, 13);
-        Runnable sync = () -> {
-            b.setSelected(muted);
-            b.setText(muted ? "소리 꺼짐" : "소리 켜짐");
-        };
-        b.addActionListener(e -> {
-            setMuted(b.isSelected());
-            sync.run();
-        });
-        // 다른 화면에서 바꾼 상태 맞추기
-        b.addHierarchyListener(e -> sync.run());
-        sync.run();
-        return b;
     }
 
     public boolean muted() {

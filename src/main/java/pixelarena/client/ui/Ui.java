@@ -1,7 +1,5 @@
 package pixelarena.client.ui;
 
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -9,27 +7,15 @@ import java.awt.Cursor;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Polygon;
-import java.awt.RenderingHints;
-import java.awt.Shape;
-import java.awt.Stroke;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.font.TextLayout;
-import java.awt.geom.AffineTransform;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
@@ -44,34 +30,28 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
-import pixelarena.client.asset.Sprites;
 
-// 화면 공통 위젯 · 그리기 도구(색은 Colors)
+// Swing 위젯(키 설정 창·대화상자·입력 칸), 그리기는 Draw, 색은 Colors
 // - 판: 모서리 깎은 어두운 판 + 위쪽 밝은 선
 // - 버튼: 아래쪽 두께(누르면 내려감), Swing 기본 모양 안 씀
 public final class Ui {
-    private static final Color HILITE = white(28); // 판 위쪽 밝은 선
-    static final String FONT = Font.SANS_SERIF;
+    private static final Color HILITE = Draw.white(28); // 판 위쪽 밝은 선
     private static final int CUT = 6; // 모서리 깎는 길이
 
     private Ui() {
     }
 
-    public static Font font(int style, float size) {
-        return new Font(FONT, style, Math.round(size));
-    }
-
     public static JLabel text(String text) {
         JLabel l = new JLabel(text);
         l.setForeground(Colors.TEXT);
-        l.setFont(font(Font.PLAIN, 13));
+        l.setFont(Draw.font(Font.PLAIN, 13));
         return l;
     }
 
     public static JLabel muted(String text) {
         JLabel l = text(text);
         l.setForeground(Colors.MUTED);
-        l.setFont(font(Font.PLAIN, 12));
+        l.setFont(Draw.font(Font.PLAIN, 12));
         return l;
     }
 
@@ -80,7 +60,7 @@ public final class Ui {
         JLabel l = new JLabel(text) {
             @Override
             protected void paintComponent(Graphics g0) {
-                Graphics2D g = smooth(g0);
+                Graphics2D g = Draw.smooth(g0);
                 int cy = getHeight() / 2;
                 g.setColor(Colors.GOLD);
                 g.fill(new Polygon(new int[]{0, 4, 8, 4}, new int[]{cy, cy - 4, cy, cy + 4}, 4));
@@ -88,7 +68,7 @@ public final class Ui {
                 super.paintComponent(g0);
             }
         };
-        l.setFont(font(Font.BOLD, 15));
+        l.setFont(Draw.font(Font.BOLD, 15));
         l.setForeground(Colors.GOLD);
         l.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
         return l;
@@ -102,33 +82,16 @@ public final class Ui {
         return styled(new JButton(text), Style.NORMAL, 14);
     }
 
-    // 주 행동 버튼(금색)
-    public static JButton bigButton(String text) {
-        return big(styled(new JButton(text), Style.PRIMARY, 18));
-    }
-
-    public static JButton bigButton(String text, Style style) {
-        return big(styled(new JButton(text), style, 18));
-    }
-
-    private static <T extends AbstractButton> T big(T b) {
-        Dimension size = new Dimension(280, 50);
-        b.setPreferredSize(size);
-        b.setMaximumSize(size);
-        b.setAlignmentX(Component.CENTER_ALIGNMENT);
-        return b;
-    }
-
     // 클릭 소리(ClientMain 이 정함)
     public static volatile Runnable clickSound = () -> { };
 
-    public static <T extends AbstractButton> T styled(T b, Style style, int size) {
+    static <T extends AbstractButton> T styled(T b, Style style, int size) {
         b.setUI(new GameButtonUI(style));
         if (b.getClientProperty("pixelarena.click") == null) { // 소리는 한 번만 붙임
             b.putClientProperty("pixelarena.click", Boolean.TRUE);
             b.addActionListener(e -> clickSound.run());
         }
-        b.setFont(font(Font.BOLD, size));
+        b.setFont(Draw.font(Font.BOLD, size));
         b.setFocusable(false);
         b.setRolloverEnabled(true);
         b.setContentAreaFilled(false);
@@ -157,7 +120,7 @@ public final class Ui {
         public void paint(Graphics g0, JComponent c) {
             AbstractButton b = (AbstractButton) c;
             ButtonModel m = b.getModel();
-            Graphics2D g = smooth(g0);
+            Graphics2D g = Draw.smooth(g0);
             int w = c.getWidth();
             int h = c.getHeight();
             boolean on = m.isSelected() || (m.isArmed() && m.isPressed());
@@ -184,25 +147,21 @@ public final class Ui {
                     text = Colors.TEXT;
                 }
             }
-            if (hover && !on) face = mix(face, Color.WHITE, 0.12);
+            if (hover && !on) face = Draw.mix(face, Color.WHITE, 0.12);
             if (!b.isEnabled()) {
-                face = mix(face, Colors.PANEL, 0.6);
-                text = mix(text, Colors.PANEL, 0.55);
+                face = Draw.mix(face, Colors.PANEL, 0.6);
+                text = Draw.mix(text, Colors.PANEL, 0.55);
             }
             g.setColor(edge);
-            g.fill(chamfer(0, sink + lip, w, h - sink - lip, 5));
-            g.fill(chamfer(0, sink, w, h - sink - lip, 5));
+            g.fill(Draw.chamfer(0, sink + lip, w, h - sink - lip, 5));
+            g.fill(Draw.chamfer(0, sink, w, h - sink - lip, 5));
             g.setColor(face);
-            g.fill(chamfer(1, sink + 1, w - 2, h - sink - lip - 2, 4));
-            g.setColor(white(style == Style.PRIMARY ? 90 : 34)); // 반사광
+            g.fill(Draw.chamfer(1, sink + 1, w - 2, h - sink - lip - 2, 4));
+            g.setColor(Draw.white(style == Style.PRIMARY ? 90 : 34)); // 반사광
             g.fillRect(5, sink + 2, w - 10, 1);
             g.setFont(b.getFont());
-            FontMetrics fm = g.getFontMetrics();
-            String s = b.getText();
-            int tx = (w - fm.stringWidth(s)) / 2;
-            int ty = sink + (h - lip - fm.getHeight()) / 2 + fm.getAscent();
             g.setColor(text);
-            g.drawString(s, tx, ty);
+            Draw.centered(g, b.getText(), 0, w, Draw.middle(g, sink, h - lip));
             g.dispose();
         }
     }
@@ -226,14 +185,14 @@ public final class Ui {
         Window owner = near == null ? null : SwingUtilities.getWindowAncestor(near);
         JDialog d = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
         d.setUndecorated(true);
-        d.setBackground(black(0));
+        d.setBackground(Draw.black(0));
         JPanel p = framed(new JPanel(new BorderLayout(0, 12)), 18);
-        p.setBackground(black(0));
+        p.setBackground(Draw.black(0));
         p.add(heading(title), BorderLayout.NORTH);
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setOpaque(false);
         JLabel msg = text("<html><div style='width:230px'>" + escape(message) + "</div></html>");
-        msg.setFont(font(Font.PLAIN, 14));
+        msg.setFont(Draw.font(Font.PLAIN, 14));
         body.add(msg, BorderLayout.NORTH);
         if (input != null) body.add(input, BorderLayout.CENTER);
         p.add(body, BorderLayout.CENTER);
@@ -288,7 +247,7 @@ public final class Ui {
         f.setForeground(Colors.TEXT);
         f.setCaretColor(Colors.GOLD);
         f.setSelectionColor(Colors.SELECTION);
-        f.setFont(font(Font.PLAIN, 16));
+        f.setFont(Draw.font(Font.PLAIN, 16));
         f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Colors.LINE),
                 BorderFactory.createEmptyBorder(5, 8, 5, 8)));
         return f;
@@ -300,7 +259,7 @@ public final class Ui {
     }
 
     // 판: 깎은 모서리 + 테두리 + 위쪽 선(테두리가 칠함)
-    public static <T extends JComponent> T framed(T c, int pad) {
+    private static <T extends JComponent> T framed(T c, int pad) {
         c.setOpaque(false);
         c.setBorder(BorderFactory.createCompoundBorder(new FrameBorder(Colors.PANEL), BorderFactory.createEmptyBorder(pad, pad, pad, pad)));
         return c;
@@ -315,7 +274,7 @@ public final class Ui {
 
         @Override
         public void paintBorder(Component c, Graphics g0, int x, int y, int w, int h) {
-            Graphics2D g = smooth(g0);
+            Graphics2D g = Draw.smooth(g0);
             paintFrame(g, x, y, w, h, fill);
             g.dispose();
         }
@@ -328,199 +287,17 @@ public final class Ui {
 
     // 깎은 모서리 판 하나
     public static void paintFrame(Graphics2D g, int x, int y, int w, int h, Color fill) {
-        g.setColor(black(90)); // 그림자
-        g.fill(chamfer(x, y + 2, w, h - 2, CUT));
+        g.setColor(Draw.black(90)); // 그림자
+        g.fill(Draw.chamfer(x, y + 2, w, h - 2, CUT));
         g.setColor(fill);
-        g.fill(chamfer(x, y, w, h - 2, CUT));
+        g.fill(Draw.chamfer(x, y, w, h - 2, CUT));
         g.setColor(Colors.LINE);
-        g.draw(chamfer(x, y, w - 1, h - 3, CUT));
+        g.draw(Draw.chamfer(x, y, w - 1, h - 3, CUT));
         g.setColor(HILITE);
         g.drawLine(x + CUT + 1, y + 1, x + w - CUT - 2, y + 1);
     }
 
-    public static Polygon chamfer(int x, int y, int w, int h, int cut) {
-        return new Polygon(new int[]{x + cut, x + w - cut, x + w, x + w, x + w - cut, x + cut, x, x},
-                new int[]{y, y, y + cut, y + h - cut, y + h, y + h, y + h - cut, y + cut}, 8);
-    }
-
-    // 알약 표: 색 바탕 + 글자
-    public static void paintChip(Graphics2D g, String text, int x, int y, Color color, int size) {
-        g.setFont(font(Font.BOLD, size));
-        FontMetrics fm = g.getFontMetrics();
-        int w = fm.stringWidth(text) + 12;
-        int h = fm.getHeight() + 2;
-        g.setColor(alpha(color, 50));
-        g.fill(chamfer(x, y, w, h, 3));
-        g.setColor(color);
-        g.draw(chamfer(x, y, w - 1, h - 1, 3));
-        g.drawString(text, x + 6, y + 1 + fm.getAscent());
-    }
-
-    public static int chipWidth(Graphics2D g, String text, int size) {
-        return textWidth(g, text, size) + 12;
-    }
-
-    public static int textWidth(Graphics2D g, String text, int size) {
-        return g.getFontMetrics(font(Font.BOLD, size)).stringWidth(text);
-    }
-
-    // maxW 넘으면 뒤를 '…'
-    public static String ellipsize(FontMetrics fm, String text, int maxW) {
-        if (fm.stringWidth(text) <= maxW) return text;
-        String s = text;
-        while (s.length() > 1 && fm.stringWidth(s + "…") > maxW) {
-            s = s.substring(0, s.length() - 1);
-        }
-        return s.strip() + "…";
-    }
-
-    // alpha 건 복사본(호출자가 dispose)
-    public static Graphics2D layer(Graphics2D g, double alpha) {
-        Graphics2D c = (Graphics2D) g.create();
-        c.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) clamp01(alpha)));
-        return c;
-    }
-
-    // 원 안 얼굴: 바탕 → 얼굴 → 테두리, (x, y) = 왼쪽 위
-    public static void portrait(Graphics2D g, Sprites sprites, double x, double y, double d, Color fill, Color ring,
-                         float stroke) {
-        Ellipse2D circle = new Ellipse2D.Double(x, y, d, d);
-        g.setColor(fill);
-        g.fill(circle);
-        sprites.drawFace(g, x, y, d);
-        Stroke saved = g.getStroke();
-        g.setStroke(new BasicStroke(stroke));
-        g.setColor(ring);
-        g.draw(circle);
-        g.setStroke(saved);
-    }
-
-    // 안티앨리어싱 복사본(호출자가 dispose)
-    public static Graphics2D smooth(Graphics g0) {
-        Graphics2D g = (Graphics2D) g0.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        return g;
-    }
-
-    public static Color mix(Color a, Color b, double t) {
-        return new Color((int) (a.getRed() + (b.getRed() - a.getRed()) * t),
-                (int) (a.getGreen() + (b.getGreen() - a.getGreen()) * t),
-                (int) (a.getBlue() + (b.getBlue() - a.getBlue()) * t), a.getAlpha());
-    }
-
-    public static Color alpha(Color c, int a) {
-        return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.max(0, Math.min(255, a)));
-    }
-
-    public static Color black(int a) {
-        return new Color(0, 0, 0, a);
-    }
-
-    public static Color white(int a) {
-        return new Color(255, 255, 255, a);
-    }
-
-    public static String escape(String s) {
+    private static String escape(String s) {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    // ===== 그림 =====
-
-    // (x, y, w, h)에 그림: cover = 꽉 채우고 자름, 아니면 다 보이게
-    // - 배율(125%, 150%)에서도 안 흐리게 실제 픽셀 크기로 줄인 그림 사용
-    public static void drawImage(Graphics2D g, BufferedImage img, double x, double y, double w, double h, boolean cover) {
-        if (img == null) return;
-        double s = cover ? Math.max(w / img.getWidth(), h / img.getHeight())
-                : Math.min(w / img.getWidth(), h / img.getHeight());
-        double dw = img.getWidth() * s;
-        double dh = img.getHeight() * s;
-        double dx = x + (w - dw) / 2;
-        double dy = y + (h - dh) / 2;
-        AffineTransform t = g.getTransform();
-        double dev = t.getScaleX();
-        int pw = Math.max(1, (int) Math.round(dw * dev));
-        int ph = Math.max(1, (int) Math.round(dh * dev));
-        Graphics2D c = (Graphics2D) g.create();
-        c.clip(new Rectangle2D.Double(x, y, w, h));
-        c.setTransform(AffineTransform.getTranslateInstance(
-                Math.round(t.getTranslateX() + dx * dev), Math.round(t.getTranslateY() + dy * dev)));
-        if (pw >= img.getWidth()) {
-            // 키울 때는 최근접(픽셀 유지)
-            c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            c.drawImage(img, 0, 0, pw, ph, null);
-        } else {
-            c.drawImage(scaledCopy(img, pw, ph), 0, 0, null);
-        }
-        c.dispose();
-    }
-
-    // 크기별 줄인 그림 캐시(창 크기 바뀔 때만 다시)
-    private static final Map<BufferedImage, Map<Long, BufferedImage>> SCALED = new WeakHashMap<>();
-
-    private static BufferedImage scaledCopy(BufferedImage img, int w, int h) {
-        Map<Long, BufferedImage> sizes = SCALED.computeIfAbsent(img, k -> new HashMap<>());
-        if (sizes.size() > 8) sizes.clear();
-        return sizes.computeIfAbsent((long) w << 32 | h, k -> downscaled(img, w, h));
-    }
-
-    // 반씩 여러 번 줄여 (w, h)로
-    private static BufferedImage downscaled(BufferedImage src, int w, int h) {
-        BufferedImage cur = src;
-        while (cur.getWidth() / 2 >= w && cur.getHeight() / 2 >= h) {
-            cur = resize(cur, cur.getWidth() / 2, cur.getHeight() / 2);
-        }
-        return resize(cur, Math.max(1, w), Math.max(1, h));
-    }
-
-    private static BufferedImage resize(BufferedImage src, int w, int h) {
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = out.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.drawImage(src, 0, 0, w, h, null);
-        g.dispose();
-        return out;
-    }
-
-    // ----- 계산·글자 도구 -----
-    public static double clamp01(double v) {
-        return Math.max(0, Math.min(1, v));
-    }
-
-    // 빨리 시작해 천천히 멈춤(0~1)
-    public static double easeOut(double t) {
-        return 1 - Math.pow(1 - t, 3);
-    }
-
-    // 굵은 테두리 글자(가운데, 세로 중심 = cy)
-    public static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
-        if (size <= 0 || s.isEmpty()) return;
-        TextLayout tl = new TextLayout(s, font(Font.BOLD, size), g.getFontRenderContext());
-        double asc = tl.getAscent() - tl.getDescent();
-        Shape shape = tl.getOutline(AffineTransform.getTranslateInstance(cx - tl.getAdvance() / 2, cy + asc / 2));
-        Graphics2D o = (Graphics2D) g.create();
-        o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        o.setColor(edge);
-        o.draw(shape);
-        o.setColor(fill);
-        o.fill(shape);
-        o.dispose();
-    }
-
-    // 단조 시계(ms)
-    public static long millis() {
-        return System.nanoTime() / 1_000_000L;
-    }
-
-    // 그림자 깐 굵은 글자(가운데)
-    public static void shadowText(Graphics2D g, String s, int cx, int baseline, Color color, int size) {
-        g.setFont(font(Font.BOLD, size));
-        FontMetrics fm = g.getFontMetrics();
-        g.setColor(black(160));
-        g.drawString(s, cx - fm.stringWidth(s) / 2 + 1, baseline + 1);
-        g.setColor(color);
-        g.drawString(s, cx - fm.stringWidth(s) / 2, baseline);
     }
 }

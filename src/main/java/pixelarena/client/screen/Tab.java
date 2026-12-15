@@ -3,8 +3,8 @@ package pixelarena.client.screen;
 import java.awt.Graphics2D;
 import java.util.List;
 import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Draw;
 import pixelarena.client.ui.Button;
-import pixelarena.client.ui.Ui;
 
 // 메인 화면 가운데 판 하나(카드 / 캐릭터·매칭 / 방)
 // - 바탕 = 구운 그림(assets/ui/main/), 그 위에 바뀌는 글자·상태만 그림
@@ -43,6 +43,6 @@ abstract class Tab {
 
     // 판 바탕 그림
     void background(Graphics2D g, String name) {
-        Ui.drawImage(g, app.assets.image("ui/main/" + name + ".png"), X, Y, W, H, false);
+        Draw.drawImage(g, app.assets.image("ui/main/" + name + ".png"), X, Y, W, H, false);
     }
 }

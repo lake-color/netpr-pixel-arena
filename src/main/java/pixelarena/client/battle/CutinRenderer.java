@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import pixelarena.client.ClientMain;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Game;
 
 // 궁극기 컷인 + 시작 연출 띠
@@ -68,7 +68,7 @@ final class CutinRenderer {
     // 궁극기 컷인(EDT, 캔버스 좌표)
     void draw(Graphics2D g, Game.Snapshot snap, int me) {
         double out = Math.max(0, 1 - snap.freezeLeftMs() / CUT_OUT_MS); // 0 → 1 빠짐
-        g.setColor(Ui.black((int) (120 * (1 - out))));
+        g.setColor(Draw.black((int) (120 * (1 - out))));
         g.fillRect(0, 0, BattleScreen.VIEW_W, BattleScreen.VIEW_H);
         drawBands(g, snap.cutins(), me, out);
     }
@@ -100,12 +100,12 @@ final class CutinRenderer {
             d.clip(area);
             d.translate(BattleScreen.VIEW_W / 2.0, CUT_CENTER_Y);
             d.rotate(Math.toRadians(-ANGLE));
-            d.setColor(Ui.white((int) (255 * (1 - out))));
+            d.setColor(Draw.white((int) (255 * (1 - out))));
             d.fillRect(-500, -2, 1000, 4);
             d.dispose();
         }
         if (newest < CUT_IN_MS) { // 새 컷신 번쩍
-            g.setColor(Ui.white((int) (160 * (1 - newest / CUT_IN_MS))));
+            g.setColor(Draw.white((int) (160 * (1 - newest / CUT_IN_MS))));
             g.fill(area);
         }
     }
@@ -114,7 +114,7 @@ final class CutinRenderer {
     // - mode = 구운 키프레임 종류(solo / solo_foe), 띠 두께에 맞춰 줄여 그림
     private void drawCutin(Graphics2D g0, Game.CutinView c, Rectangle clip, double cx, double cy,
                            int angleDeg, double thick, int side, double out, String mode) {
-        double ease = Ui.easeOut(Math.min(1, c.ageMs() / CUT_IN_MS));
+        double ease = Draw.easeOut(Math.min(1, c.ageMs() / CUT_IN_MS));
         double slide = (1 - ease) * -side * 520 + out * side * 520; // 쓸고 들어와 반대로 빠짐
         Graphics2D g = (Graphics2D) g0.create();
         g.clip(clip);
@@ -136,7 +136,7 @@ final class CutinRenderer {
             double ly = -thick / 2 + rnd.nextDouble() * thick;
             double speed = 0.6 + rnd.nextDouble();
             double lx = ((rnd.nextDouble() * len + c.ageMs() * speed * side) % len + len) % len - len / 2;
-            g.setColor(Ui.white(40 + rnd.nextInt(80)));
+            g.setColor(Draw.white(40 + rnd.nextInt(80)));
             g.draw(new Line2D.Double(lx, ly, lx + 60 + rnd.nextInt(80), ly));
         }
         g.dispose();

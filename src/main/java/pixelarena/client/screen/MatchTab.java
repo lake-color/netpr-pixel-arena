@@ -9,7 +9,7 @@ import javax.swing.Timer;
 import pixelarena.client.ClientMain;
 import pixelarena.client.ui.Button;
 import pixelarena.client.ui.Colors;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
@@ -94,10 +94,10 @@ final class MatchTab extends Tab {
         long sec = (System.currentTimeMillis() - queuedAt) / 1000;
         String dots = ".".repeat((int) (System.currentTimeMillis() / 500 % 3) + 1);
         String s = String.format("상대를 찾는 중%-3s  %02d:%02d", dots, sec / 60, sec % 60);
-        g.setFont(Ui.font(Font.BOLD, 14));
+        g.setFont(Draw.font(Font.BOLD, 14));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Colors.GOLD);
-        g.drawString(s, 264 - fm.stringWidth(s) / 2, 896 + (20 - fm.getHeight()) / 2 + fm.getAscent());
+        Draw.text(g, s, 264, Draw.middle(g, 896, 20), Draw.CENTER);
     }
 
     private void showCharacter(int index) {
