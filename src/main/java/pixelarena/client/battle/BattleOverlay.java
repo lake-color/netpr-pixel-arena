@@ -197,8 +197,7 @@ final class BattleOverlay {
         int barH = 8;
         if (foe == null) { // 숨음: 위치·체력 안 옴
             g.setColor(Colors.MUTED);
-            String t = "???";
-            Draw.text(g, t, bx + bw, by + 8, Draw.RIGHT);
+            Draw.text(g, "???", bx + bw, by + 8, Draw.RIGHT);
             return;
         }
         double ratio = Hud.hpRatio(foe);

@@ -119,10 +119,6 @@ public final class Keys implements KeyEventDispatcher {
     private final Set<Key> held = new HashSet<>();
     private final Set<Key> pressedSincePoll = new HashSet<>(); // 프레임 사이 짧은 탭도 잡기
 
-    Key get(Action a) {
-        return bindings.get(a);
-    }
-
     public String label(Action a) {
         Key k = bindings.get(a);
         return k == null ? "없음" : k.label();
