@@ -165,7 +165,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 충돌 범위 | 몸통 사각형 24×38, 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
 | 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) | `Battle.checkFinish` |
 | 효과음 | `assets/sounds/` wav 17종(버튼·피격·카드·시작·결과·초읽기). 피격음은 작게, 기본 공격·궁극기는 소리 없음 | `Sound`, `ClientMain.playSound` |
-| 하지 않는 것 | 전적 저장, 관전, 다른 PC 접속(한 PC 안에서만), 재대전 | - |
+| 하지 않는 것 | 전적 저장, 관전, 재대전 | - |
 
 ## 직접 확인이 필요한 항목
 
