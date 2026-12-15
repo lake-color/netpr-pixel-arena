@@ -1,7 +1,6 @@
 package pixelarena.client.screen;
 
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.List;
@@ -95,7 +94,6 @@ final class MatchTab extends Tab {
         String dots = ".".repeat((int) (System.currentTimeMillis() / 500 % 3) + 1);
         String s = String.format("상대를 찾는 중%-3s  %02d:%02d", dots, sec / 60, sec % 60);
         g.setFont(Draw.font(Font.BOLD, 14));
-        FontMetrics fm = g.getFontMetrics();
         g.setColor(Colors.GOLD);
         Draw.text(g, s, 264, Draw.middle(g, 896, 20), Draw.CENTER);
     }

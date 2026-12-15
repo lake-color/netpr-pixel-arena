@@ -197,9 +197,7 @@ public final class Battle {
         if (down0 || down1) {
             finished = true;
             for (GameCharacter c : characters) {
-                if (c.hp() <= 0) {
-                    events.add(new Net.Event(EventType.DEFEATED, c.slot(), "", (float) c.x(), (float) c.y()));
-                }
+                if (c.hp() <= 0) events.add(new Net.Event(EventType.DEFEATED, c.slot(), "", (float) c.x(), (float) c.y()));
             }
             winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
             finishReason = winner < 0 ? "동시에 쓰러짐" : "체력 0으로 쓰러짐";
@@ -266,7 +264,7 @@ public final class Battle {
     void explode(GameCharacter attacker, GameData.Skill skill, double x, double y, double radius) {
         GameCharacter target = opponent(attacker);
         if (Hitbox.circle(x, y, radius, target)) damage(attacker, target, skill.id(), skill.damage(), x, y);
-        addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, x, y, radius, 350);
+        addTimedEffect(EffectKind.CARD_EXPLOSION, attacker.slot(), x, y, radius, 350);
     }
 
     // 상대 자리에 예고(숨었으면 상대 진영 무작위), delayMs 뒤 타격
@@ -286,7 +284,7 @@ public final class Battle {
         if (Hitbox.circle(at.x, at.y, m.skill().radius(), target)) {
             damage(m.owner(), target, m.skill().id(), m.skill().damage(), at.x, at.y);
         }
-        addTimedEffect(EffectKind.CARD_METEOR, m.owner().slot(), at.x, at.y, at.x, at.y, m.skill().radius(), 450);
+        addTimedEffect(EffectKind.CARD_METEOR, m.owner().slot(), at.x, at.y, m.skill().radius(), 450);
     }
 
     // 부채꼴 k번째 각도(라디안), 양 끝 사이 = spreadDegrees
@@ -296,7 +294,7 @@ public final class Battle {
         return count == 1 ? 0 : -spread / 2 + spread * k / (count - 1);
     }
 
-    public void fireProjectile(GameCharacter c, GameData.Skill skill) {
+    void fireProjectile(GameCharacter c, GameData.Skill skill) {
         double base = Math.atan2(Game.forwardY(c.slot()), 0);
         int count = Math.max(1, skill.count());
         for (int k = 0; k < count; k++) {
@@ -314,6 +312,11 @@ public final class Battle {
         timedEffects.add(new TimedEffect(kind, owner, x, y, x2, y2, size, ms));
     }
 
+    // 한 점 이펙트(x2 = x, y2 = y)
+    public void addTimedEffect(EffectKind kind, int owner, double x, double y, double size, double ms) {
+        addTimedEffect(kind, owner, x, y, x, y, size, ms);
+    }
+
     // 상대 진영 안 무작위 {x, y}(숨은 상대 노릴 때)
     private double[] randomEnemyPoint(GameCharacter c) {
         Random r = random();
@@ -328,6 +331,11 @@ public final class Battle {
                                           double size, double progress) {
         return new Game.EffectView(kind, owner, (float) x, (float) y, (float) x2, (float) y2, (float) size,
                 (float) Math.max(0, Math.min(1, progress)));
+    }
+
+    // 한 점 이펙트(x2 = x, y2 = y)
+    public static Game.EffectView effect(EffectKind kind, int owner, double x, double y, double size, double progress) {
+        return effect(kind, owner, x, y, x, y, size, progress);
     }
 
     // 기술 사용: 이벤트, 궁극기면 컷신·2초 정지
@@ -368,8 +376,8 @@ public final class Battle {
             opponent(c).addStatusEffects(fx, viewer);
         }
         for (Meteor m : meteors) { // 예고는 바닥이라 먼저
-            fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner().slot(), m.at().x, m.at().y, m.at().x, m.at().y,
-                    m.skill().radius(), m.at().progress()));
+            fx.add(effect(EffectKind.CARD_METEOR_WARN, m.owner().slot(), m.at().x, m.at().y, m.skill().radius(),
+                    m.at().progress()));
         }
         for (TimedEffect f : timedEffects) {
             boolean onSelf = f.kind == EffectKind.CARD_BLINK || f.kind == EffectKind.CARD_HEAL;

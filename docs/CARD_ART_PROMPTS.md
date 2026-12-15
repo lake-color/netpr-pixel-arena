@@ -25,7 +25,7 @@ AI는 "도트 64칸, 6프레임, 투명 배경, 정확히 이 크기"를 한 번
 
 ## 1. 공통 규격 문장 (2단계에 붙임)
 
-### 1.1 카드 그림 (`assets/ui/cards/<id>.png`)
+### 1.1 카드 그림 (`assets/raw/cards/<id>.png`, 원본 — 게임은 구운 카드 앞면 `ui/cards/face·deck/`)
 
 카드 그림은 도트가 아니어도 된다(게임이 칸에 맞게 곱게 줄인다). **384 × 480 (4:5)**, 불투명.
 
@@ -193,7 +193,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 
 | 파일 | 종류(1장) | 최종 크기 | 프레임 | 2단계 `[ ]` 값 |
 |---|---|---|---|---|
-| `ui/cards/<id>.png` (12장) | 1.1 | 384 × 480 (또는 768 × 960) | — | — |
+| `raw/cards/<id>.png` (12장) | 1.1 | 384 × 480 (또는 768 × 960) | — | — |
 | `skills/icon/<id>.png` (12장) | 1.2 | 32 × 32 | — | — |
 | `skills/projectile/vine_snare.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 12 long 10 wide |
 | `skills/projectile/homing_orb.png` | 1.3 | 16 × 16 | — | grid 16, block 64, about 12 long 12 wide (둥근 공) |
@@ -241,7 +241,7 @@ Hard pixel edges, no anti-aliasing, no blur, no soft glow outside the shapes, ma
 | `blink`, `barrier` | 64 | 캐릭터 중심 기준 |
 | `slowed` | 40 | 캐릭터 발밑 |
 
-지금 `ui/cards/`·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 그림이 들어 있고, 이것이 최종이다(에셋 추가 끝).
+지금 `raw/cards/`(카드 앞면 재료)·`skills/icon/`에는 카드 색 빛 + 문양으로 만든 그림, `skills/projectile/`·`skills/fx/`에는 예전 코드 도형을 구운 그림이 들어 있고, 이것이 최종이다(에셋 추가 끝).
 
 ---
 

@@ -249,16 +249,8 @@ final class BattleOverlay {
         GameData.Character ch = app.data.character(app.characterIds.get(slot));
         int x = dx + (mine ? 24 : w - 24);
         double align = mine ? Draw.LEFT : Draw.RIGHT;
-        shadow(g, app.names.get(slot), x, cy + 2, align, Draw.font(Font.BOLD, 22), Color.WHITE);
-        shadow(g, ch.name() + "  ·  " + ch.description(), x, cy + 22, align, Draw.font(Font.BOLD, 13), Draw.white(190));
-    }
-
-    private static void shadow(Graphics2D g, String s, int x, int baseline, double align, Font font, Color color) {
-        g.setFont(font);
-        g.setColor(Draw.black(160));
-        Draw.text(g, s, x + 1, baseline + 1, align);
-        g.setColor(color);
-        Draw.text(g, s, x, baseline, align);
+        Draw.shadowText(g, app.names.get(slot), x, cy + 2, Color.WHITE, 22, align);
+        Draw.shadowText(g, ch.name() + "  ·  " + ch.description(), x, cy + 22, Draw.white(190), 13, align);
     }
 
     // 구운 글자(ui/battle/<name>.png) 가운데 (cx, cy), 배율 scale(1 = 구운 크기)

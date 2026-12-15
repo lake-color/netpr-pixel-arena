@@ -197,6 +197,11 @@ public final class ClientMain implements Connection.Listener {
         if (!muted) sound.play(name, gain);
     }
 
+    // 소리 버튼 그림 이름(메인·타이틀 공통)
+    public String soundButton() {
+        return muted ? "sound_off" : "sound_on";
+    }
+
     public boolean muted() {
         return muted;
     }

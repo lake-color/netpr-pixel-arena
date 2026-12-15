@@ -67,7 +67,7 @@ public final class TitleScreen extends Canvas {
         int h = MainScreen.H;
         Draw.drawImage(g, app.assets.image(BACKGROUND), 0, 0, w, h, true);
         Draw.drawImage(g, app.assets.image("ui/title_panel.png"), 99, 613, 330, 241, false);
-        mute.name = app.muted() ? "sound_off" : "sound_on"; // 메인에서 바꾼 것도 맞춤
+        mute.name = app.soundButton(); // 메인에서 바꾼 것도 맞춤
         for (Button b : buttons()) b.draw(g, app.assets);
         drawStatus(g);
         g.setFont(Draw.font(Font.PLAIN, 11));

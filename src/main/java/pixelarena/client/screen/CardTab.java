@@ -211,7 +211,6 @@ public final class CardTab extends Tab {
                 : pickedCard != null ? "넣을 덱 칸을 고르세요"
                 : pickedSlot >= 0 ? "바꿀 카드나 다른 칸을 고르세요" : "";
         g.setFont(Draw.font(Font.PLAIN, 12));
-        FontMetrics fm = g.getFontMetrics();
         g.setColor(locked ? Colors.WARN : Colors.ACCENT);
         Draw.text(g, text, 506, Draw.middle(g, 92, 22), Draw.RIGHT);
     }

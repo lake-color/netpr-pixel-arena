@@ -87,15 +87,14 @@ public final class Persephone extends GameCharacter {
         GameCharacter target = battle.opponent(this);
         if (Hitbox.column(bx, width, Math.min(y0, wall), Math.max(y0, wall), target)) {
             battle.damage(this, target, basic.id(), basic.damage(), target.x(), target.y());
-            battle.addTimedEffect(EffectKind.PERSEPHONE_BURST, slot(), target.x(), target.y(), target.x(),
-                    target.y(), 0, BURST_MS);
+            battle.addTimedEffect(EffectKind.PERSEPHONE_BURST, slot(), target.x(), target.y(), 0, BURST_MS);
             target.apply(StatusEffect.ROOT, basic.param("rootMs"), 0);
         }
         return true;
     }
 
     // 마지막 참격 시각(밤 시작 후 ms)
-    public static double finalAt(GameData.Skill ult) {
+    private static double finalAt(GameData.Skill ult) {
         double lastSlash = (ult.param("slashCount") - 1) * ult.param("slashIntervalMs") + ult.param("slashWarnMs");
         return lastSlash + ult.param("finalDelayMs") + ult.param("finalWarnMs");
     }
@@ -159,7 +158,7 @@ public final class Persephone extends GameCharacter {
             out.add(Battle.effect(EffectKind.PERSEPHONE_NIGHT, slot(), 0, Game.enemyHalfTop(slot()),
                     Game.FIELD_WIDTH, Game.enemyHalfBottom(slot()), Hitbox.clamp(bright, 0, 1),
                     nightMs / finalAt(ult)));
-            out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), x(), y(), 0, 0));
+            out.add(Battle.effect(EffectKind.PERSEPHONE_THRONE, slot(), x(), y(), 0, 0));
         }
         for (Battle.Mark sl : slashes) {
             out.add(Battle.effect(EffectKind.PERSEPHONE_SLASH_WARN, slot(), sl.x, sl.y, sl.x2, sl.y2,

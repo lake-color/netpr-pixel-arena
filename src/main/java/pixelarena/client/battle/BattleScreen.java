@@ -396,9 +396,8 @@ public final class BattleScreen extends JPanel {
             if (e.type() == EventType.ABILITY_USED) {
                 String cue = castSound(e.abilityId());
                 if (cue != null) app.playSound(cue, e.slot() == me ? 1f : 0.65f); // 상대 기술은 작게
-                if (e.abilityId().equals("nova_basic")) {
-                    continue; // 노바 기본 공격은 격발 때 맞춤(syncShot)
-                }
+                // 노바 기본 공격은 격발 때 맞춤(syncShot)
+                if (e.abilityId().equals("nova_basic")) continue;
                 m.action = "attack";
                 m.actionAt = nowMs();
                 continue;

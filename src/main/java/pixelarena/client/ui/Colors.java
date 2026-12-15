@@ -71,7 +71,6 @@ public final class Colors {
     public static final Color SLASH_FILL = new Color(120, 0, 20);
 
     // ----- 메인 화면 -----
-    public static final Color ROW_SELECTED = new Color(52, 58, 86); // 고른 방 줄
 
     // ----- Swing 위젯(타이틀·결과·대화상자·키 설정) -----
     public static final Color BUTTON = new Color(52, 57, 82);

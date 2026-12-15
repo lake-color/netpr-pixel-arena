@@ -228,11 +228,16 @@ public final class Draw {
 
     // 그림자 깐 굵은 글자(가운데)
     public static void shadowText(Graphics2D g, String s, int cx, int baseline, Color color, int size) {
+        shadowText(g, s, cx, baseline, color, size, CENTER);
+    }
+
+    // 그림자 깐 굵은 글자, align = LEFT / CENTER / RIGHT(x 기준)
+    public static void shadowText(Graphics2D g, String s, int x, int baseline, Color color, int size, double align) {
         g.setFont(font(Font.BOLD, size));
-        FontMetrics fm = g.getFontMetrics();
+        int dx = (int) (g.getFontMetrics().stringWidth(s) * align);
         g.setColor(black(160));
-        g.drawString(s, cx - fm.stringWidth(s) / 2 + 1, baseline + 1);
+        g.drawString(s, x - dx + 1, baseline + 1);
         g.setColor(color);
-        g.drawString(s, cx - fm.stringWidth(s) / 2, baseline);
+        g.drawString(s, x - dx, baseline);
     }
 }

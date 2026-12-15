@@ -38,19 +38,18 @@ final class Matchmaker {
     private final GameData data;
     private final ScheduledExecutorService ticker;
     private final PlayerRegistry players;
+    private final int introMs;
     private final List<ClientSession> queue = new ArrayList<>();
     private final Map<Integer, Room> rooms = new LinkedHashMap<>();
     private final Map<ClientSession, Room> roomOf = new HashMap<>();
     private int nextRoomId = 1;
     private int nextMatchId = 1;
 
-    private final int introMs;
-
     Matchmaker(GameData data, ScheduledExecutorService ticker, PlayerRegistry players, int introMs) {
-        this.introMs = introMs;
         this.data = data;
         this.ticker = ticker;
         this.players = players;
+        this.introMs = introMs;
     }
 
     // 이미 경기·대기·방 안이면 오류 보내고 true
@@ -97,7 +96,9 @@ final class Matchmaker {
     void roomCreate(ClientSession c, String name, Loadout loadout) {
         if (rejectBusy(c)) return;
         if (!checkLoadout(c, loadout)) return;
-        String roomName = name == null || name.isBlank() ? c.nickname() + "의 방" : name.strip();
+        // 제어 문자(줄바꿈 등)는 빼서 방 목록이 안 깨지게
+        String clean = name == null ? "" : name.replaceAll("\\p{Cntrl}", "").strip();
+        String roomName = clean.isEmpty() ? c.nickname() + "의 방" : clean;
         if (roomName.length() > 20) roomName = roomName.substring(0, 20);
         Room room = new Room(nextRoomId++, roomName, c);
         rooms.put(room.id, room);

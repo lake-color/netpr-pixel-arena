@@ -109,7 +109,7 @@ public final class Ryuheon extends GameCharacter {
                 } else if (!d.flyHit && Hitbox.circle(d.x(), d.y(), skill.radius(), target)) {
                     d.flyHit = true; // 맞혀도 벽까지 계속
                     battle.damage(this, target, skill.id(), skill.damage(), d.x(), d.y());
-                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), d.x(), d.y(), d.x(), d.y(), 0, HIT_MS);
+                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), d.x(), d.y(), 0, HIT_MS);
                 }
             }
             case STUCK, LINE -> {
@@ -133,8 +133,7 @@ public final class Ryuheon extends GameCharacter {
                             target.y());
                     battle.addTimedEffect(EffectKind.RYUHEON_SLASH, slot(), target.x(), target.y(),
                             target.x() - d.ux, target.y() - d.uy, 0, HIT_MS);
-                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), target.x(), target.y(), target.x(),
-                            target.y(), 0, HIT_MS);
+                    battle.addTimedEffect(EffectKind.RYUHEON_HIT, slot(), target.x(), target.y(), 0, HIT_MS);
                 }
                 return d.dist <= 0;
             }
@@ -157,7 +156,7 @@ public final class Ryuheon extends GameCharacter {
                 double cx = cellW * (col + 0.5);
                 double cy = top + cellH * (row + 0.5);
                 double ms = Game.ryuheonStrikeLingers(row * 3 + col) ? STRIKE_LONG_MS : STRIKE_MS;
-                battle.addTimedEffect(EffectKind.RYUHEON_STRIKE, slot(), cx, cy, cx, cy, ult.radius(), ms);
+                battle.addTimedEffect(EffectKind.RYUHEON_STRIKE, slot(), cx, cy, ult.radius(), ms);
                 if (!hit && Hitbox.circle(cx, cy, ult.radius(), target)) {
                     hit = true;
                     battle.damage(this, target, ult.id(), ult.damage(), cx, cy);

@@ -35,9 +35,9 @@ public final class GameData {
         }
     }
 
-    // 그 밖의 키는 params, image = 카드 그림
+    // 그 밖의 키는 params
     private static final Set<String> SKILL_KEYS = Set.of("name", "description", "icon", "projectile", "speed", "damage",
-            "cooldownMs", "radius", "range", "count", "spreadDegrees", "image", "kind", "color");
+            "cooldownMs", "radius", "range", "count", "spreadDegrees", "kind", "color");
 
     // art = 그림 폴더(예: characters/nova)
     // color·cutinColor = 0xRRGGBB(테마 색, 컷인 띠 색), 서버는 안 씀
@@ -49,8 +49,9 @@ public final class GameData {
     // 카드 하나 = 스킬 하나(ID 같음)
     // - kind: projectile(기본) / meteor / blink / barrier / heal / haste
     // - color: 카드 색 0xRRGGBB
-    public record Card(String id, String name, String image, String skillId, String kind, int color) {
-        public static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
+    // - 카드 그림은 데이터에 없음: 구운 앞면 assets/ui/cards/face·deck/<id>.png
+    public record Card(String id, String name, String skillId, String kind, int color) {
+        private static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
     }
 
     private final Map<String, Skill> skills = new LinkedHashMap<>();
@@ -81,8 +82,7 @@ public final class GameData {
             data.skills.put(id, skill(dp, k, id));
             String kind = dp.getProperty(k + "kind", "projectile").trim();
             if (!Card.KINDS.contains(kind)) throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
-            data.cards.put(id, new Card(id, req(dp, k + "name"), dp.getProperty(k + "image", ""), id, kind,
-                    rgb(dp, k + "color")));
+            data.cards.put(id, new Card(id, req(dp, k + "name"), id, kind, rgb(dp, k + "color")));
         }
         return data;
     }

@@ -21,14 +21,14 @@
 | 전장 | `assets/arenas/<id>.png` (5장) | **384 × 624** 한 장 (그린 그림은 정확히 2배 768 × 1248) | 바닥 = (60, 36)부터 264 × 552, 중앙선 y = 312 | 불투명 |
 | 캐릭터 동작 | `assets/characters/<id>/motion/<facing>_<동작>.png` + `motion.json` | 64칸 프레임을 가로로 이은 한 줄 | 발바닥 **(32, 60)** | 투명 |
 | 캐릭터 이펙트 | `assets/characters/<id>/fx/<이름>.png` | 64칸 프레임을 가로로 이은 한 줄 | 칸 중심 기준 | 투명 |
-| 궁극기 컷신 | `assets/characters/<id>/cutin/1.png`, `2.png` … | 16:9 (1920 × 1080) | 얼굴 중심 = 가로 50%, 세로 420/1080 | 투명 |
+| 궁극기 컷신 원본 | `assets/raw/characters/<id>/cutin/1.png`, `2.png` …(게임은 구운 `characters/<id>/cutin/tilt/`를 읽음) | 16:9 (1920 × 1080) | 얼굴 중심 = 가로 50%, 세로 420/1080 | 투명 |
 | 캐릭터 기술 아이콘 | `assets/characters/<id>/icon/basic.png`, `ult.png` | 32 × 32 권장 | HUD 기술 칸 | 투명 |
 | 캐릭터 소개 일러스트 | `assets/characters/<id>/illust.png` | **4:5** (832 × 1040 권장) | 칸 안에 전부 보이게 줄여 가운데(잘리지 않음, 남는 곳은 여백) | 불투명(배경까지 그림) |
 | 카드 스킬 아이콘 | `assets/skills/icon/<skill>.png` | 32 × 32 (지금 그림은 128 × 128) | HUD 기술 칸 | 투명 |
 | 카드 스킬 투사체 | `assets/skills/projectile/<skill>.png` | 16 × 16 / 32 × 32 (그림 크기 그대로 그림). 정사각형 칸을 가로로 이으면 칸마다 80ms 로 반복 | 중심 = 투사체 위치, **위쪽 = 진행 방향** | 투명 |
 | 캐릭터 시트 (원본, 게임이 읽지 않음) | `assets/raw/characters/<id>/<id>_64.png` + `<id>_64.json` | 64칸 **12열** × 필요한 행 (가로 768) | 칸마다 발바닥 (32, 60) | 투명 |
 | 카드 스킬 이펙트 | `assets/skills/fx/<카드>_<이름>.png` | 정사각형 칸을 가로로 이은 한 줄(칸 = 그림 높이) | 칸 중심 기준 | 투명 |
-| 카드 그림 | `assets/ui/cards/<card>.png` (12장) | **384 × 480** (4:5, 또는 2배 768 × 960) | 가운데 80% 안에 주제, 가장자리는 잘림 | 불투명 |
+| 카드 그림 원본 | `assets/raw/cards/<card>.png` (12장, 게임은 구운 `ui/cards/face·deck/`를 읽음) | **384 × 480** (4:5, 또는 2배 768 × 960) | 가운데 80% 안에 주제, 가장자리는 잘림 | 불투명 |
 | 결과 화면 | `assets/ui/result_win.png`, `result_lose.png`, `result_draw.png` | 세로 화면 **8:15 (768 × 1440 = 캔버스의 2배, 창과 같은 비율)**. 지금 그림은 `raw/result/result_set.png`(3칸 한 장)에서 칸별로 잘라 만든 것 | 화면을 꽉 채움(넘치면 가장자리 잘림). **아래 약 30%는 비워 둔다**: 체력 판(높이 118)과 '메인으로' 버튼이 그 위에 올라간다. 승패 글자는 그림에 넣는다 | 불투명 |
 | 효과음 | `assets/sounds/<이름>.wav` — `click`, `hit`(상대 맞힘), `hurt`(내가 맞음), `defeated`, `ready`, `fight`, `match_start`, `win`, `lose`, `draw`, `heal`, `cast`, `meteor`, `blink`, `barrier`, `haste`, `tick` | PCM WAV 44.1kHz 모노 16비트 | — | — |
 
@@ -39,7 +39,6 @@ assets/
   characters/<id>/        게임이 읽는 캐릭터 그림 (원본 시트에서 내보냄 + 손으로 넣는 것)
     motion/               back_idle.png, back_walk_left.png … front_down.png, motion.json  ← 내보냄
     fx/                   기술 이펙트(이름별)                                                ← 내보냄
-    cutin/                궁극기 컷신 1.png ~ N.png                                          ← 손으로 넣음
     cutin/tilt/           solo_<n>.png(내 것 -30도) · solo_foe_<n>.png(상대 것 +30도), 1.5배   ← 구움
     fx/blue/ · fx/red/    fx 그림에 주인 색 1px 테두리(내 것 파랑, 상대 것 빨강)                ← 구움
     fx/beam_body.png      빔 칸에서 늘릴 몸통만 잘라 둔 것(오스카·나자르)                        ← 구움
@@ -51,16 +50,16 @@ assets/
   skills/projectile/      카드 스킬 투사체
   skills/fx/              카드 스킬 이펙트(폭발, 메테오, 블링크, 결계, 둔화, 적중)
   skills/*/blue/ · red/   투사체·이펙트의 주인 색 테두리 그림                                    ← 구움
-  ui/main/                메인 화면 바탕(bg, cards, match_<id>, rooms, room)·카드 덮개, button/ 버튼 상태별  ← 구움(2배)
+  ui/main/                메인 화면 바탕(bg, cards, match_<id>, rooms, room)·카드 덮개·방 목록 줄(room_row*), button/ 버튼 상태별  ← 구움(2배)
   ui/cards/face/          카드 앞면 12장(115×149의 2배), deck/ 덱 칸용(154×136의 2배)              ← 구움
   ui/result/              결과 화면 머리말(head_*)·줄 판(row_<결과>_<0 나|1 상대>)·K.O. 도장        ← 구움
   ui/title_panel.png      타이틀 판(닉네임 글자 포함)                                              ← 구움
   ui/battle/              HUD 틀(hud, hud_warn, hud_top), 상대 체력 판(foe_bar), 시작 글자(vs, ready, fight), 끝 문구(end_*), 3배  ← 구움
-  ui/cards/               카드 그림
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)
   sounds/                 효과음(wav 17개)
-  raw/characters/<id>/    원본(시트·설정화·생성 스크립트). 게임은 읽지 않는다
+  raw/characters/<id>/    원본(시트·설정화·생성 스크립트, 컷신 원본 cutin/). 게임은 읽지 않는다
+  raw/cards/              카드 그림 원본(구운 카드 앞면의 재료). 게임은 읽지 않는다
   temporary/              받은 임시 결과물 보관
 ```
 
@@ -215,7 +214,7 @@ JSON에 동작마다 적는 것:
   - `motion/<facing>_<동작>.png`: 동작 한 줄(64칸 프레임을 가로로). 동작 = `idle`·`walk_left`·`walk_right`·`attack`·`hit`·`down`, facing = `back`(내 캐릭터)·`front`(상대). 12장 모두 있어야 한다.
   - `motion/motion.json`: 동작별 `durations_ms`, `fire_frame`. 없으면 기본 시간.
   - `fx/<이름>.png`: 기술 이펙트 한 줄. 이름은 내보내기 스크립트 `FX` 표(예: 노바 `aim`·`laser`·`blast`, 류헌 `dagger`·`hit`·`ult_shuriken`, 페르세포네 `beam`·`burst`·`root`·`throne`). 시트 칸에 안 들어가는 긴 이펙트는 큰 원본을 줄여 `fx/<이름>_1.png` …로 내보낸다(스크립트 `BIG_FX` 표, 예: 페르세포네 참격 `slash_1~3`).
-  - `cutin/1.png` …: 궁극기 컷신(4.4).
+  - `cutin/tilt/`: 궁극기 컷신을 띠 각도로 기울여 구운 것(4.4). 원본 `1.png` …은 `assets/raw/characters/<id>/cutin/`.
   - `icon/basic.png`, `ult.png`: HUD 기술 칸 그림(`character_skills.properties`의 `icon`).
 - 이 파일들은 `tools/export_character_art.py`가 원본 시트에서 잘라 만든다. 원본을 고치면 다시 돌린다.
 
@@ -282,9 +281,9 @@ JSON에 동작마다 적는 것:
 
 **궁극기 컷신 일러스트** (연출 규칙은 명세 5.2)
 
-- 키프레임 여러 장(C안): `assets/characters/<id>/cutin/1.png`, `2.png` …(16:9, 투명 배경, 얼굴 중심 = 가로 50% · 세로 420/1080).
+- 키프레임 여러 장(C안): `assets/raw/characters/<id>/cutin/1.png`, `2.png` …(원본, 게임은 구운 `cutin/tilt/`)(16:9, 투명 배경, 얼굴 중심 = 가로 50% · 세로 420/1080).
 - 큰 그림은 화면 크기로 미리 곱게 줄여서 그린다. 한 장당 X초씩 넘기고 마지막 장은 끝까지 유지. 없으면 캐릭터 색 띠만 그린다. 배경 그라데이션·집중선·띠 가장자리는 코드가 그린다.
-- 페르세포네 컷신 `cutin/1~6.png`는 장미 채찍을 휘두르는 그림(코드로 그림, 생성 스크립트 `assets/raw/characters/persephone/cutin_v1/gen_persephone_cutin.py`).
+- 페르세포네 컷신 원본 `cutin/1~6.png`는 장미 채찍을 휘두르는 그림(코드로 그림, 생성 스크립트 `assets/raw/characters/persephone/cutin_v1/gen_persephone_cutin.py`).
 
 ---
 
@@ -315,7 +314,7 @@ JSON에 동작마다 적는 것:
 | `heal` | — | `heal` 64칸 × 6 |
 | `haste` | — | `haste` 48칸 × 4 반복(발밑) |
 
-아이콘 `skills/icon/<id>.png`(32 × 32)과 카드 그림 `ui/cards/<id>.png`은 12장 모두.
+아이콘 `skills/icon/<id>.png`(32 × 32)과 카드 그림 원본 `raw/cards/<id>.png`은 12장 모두.
 
 투사체는 그림 원본 크기 그대로 그린다(늘리거나 줄이지 않음). 그림 크기는 판정 지름(데이터 `radius` × 2)보다 약간 크게(약 1.2배) 만들면 자연스럽다.
 

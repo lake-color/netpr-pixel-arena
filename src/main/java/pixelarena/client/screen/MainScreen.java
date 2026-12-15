@@ -59,7 +59,7 @@ public final class MainScreen extends Canvas {
     protected void draw(Graphics2D g) {
         Draw.drawImage(g, app.assets.image("ui/main/bg.png"), 0, 0, W, H, false);
         drawProfile(g, 18, 18, 46);
-        muteButton.name = app.muted() ? "sound_off" : "sound_on"; // 타이틀에서 바꾼 것도 맞춤
+        muteButton.name = app.soundButton(); // 타이틀에서 바꾼 것도 맞춤
         tabs[tab].draw(g);
         for (Button b : buttons()) b.draw(g, app.assets);
     }

@@ -152,7 +152,7 @@ public abstract class GameCharacter {
         statuses[effect.ordinal()][StatusEffect.LEFT] = 0;
     }
 
-    public boolean has(StatusEffect effect) {
+    private boolean has(StatusEffect effect) {
         return statuses[effect.ordinal()][StatusEffect.LEFT] > 0;
     }
 
@@ -297,7 +297,7 @@ public abstract class GameCharacter {
             case "heal" -> {
                 int before = hp;
                 hp = Math.min(character.maxHp(), hp + (int) s.param("heal"));
-                battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, x, y, hp - before, 700);
+                battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, hp - before, 700);
             }
             case "haste" -> apply(StatusEffect.HASTE, s.param("durationMs"), s.param("speedPercent") / 100.0);
             default -> battle.fireProjectile(this, s); // 정면 투사체
@@ -345,7 +345,7 @@ public abstract class GameCharacter {
     }
 
     private void statusEffect(List<Game.EffectView> out, StatusEffect e, Game.EffectKind kind, int owner) {
-        if (has(e)) out.add(Battle.effect(kind, owner, x, y, x, y, 0, progress(e)));
+        if (has(e)) out.add(Battle.effect(kind, owner, x, y, 0, progress(e)));
     }
 
     // 기술 칸 순서: 기본 공격, 스킬 1~3, 궁극기

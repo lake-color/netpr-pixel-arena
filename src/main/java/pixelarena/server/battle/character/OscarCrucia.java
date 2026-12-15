@@ -59,8 +59,7 @@ public final class OscarCrucia extends GameCharacter {
         GameCharacter target = battle.opponent(this);
         if (Hitbox.segment(x1, y1, x2, y2, width, target)) {
             battle.damage(this, target, basic.id(), basic.damage(), target.x(), target.y());
-            battle.addTimedEffect(EffectKind.OSCAR_HIT, slot(), target.x(), target.y(), target.x(), target.y(), 0,
-                    HIT_MS);
+            battle.addTimedEffect(EffectKind.OSCAR_HIT, slot(), target.x(), target.y(), 0, HIT_MS);
         }
     }
 
@@ -77,8 +76,7 @@ public final class OscarCrucia extends GameCharacter {
             fieldTickMs -= ult.param("tickMs");
             if (inside) {
                 battle.damage(this, target, ult.id(), (int) ult.param("tickDamage"), target.x(), target.y());
-                battle.addTimedEffect(EffectKind.OSCAR_FIELD_HIT, slot(), target.x(), target.y(), target.x(),
-                        target.y(), 0, FIELD_HIT_MS);
+                battle.addTimedEffect(EffectKind.OSCAR_FIELD_HIT, slot(), target.x(), target.y(), 0, FIELD_HIT_MS);
             }
         }
         fieldLeftMs -= dtMs;

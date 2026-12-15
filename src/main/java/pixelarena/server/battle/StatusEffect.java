@@ -1,7 +1,7 @@
 package pixelarena.server.battle;
 
 // 캐릭터에게 걸리는 버프·디버프
-// - 걸기: GameCharacter.apply / 확인: has, value
+// - 걸기: GameCharacter.apply / 확인: value, hidden, empowered
 // - value 뜻은 효과마다 다름(대부분 비율 0~1), 괄호 = 쓰는 기술
 public enum StatusEffect {
     // ----- 디버프 -----

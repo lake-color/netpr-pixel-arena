@@ -154,7 +154,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 대상 | 경로 예 |
 |---|---|
 | 전장 | `assets/arenas/<id>.png` 5장: `temple`, `astral_sanctum`, `frost_citadel`, `lava_fortress`, `moss_ruins` (384×624, 그린 그림은 2배 768×1248. 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`). 목록은 `Game.ARENAS`. 경기마다 서버가 무작위로 고른다 |
-| 캐릭터 | `assets/characters/<id>/` — `motion/`(동작 한 줄씩 + `motion.json`), `fx/`(기술 이펙트), `cutin/`(궁극기 컷신 `1.png` …), `icon/`(`basic.png`·`ult.png`). 64칸, 발바닥 y = 60. 내 캐릭터는 뒷모습, 상대는 정면 |
+| 캐릭터 | `assets/characters/<id>/` — `motion/`(동작 한 줄씩 + `motion.json`), `fx/`(기술 이펙트), `cutin/tilt/`(기울여 구운 궁극기 컷신, 원본 `1.png` …은 `assets/raw/characters/<id>/cutin/`), `icon/`(`basic.png`·`ult.png`). 64칸, 발바닥 y = 60. 내 캐릭터는 뒷모습, 상대는 정면 |
 | 원본 시트 | `assets/raw/characters/<id>/` (게임은 읽지 않음). 고치면 `python tools/export_character_art.py`로 `motion/`·`fx/`를 다시 내보낸다 |
 | 카드 스킬 | `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체, 이미지 위쪽 = 진행 방향) |
 

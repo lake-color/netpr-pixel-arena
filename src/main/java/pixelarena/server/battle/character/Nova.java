@@ -69,7 +69,7 @@ public final class Nova extends GameCharacter {
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle battle) {
         for (Battle.Mark a : aims) {
-            out.add(Battle.effect(EffectKind.NOVA_AIM, slot(), a.x, a.y, a.x, a.y, radius(), a.progress()));
+            out.add(Battle.effect(EffectKind.NOVA_AIM, slot(), a.x, a.y, radius(), a.progress()));
         }
     }
 }
