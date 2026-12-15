@@ -8,7 +8,6 @@ import java.awt.Canvas;
 import java.awt.event.KeyEvent;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import pixelarena.client.battle.BattleScreen;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 
@@ -61,10 +60,10 @@ class ClientTest {
         double mid = Game.FIELD_HEIGHT / 2.0;
         double[] spawnY = {Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, Game.SPAWN_MARGIN}; // 슬롯 0 = 아래, 1 = 위
         for (int me = 0; me < 2; me++) {
-            assertTrue(BattleScreen.viewY(me, spawnY[me]) > mid, "슬롯 " + me + ": 내 캐릭터는 아래쪽");
-            assertTrue(BattleScreen.viewY(me, spawnY[1 - me]) < mid, "슬롯 " + me + ": 상대는 위쪽");
+            assertTrue(Game.viewY(me, spawnY[me]) > mid, "슬롯 " + me + ": 내 캐릭터는 아래쪽");
+            assertTrue(Game.viewY(me, spawnY[1 - me]) < mid, "슬롯 " + me + ": 상대는 위쪽");
         }
-        assertEquals(100, BattleScreen.viewX(0, 100), 0.001);
-        assertEquals(Game.FIELD_WIDTH - 100, BattleScreen.viewX(1, 100), 0.001); // 180도 돌려 봄
+        assertEquals(100, Game.viewX(0, 100), 0.001);
+        assertEquals(Game.FIELD_WIDTH - 100, Game.viewX(1, 100), 0.001); // 180도 돌려 봄
     }
 }

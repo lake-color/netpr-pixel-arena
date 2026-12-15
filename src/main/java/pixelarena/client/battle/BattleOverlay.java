@@ -105,7 +105,7 @@ final class BattleOverlay {
             if (lastHealth[s] >= 0 && health < lastHealth[s]) {
                 int dmg = lastHealth[s] - health;
                 boolean onMe = s == me;
-                numbers.add(new Number(BattleScreen.viewX(me, p.x()), BattleScreen.viewY(me, p.y()) - 6, dmg, onMe,
+                numbers.add(new Number(Game.viewX(me, p.x()), Game.viewY(me, p.y()) - 6, dmg, onMe,
                         now));
                 if (onMe) {
                     hurtAt = now;
@@ -189,7 +189,7 @@ final class BattleOverlay {
         int bx = (w - bw) / 2;
         int by = 6;
         Draw.drawImage(g, app.assets.image("ui/battle/foe_bar.png"), bx - 7, by - 3, bw + 14, 28, false);
-        String name = app.names.get(1 - me);
+        String name = app.match.names.get(1 - me);
         g.setFont(Draw.font(Font.BOLD, 9));
         g.setColor(Colors.TEXT);
         g.drawString(name, bx, by + 8);
@@ -200,7 +200,7 @@ final class BattleOverlay {
             Draw.text(g, "???", bx + bw, by + 8, Draw.RIGHT);
             return;
         }
-        double ratio = Hud.hpRatio(foe);
+        double ratio = foe.hpRatio();
         double tr = trail(foe.slot(), ratio);
         g.setColor(Colors.FOE_TRAIL);
         g.fillRect(bx, barY, (int) (bw * tr), barH);
@@ -208,7 +208,7 @@ final class BattleOverlay {
         g.fillRect(bx, barY, (int) (bw * ratio), barH);
         if (foe.shield() > 0) {
             g.setColor(Colors.FOE_SHIELD);
-            g.fillRect(bx, barY, (int) (bw * Hud.shieldRatio(foe)), 2);
+            g.fillRect(bx, barY, (int) (bw * foe.shieldRatio()), 2);
         }
         g.setColor(Draw.black(140));
         g.drawRect(bx, barY, bw - 1, barH - 1);
@@ -226,11 +226,12 @@ final class BattleOverlay {
             g.setColor(Draw.black((int) (150 * Math.max(0.35, 1 - out))));
             g.fillRect(0, 0, w, h);
             if (out < 1) {
-                cutins.drawIntro(g, app.characterIds, app.mySlot, (int) t, out);
+                cutins.drawIntro(g, app.match.characterIds, app.match.slot, (int) t, out);
                 double in = Draw.easeOut(Math.min(1, t / 380.0));
                 Graphics2D c = Draw.layer(g, 1 - out);
-                nameplate(c, 1 - app.mySlot, (int) ((1 - in) * w), 150, w, false);
-                nameplate(c, app.mySlot, (int) (-(1 - in) * w), 420, w, true);
+                int mine = app.match.slot;
+                nameplate(c, 1 - mine, (int) ((1 - in) * w), 150, w, false);
+                nameplate(c, mine, (int) (-(1 - in) * w), 420, w, true);
                 c.dispose();
                 double vs = Draw.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
                 if (vs > 0) text(g, "vs", w / 2.0, 355, 1.6 - 0.6 * vs, 1 - out);
@@ -245,10 +246,10 @@ final class BattleOverlay {
 
     // 닉네임 + '캐릭터 · 설명'(나 = 왼쪽 정렬, 상대 = 오른쪽 정렬), dx = 미끄러져 들어옴
     private void nameplate(Graphics2D g, int slot, int dx, int cy, int w, boolean mine) {
-        GameData.Character ch = app.data.character(app.characterIds.get(slot));
+        GameData.Character ch = app.data.character(app.match.characterIds.get(slot));
         int x = dx + (mine ? 24 : w - 24);
         double align = mine ? Draw.LEFT : Draw.RIGHT;
-        Draw.shadowText(g, app.names.get(slot), x, cy + 2, Color.WHITE, 22, align);
+        Draw.shadowText(g, app.match.names.get(slot), x, cy + 2, Color.WHITE, 22, align);
         Draw.shadowText(g, ch.name() + "  ·  " + ch.description(), x, cy + 22, Draw.white(190), 13, align);
     }
 

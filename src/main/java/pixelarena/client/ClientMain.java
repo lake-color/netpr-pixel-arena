@@ -49,7 +49,7 @@ public final class ClientMain implements Connection.Listener {
             } catch (Exception ignored) {
                 // 기본 LAF
             }
-            ClientMain app = new ClientMain(GameData.load(), findAssets(), Settings.load());
+            ClientMain app = new ClientMain(GameData.load(), new File("assets"), Settings.load());
             app.keys.useWindowsKeyState(); // 포커스 없어도 대전 키 받음(1P/2P 자동)
             app.keys.decode(app.settings.get(app.keysSetting(), null));
             app.main.cards.refresh();
@@ -59,25 +59,6 @@ public final class ClientMain implements Connection.Listener {
             warm.start();
             app.showWindow();
         });
-    }
-
-    // 그림 폴더: -Dpixelarena.assets → ./assets → jar 옆·위 폴더의 assets
-    static File findAssets() {
-        String prop = System.getProperty("pixelarena.assets");
-        if (prop != null && !prop.isBlank()) return new File(prop);
-        File here = new File("assets");
-        if (here.isDirectory()) return here;
-        try {
-            File code = new File(ClientMain.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            File dir = code.isFile() ? code.getParentFile() : code;
-            for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
-                File a = new File(dir, "assets");
-                if (a.isDirectory()) return a;
-            }
-        } catch (Exception ignored) {
-            // 위치를 모르면 ./assets
-        }
-        return here;
     }
 
     // jar 의 Implementation-Version, IDE 실행이면 "dev"
@@ -109,12 +90,22 @@ public final class ClientMain implements Connection.Listener {
     public int wins, losses, draws; // 이번 실행 전적(저장 안 함)
     private Connection conn;
 
-    // 경기 상태: 수신 스레드가 쓰고 EDT 가 읽음
-    public volatile Game.Snapshot snapshot;
-    public volatile int mySlot;
-    public volatile List<String> names = List.of("", "");
-    public volatile List<String> characterIds = List.of("", "");
-    public final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
+    // 경기 하나: 시작 때 정해지는 것 + 매 틱 상태·사건(수신 스레드가 쓰고 EDT 가 읽음)
+    public static final class Match {
+        public final int slot; // 내 슬롯
+        public final List<String> names;
+        public final List<String> characterIds;
+        public final ConcurrentLinkedQueue<Net.Event> events = new ConcurrentLinkedQueue<>();
+        public volatile Game.Snapshot snapshot;
+
+        Match(Net.MatchStart m) {
+            slot = m.slot();
+            names = m.nicknames();
+            characterIds = m.characterIds();
+        }
+    }
+
+    public volatile Match match; // 첫 경기 전 null
 
     ClientMain(GameData data, File assetDir, Settings settings) {
         this.data = data;
@@ -260,14 +251,16 @@ public final class ClientMain implements Connection.Listener {
     @Override
     public void onMessage(Connection c, Msg msg) {
         switch (msg) {
-            case Net.State s -> snapshot = s.snapshot();
-            case Net.Event e -> events.add(e);
+            case Net.State s -> {
+                Match m = match;
+                if (m != null) m.snapshot = s.snapshot();
+            }
+            case Net.Event e -> {
+                Match m = match;
+                if (m != null) m.events.add(e);
+            }
             case Net.MatchStart m -> {
-                mySlot = m.slot();
-                names = m.nicknames();
-                characterIds = m.characterIds();
-                snapshot = null;
-                events.clear();
+                match = new Match(m);
                 SwingUtilities.invokeLater(() -> handle(m));
             }
             default -> SwingUtilities.invokeLater(() -> handle(msg));
@@ -302,7 +295,7 @@ public final class ClientMain implements Connection.Listener {
             case Net.Result r -> {
                 // 마지막 화면(쓰러짐)을 보여 준 뒤 결과 화면
                 boolean knockedOut = r.hpLeft().stream().anyMatch(hp -> hp <= 0);
-                Outcome outcome = Outcome.of(r.winnerSlot(), mySlot);
+                Outcome outcome = Outcome.of(r.winnerSlot(), match.slot);
                 switch (outcome) {
                     case WIN -> wins++;
                     case LOSE -> losses++;

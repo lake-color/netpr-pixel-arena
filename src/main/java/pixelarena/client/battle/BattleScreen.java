@@ -39,7 +39,7 @@ import pixelarena.common.Net;
 // 대전 화면
 // - 서버가 보낸 상태를 그리기만 함
 // - 누른 키 전송(바뀌었을 때 + 0.1초마다)
-// - 내 캐릭터는 항상 아래: 슬롯 1은 180도 돌려 봄(viewX / viewY)
+// - 내 캐릭터는 항상 아래: 슬롯 1은 180도 돌려 봄(Game.viewX / viewY)
 // - 그리는 순서: 전장 → 바닥 이펙트 → 투사체 → 캐릭터 → 위 이펙트 → HUD → 컷인 → 연출
 public final class BattleScreen extends JPanel {
     // 캔버스 384×720 = 전장 384×624 + HUD 96, 창에 맞춰 키움
@@ -150,7 +150,7 @@ public final class BattleScreen extends JPanel {
     // 경기 끝: 입력 멈춤 → 잠시 뒤 페이드아웃 → then(EDT)
     public void finish(boolean knockedOut, Net.Result r, Runnable then) {
         Ui.closeDialog(); // 기권 확인 중에 끝나면 창을 닫음
-        Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
+        Outcome outcome = Outcome.of(r.winnerSlot(), app.match.slot);
         overlay.finish(outcome, knockedOut, knockedOut ? outcome.label : r.reason());
         app.keys.clearHeld();
         endingAt = Draw.millis();
@@ -182,7 +182,7 @@ public final class BattleScreen extends JPanel {
             introCue = 2;
             app.playSound("fight");
         }
-        Game.Snapshot snap = app.snapshot;
+        Game.Snapshot snap = app.match == null ? null : app.match.snapshot;
         if (snap != null && introCue == 2) { // 마지막 5초 초읽기
             long sec = (snap.timeLeftMs() + 999) / 1000;
             if (sec >= 1 && sec <= 5 && sec != lastTickSecond) app.playSound("tick");
@@ -198,27 +198,18 @@ public final class BattleScreen extends JPanel {
         repaint();
     }
 
-    // ===== 시점 변환(그릴 때만, 서버 좌표는 그대로) =====
-
-    public static double viewX(int mySlot, double worldX) {
-        return mySlot == 0 ? worldX : Game.FIELD_WIDTH - worldX;
-    }
-
-    public static double viewY(int mySlot, double worldY) {
-        return mySlot == 0 ? worldY : Game.FIELD_HEIGHT - worldY;
-    }
-
     @Override
     protected void paintComponent(Graphics g0) {
         super.paintComponent(g0);
         Graphics2D g = Draw.smooth(g0);
-        Game.Snapshot snap = app.snapshot;
-        int me = app.mySlot;
+        ClientMain.Match match = app.match;
+        Game.Snapshot snap = match == null ? null : match.snapshot;
         if (snap == null) {
             Draw.shadowText(g, "서버 상태를 기다리는 중...", getWidth() / 2, getHeight() / 2, Color.LIGHT_GRAY, 16);
             g.dispose();
             return;
         }
+        int me = match.slot;
         if (background == null) background = app.assets.image("arenas/" + arena + ".png");
         tickClock(snap.freezeLeftMs() > 0);
         // 물리 픽셀 기준 배율·위치
@@ -243,7 +234,8 @@ public final class BattleScreen extends JPanel {
         int sign = Game.viewSign(me);
         effects.draw(f, snap, me, true); // 바닥: 피격선, 박힌 비도
         for (Game.ProjectileView p : snap.projectiles()) {
-            effects.drawProjectile(f, p, viewX(me, p.x()), viewY(me, p.y()), p.vx() * sign, p.vy() * sign, me);
+            effects.drawProjectile(f, p, Game.viewX(me, p.x()), Game.viewY(me, p.y()), p.vx() * sign, p.vy() * sign,
+                    me);
         }
         // 숨은 상대는 목록에 없음
         thronedSlots.clear(); // 왕좌에 앉은 캐릭터는 왕좌 그림으로
@@ -251,7 +243,7 @@ public final class BattleScreen extends JPanel {
             if (e.kind() == EffectKind.PERSEPHONE_THRONE) thronedSlots.add(e.ownerSlot());
         }
         for (Game.PlayerView p : snap.players()) {
-            drawPlayer(f, p, viewX(me, p.x()), viewY(me, p.y()), p.slot() == me);
+            drawPlayer(f, p, Game.viewX(me, p.x()), Game.viewY(me, p.y()), p.slot() == me);
         }
         effects.draw(f, snap, me, false); // 위: 조준선, 레이저, 타격, 비도
         drawFlashes(f);
@@ -261,7 +253,7 @@ public final class BattleScreen extends JPanel {
         Game.PlayerView mine = snap.player(me);
         if (mine != null) { // HUD(전장 아래 96px)
             Graphics2D h = canvas(g0, t, px, py + arenaH, s);
-            hud.draw(h, mine, snap.timeLeftMs(), overlay.trail(me, Hud.hpRatio(mine)));
+            hud.draw(h, mine, snap.timeLeftMs(), overlay.trail(me, mine.hpRatio()));
             h.dispose();
         }
         if (!snap.cutins().isEmpty()) { // 컷인(캔버스 전체)
@@ -329,7 +321,7 @@ public final class BattleScreen extends JPanel {
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
         }
         double r = 50 - hh; // 이름·체력바를 머리 위로(키 50)
-        Draw.shadowText(g, app.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
+        Draw.shadowText(g, app.match.names.get(p.slot()), (int) x, (int) (y - r - 9), Color.WHITE, 11);
         if (!mine) { // 상대 체력은 머리 위, 내 체력은 HUD
             int bw = (int) (r * 2.6);
             int bx = (int) (x - bw / 2.0);
@@ -337,10 +329,10 @@ public final class BattleScreen extends JPanel {
             g.setColor(Draw.black(160));
             g.fillRect(bx, by, bw, 3);
             g.setColor(Colors.ENEMY);
-            g.fillRect(bx, by, (int) (bw * Hud.hpRatio(p)), 3);
+            g.fillRect(bx, by, (int) (bw * p.hpRatio()), 3);
             if (p.shield() > 0) { // 보호막: 흰 막대
                 g.setColor(Colors.PALE);
-                g.fillRect(bx, by - 2, (int) (bw * Hud.shieldRatio(p)), 2);
+                g.fillRect(bx, by - 2, (int) (bw * p.shieldRatio()), 2);
             }
         }
     }
@@ -393,7 +385,7 @@ public final class BattleScreen extends JPanel {
     private void collectFlashes(int me) {
         long now = System.nanoTime();
         Net.Event e;
-        while ((e = app.events.poll()) != null) {
+        while ((e = app.match.events.poll()) != null) {
             Motion m = motions[e.slot()];
             if (e.type() == EventType.ABILITY_USED) {
                 String cue = castSound(e.abilityId());
@@ -410,7 +402,7 @@ public final class BattleScreen extends JPanel {
                 m.down = true;
                 m.downAt = nowMs();
             }
-            flashes.add(new Flash(viewX(me, e.x()), viewY(me, e.y()), e.type() == EventType.DEFEATED,
+            flashes.add(new Flash(Game.viewX(me, e.x()), Game.viewY(me, e.y()), e.type() == EventType.DEFEATED,
                     e.slot() == me, now));
             if (e.type() == EventType.DEFEATED) {
                 app.playSound("defeated");
@@ -421,10 +413,11 @@ public final class BattleScreen extends JPanel {
         flashes.removeIf(f -> now - f.start() > FLASH_NANOS);
     }
 
-    // 기술 소리: 카드 → 종류 이름(투사체 "cast"), 기본 공격·궁극기는 없음
+    // 기술 소리: 카드 → 종류 이름(meteor, blink …, 투사체 = cast), 기본 공격·궁극기는 없음
     private String castSound(String skillId) {
         GameData.Card card = app.data.card(skillId); // 카드 ID = 스킬 ID
-        return card == null ? null : card.kind().equals("projectile") ? "cast" : card.kind();
+        if (card == null) return null;
+        return card.kind() == GameData.CardKind.PROJECTILE ? "cast" : card.kind().name().toLowerCase();
     }
 
     private void drawFlashes(Graphics2D g) {

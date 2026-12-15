@@ -218,7 +218,7 @@ public final class Keys implements KeyEventDispatcher {
     }
 
     private User32 user32; // null = 포커스 창만 입력 받는 기본 방식
-    private static FileLock playerLock; // 1P/2P 자리, 끝날 때까지 쥠
+    private FileLock playerLock; // 1P/2P 자리, 끝날 때까지 쥠
 
     // 실행 때 한 번, Windows 아니거나 실패하면 기본 방식(1P 키)
     void useWindowsKeyState() {
@@ -234,7 +234,7 @@ public final class Keys implements KeyEventDispatcher {
     }
 
     // 임시 폴더 잠금 파일로 1P/2P 정함(먼저 잡은 창 = 1P, 셋째부터는 1P 키)
-    private static int claimPlayer() {
+    private int claimPlayer() {
         for (int p = 1; p <= 2; p++) {
             Path file = Path.of(System.getProperty("java.io.tmpdir"), "pixel-arena-player-" + p + ".lock");
             try {

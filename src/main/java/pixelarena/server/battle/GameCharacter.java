@@ -6,31 +6,23 @@ import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 import pixelarena.common.Game.Loadout;
 import pixelarena.common.GameData;
+import pixelarena.common.GameData.CardKind;
 
 // 전장 위 캐릭터 한 명
 // - 공통(여기): 위치·체력·이동, 입력, 버프/디버프, 쿨타임, 카드 3칸
 // - 캐릭터별(character/): basicAttack · ultimateAttack · update · addEffects
-// - 새 캐릭터: character/ 에 자식 클래스 → Battle.create() 와 아래 두 순서 목록에 ID 추가
+// - 새 캐릭터: character/ 에 자식 클래스 → Battle 의 캐릭터 표에 한 줄
 public abstract class GameCharacter {
-
-    // 판정 순서(같은 틱의 update·피해·이벤트 순서)
-    static final List<String> UPDATE_ORDER =
-            List.of("nova", "ryuheon", "persephone", "oscar_crucia", "nazar");
-    // 이펙트 겹쳐 그리는 순서(예: 페르세포네 밤 < 류헌 피격선)
-    static final List<String> EFFECT_ORDER =
-            List.of("nova", "persephone", "ryuheon", "oscar_crucia", "nazar");
 
     // 시작 직후 궁극기 쿨타임 최솟값
     static final int MIN_ULTIMATE_START_COOLDOWN_MS = 5000;
-
-    private static final Action[] CARD_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
 
     private final int slot;
     private final GameData.Character character;
     private final GameData.Skill basic;
     private final GameData.Skill ultimate;
     private final GameData.Skill[] cards = new GameData.Skill[3]; // 스킬 1·2·3
-    private final String[] cardKinds = new String[3]; // 카드 쓰는 방식(Card.kind)
+    private final CardKind[] cardKinds = new CardKind[3]; // 카드 쓰는 방식
     private final double[] cardCooldownMs = new double[3];
     private double basicCooldownMs;
     private double basicCastLeftMs = -1; // 발사 프레임까지 남은 시간(-1 = 시전 중 아님)
@@ -196,7 +188,7 @@ public abstract class GameCharacter {
         tryBasic(battle);
         for (int i = 0; i < 3; i++) {
             cardCooldownMs[i] = Math.max(0, cardCooldownMs[i] - dtMs);
-            if (pressed(CARD_KEYS[i])) tryCard(i, battle);
+            if (pressed(Action.CARDS.get(i))) tryCard(i, battle);
         }
         ultimateCooldownMs = Math.max(0, ultimateCooldownMs - dtMs);
         if (pressed(Action.ULTIMATE)) tryUltimate(battle);
@@ -289,18 +281,18 @@ public abstract class GameCharacter {
         if (hp <= 0 || cardCooldownMs[i] > 0) return;
         GameData.Skill s = cards[i];
         switch (cardKinds[i]) {
-            case "meteor" -> battle.dropMeteor(this, s);
-            case "blink" -> {
+            case METEOR -> battle.dropMeteor(this, s);
+            case BLINK -> {
                 if (!blink(s.range(), battle)) return; // 속박·왕좌 중엔 실패(쿨타임 안 돎)
             }
-            case "barrier" -> apply(StatusEffect.BARRIER, s.param("durationMs"), s.param("shield")); // 다시 쓰면 새로 채움
-            case "heal" -> {
+            case BARRIER -> apply(StatusEffect.BARRIER, s.param("durationMs"), s.param("shield")); // 다시 쓰면 새로 채움
+            case HEAL -> {
                 int before = hp;
                 hp = Math.min(character.maxHp(), hp + (int) s.param("heal"));
                 battle.addTimedEffect(Game.EffectKind.CARD_HEAL, slot, x, y, hp - before, 700);
             }
-            case "haste" -> apply(StatusEffect.HASTE, s.param("durationMs"), s.param("speedPercent") / 100.0);
-            default -> battle.fireProjectile(this, s); // 정면 투사체
+            case HASTE -> apply(StatusEffect.HASTE, s.param("durationMs"), s.param("speedPercent") / 100.0);
+            case PROJECTILE -> battle.fireProjectile(this, s); // 정면 투사체
         }
         cardCooldownMs[i] = s.cooldownMs();
         battle.abilityUsed(this, s, false);

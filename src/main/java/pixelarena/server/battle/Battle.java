@@ -1,8 +1,10 @@
 package pixelarena.server.battle;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.function.ToIntFunction;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.Game.EventType;
@@ -26,29 +28,24 @@ public final class Battle {
     public record Hit(int attacker, int target, String skillId, int damage, int hpLeft) {
     }
 
-    // 잠깐 보였다 사라지는 표시(레이저, 타격)
-    private static final class TimedEffect {
-        final EffectKind kind;
-        final int owner;
-        final double x;
-        final double y;
-        final double x2;
-        final double y2;
-        final double size;
-        final double totalMs;
-        double leftMs;
+    // 캐릭터 표: ID, 만들기, 판정 순서(같은 틱 update·피해·이벤트), 그리는 순서(예: 페르세포네 밤 < 류헌 피격선)
+    // - 새 캐릭터는 여기 한 줄
+    private interface Maker {
+        GameCharacter make(int slot, GameData data, Loadout loadout);
+    }
 
-        TimedEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size, double ms) {
-            this.kind = kind;
-            this.owner = owner;
-            this.x = x;
-            this.y = y;
-            this.x2 = x2;
-            this.y2 = y2;
-            this.size = size;
-            this.totalMs = ms;
-            this.leftMs = ms;
-        }
+    private record Entry(String id, Maker maker, int updateOrder, int effectOrder) {
+    }
+
+    private static final List<Entry> CHARACTERS = List.of(
+            new Entry("nova", Nova::new, 0, 0),
+            new Entry("ryuheon", Ryuheon::new, 1, 2),
+            new Entry("persephone", Persephone::new, 2, 1),
+            new Entry("oscar_crucia", OscarCrucia::new, 3, 3),
+            new Entry("nazar", Nazar::new, 4, 4));
+
+    // 잠깐 보였다 사라지는 표시(레이저, 타격): 자리·시간 = Mark
+    private record TimedEffect(EffectKind kind, int owner, double size, Mark at) {
     }
 
     // 자리에 고정된 예고: delayMs 뒤 그 자리를 때림
@@ -84,8 +81,8 @@ public final class Battle {
     }
 
     private final GameCharacter[] characters;
-    private final List<GameCharacter> updateOrder = new ArrayList<>();
-    private final List<GameCharacter> effectOrder = new ArrayList<>();
+    private final List<GameCharacter> updateOrder;
+    private final List<GameCharacter> effectOrder;
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<TimedEffect> timedEffects = new ArrayList<>();
     private final List<Meteor> meteors = new ArrayList<>();
@@ -106,30 +103,25 @@ public final class Battle {
 
     // random: 페르세포네 참격용(테스트에서 고정)
     public Battle(GameData data, Loadout slot0, Loadout slot1, Random random) {
-        characters = new GameCharacter[]{create(0, data, slot0), create(1, data, slot1)};
+        characters = new GameCharacter[]{entry(slot0.characterId()).maker().make(0, data, slot0),
+                entry(slot1.characterId()).maker().make(1, data, slot1)};
         this.random = random;
-        sortInto(updateOrder, GameCharacter.UPDATE_ORDER);
-        sortInto(effectOrder, GameCharacter.EFFECT_ORDER);
+        updateOrder = sorted(Entry::updateOrder);
+        effectOrder = sorted(Entry::effectOrder);
     }
 
-    private static GameCharacter create(int slot, GameData data, Loadout loadout) {
-        return switch (loadout.characterId()) {
-            case "nova" -> new Nova(slot, data, loadout);
-            case "ryuheon" -> new Ryuheon(slot, data, loadout);
-            case "persephone" -> new Persephone(slot, data, loadout);
-            case "oscar_crucia" -> new OscarCrucia(slot, data, loadout);
-            case "nazar" -> new Nazar(slot, data, loadout);
-            default -> throw new IllegalArgumentException("구현이 없는 캐릭터: " + loadout.characterId());
-        };
-    }
-
-    private void sortInto(List<GameCharacter> out, List<String> order) {
-        for (String id : order) {
-            for (GameCharacter c : characters) {
-                if (c.characterId().equals(id)) out.add(c);
-            }
+    private static Entry entry(String id) {
+        for (Entry e : CHARACTERS) {
+            if (e.id().equals(id)) return e;
         }
-        if (out.size() != characters.length) throw new IllegalStateException("GameCharacter 순서 목록에 없는 캐릭터");
+        throw new IllegalArgumentException("구현이 없는 캐릭터: " + id);
+    }
+
+    // 표의 순서대로(같은 캐릭터끼리는 슬롯 순)
+    private List<GameCharacter> sorted(ToIntFunction<Entry> order) {
+        List<GameCharacter> out = new ArrayList<>(List.of(characters));
+        out.sort(Comparator.comparingInt(c -> order.applyAsInt(entry(c.characterId()))));
+        return out;
     }
 
     // ===== 경기 진행 (MatchRunner 가 부름) =====
@@ -169,10 +161,7 @@ public final class Battle {
             c.tickStatuses(dtMs, this);
         }
         // 3. 잠깐 이펙트 시간
-        for (TimedEffect f : timedEffects) {
-            f.leftMs -= dtMs;
-        }
-        timedEffects.removeIf(f -> f.leftMs <= 0);
+        timedEffects.removeIf(f -> f.at().due(dtMs));
         // 4. 진행 중인 캐릭터 기술(조준선, 비도, 참격 …)
         for (GameCharacter c : updateOrder) {
             c.update(dt, dtMs, this);
@@ -311,7 +300,7 @@ public final class Battle {
 
     public void addTimedEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size,
                                double ms) {
-        timedEffects.add(new TimedEffect(kind, owner, x, y, x2, y2, size, ms));
+        timedEffects.add(new TimedEffect(kind, owner, size, new Mark(x, y, x2, y2, ms)));
     }
 
     // 한 점 이펙트(x2 = x, y2 = y)
@@ -360,7 +349,7 @@ public final class Battle {
     // viewer 에게 보낼 상태
     // - 숨은 상대(류헌 궁극기)는 위치를 안 넣음
     // - 이펙트 순서 = 그리는 순서
-    //   캐릭터 기술(EFFECT_ORDER, 각자 뒤에 상대 디버프) → 메테오 예고 → 잠깐 이펙트
+    //   캐릭터 기술(표의 그리는 순서, 각자 뒤에 상대 디버프) → 메테오 예고 → 잠깐 이펙트
     public Game.Snapshot snapshot(long tick, int viewer) {
         List<Game.PlayerView> ps = new ArrayList<>();
         for (GameCharacter c : characters) {
@@ -382,11 +371,12 @@ public final class Battle {
                     m.at().progress()));
         }
         for (TimedEffect f : timedEffects) {
-            boolean onSelf = f.kind == EffectKind.CARD_BLINK || f.kind == EffectKind.CARD_HEAL;
-            if (onSelf && viewer >= 0 && f.owner != viewer && characters[f.owner].hidden()) {
+            boolean onSelf = f.kind() == EffectKind.CARD_BLINK || f.kind() == EffectKind.CARD_HEAL;
+            if (onSelf && viewer >= 0 && f.owner() != viewer && characters[f.owner()].hidden()) {
                 continue; // 숨은 채 순간이동·회복한 자리는 안 보냄
             }
-            fx.add(effect(f.kind, f.owner, f.x, f.y, f.x2, f.y2, f.size, 1 - f.leftMs / f.totalMs));
+            Mark m = f.at();
+            fx.add(effect(f.kind(), f.owner(), m.x, m.y, m.x2, m.y2, f.size(), m.progress()));
         }
         List<Game.CutinView> cuts = new ArrayList<>();
         for (int[] c : cutins) {

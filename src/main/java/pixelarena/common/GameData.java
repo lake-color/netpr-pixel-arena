@@ -46,12 +46,21 @@ public final class GameData {
                             int color, int cutinColor) {
     }
 
+    // 카드 쓰는 방식(데이터 kind, 없으면 projectile), label = 카드 설명의 종류 표
+    public enum CardKind {
+        PROJECTILE("투사체"), METEOR("낙하"), BLINK("이동"), BARRIER("방어"), HEAL("회복"), HASTE("강화");
+
+        public final String label;
+
+        CardKind(String label) {
+            this.label = label;
+        }
+    }
+
     // 카드 하나 = 스킬 하나(ID 같음)
-    // - kind: projectile(기본) / meteor / blink / barrier / heal / haste
     // - color: 카드 색 0xRRGGBB
     // - 카드 그림은 데이터에 없음: 구운 앞면 assets/ui/cards/face·deck/<id>.png
-    public record Card(String id, String name, String skillId, String kind, int color) {
-        private static final Set<String> KINDS = Set.of("projectile", "meteor", "blink", "barrier", "heal", "haste");
+    public record Card(String id, String name, String skillId, CardKind kind, int color) {
     }
 
     private final Map<String, Skill> skills = new LinkedHashMap<>();
@@ -81,8 +90,12 @@ public final class GameData {
             if (data.skills.containsKey(id)) throw new IllegalStateException("카드 ID가 캐릭터 기술 ID와 겹칩니다: " + id);
             data.skills.put(id, skill(dp, k, id));
             String kind = dp.getProperty(k + "kind", "projectile").trim();
-            if (!Card.KINDS.contains(kind)) throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
-            data.cards.put(id, new Card(id, req(dp, k + "name"), id, kind, rgb(dp, k + "color")));
+            try {
+                data.cards.put(id, new Card(id, req(dp, k + "name"), id, CardKind.valueOf(kind.toUpperCase()),
+                        rgb(dp, k + "color")));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalStateException("알 수 없는 카드 종류: " + id + ".kind=" + kind);
+            }
         }
         return data;
     }

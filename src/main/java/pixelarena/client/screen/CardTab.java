@@ -21,7 +21,6 @@ import pixelarena.common.GameData;
 // - 상태 덮개: 장착 중(어둡게) / 고름(금색) / 마우스(옅은 테두리)
 // - 목록 카드 + 덱 칸(순서 무관) → 그 칸 교체, 덱 칸끼리 → 자리 바꿈
 public final class CardTab extends Tab {
-    private static final Action[] SLOT_KEYS = {Action.SKILL_1, Action.SKILL_2, Action.SKILL_3};
     private static final int CARD_W = 115; // 목록 카드
     private static final int CARD_H = 149;
     private static final int[] SLOT_X = {23, 187, 351}; // 덱 칸 154×136
@@ -158,7 +157,7 @@ public final class CardTab extends Tab {
         List<String> inDeck = List.of(deck);
         for (int i = 0; i < 3; i++) {
             drawCard(g, "deck", deck[i], deckRect(i), false, pickedSlot == i, hoverView == i);
-            drawSlotKey(g, "스킬 " + (i + 1), app.keys.label(SLOT_KEYS[i]), SLOT_X[i], KEY_Y, SLOT_W, 26);
+            drawSlotKey(g, "스킬 " + (i + 1), app.keys.label(Action.CARDS.get(i)), SLOT_X[i], KEY_Y, SLOT_W, 26);
         }
         for (int i = 0; i < all.size(); i++) {
             String id = all.get(i);
@@ -241,7 +240,7 @@ public final class CardTab extends Tab {
         FontMetrics fm = g.getFontMetrics();
         g.setColor(c);
         g.drawString(card.name(), 4, fm.getAscent());
-        Draw.paintChip(g, kindLabel(card), 4 + fm.stringWidth(card.name()) + 8, 2, c, 11);
+        Draw.paintChip(g, card.kind().label, 4 + fm.stringWidth(card.name()) + 8, 2, c, 11);
         g.setFont(Draw.font(Font.PLAIN, 13));
         fm = g.getFontMetrics();
         g.setColor(Colors.TEXT);
@@ -257,18 +256,6 @@ public final class CardTab extends Tab {
             cx += Draw.chipWidth(g, stat, 11) + 6;
         }
         g.dispose();
-    }
-
-    // kind → 표 글자
-    private static String kindLabel(GameData.Card card) {
-        return switch (card.kind()) {
-            case "meteor" -> "낙하";
-            case "blink" -> "이동";
-            case "barrier" -> "방어";
-            case "heal" -> "회복";
-            case "haste" -> "강화";
-            default -> "투사체";
-        };
     }
 
     // 띄어쓰기 단위 줄바꿈
@@ -293,12 +280,12 @@ public final class CardTab extends Tab {
         if (s.damage() > 0) out.add("피해 " + s.damage() + (s.count() > 1 ? " × " + s.count() : ""));
         out.add("쿨타임 " + trim(s.cooldownMs() / 1000.0) + "초");
         switch (card.kind()) {
-            case "meteor" -> out.add("범위 " + (int) s.radius());
-            case "blink" -> out.add("거리 " + (int) s.range());
-            case "barrier" -> out.add("보호막 " + (int) s.param("shield"));
-            case "heal" -> out.add("회복 " + (int) s.param("heal"));
-            case "haste" -> out.add("이동 +" + (int) s.param("speedPercent") + "% " + trim(s.param("durationMs") / 1000) + "초");
-            default -> out.add("사거리 " + (int) s.range());
+            case METEOR -> out.add("범위 " + (int) s.radius());
+            case BLINK -> out.add("거리 " + (int) s.range());
+            case BARRIER -> out.add("보호막 " + (int) s.param("shield"));
+            case HEAL -> out.add("회복 " + (int) s.param("heal"));
+            case HASTE -> out.add("이동 +" + (int) s.param("speedPercent") + "% " + trim(s.param("durationMs") / 1000) + "초");
+            case PROJECTILE -> out.add("사거리 " + (int) s.range());
         }
         return out;
     }

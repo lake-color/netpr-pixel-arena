@@ -49,7 +49,7 @@ Java 21이 필요하다. 저장소 루트에서 터미널을 3개 연다.
 ```text
 src/main/java/pixelarena/
   common/   서버·클라이언트 공용
-    Game.java        규칙 상수(전장 크기, 틱, 제한 시간, 궁극기 정지 2초), 입력 행동(Action), 상태 자료형(Snapshot, PlayerView, EffectView/EffectKind …)
+    Game.java        규칙 상수(전장 크기, 틱, 제한 시간, 궁극기 정지 2초), 시점 변환(viewX/viewY), 입력 행동(Action), 상태 자료형(Snapshot, PlayerView, EffectView/EffectKind …, 바닥 이펙트 표시 포함)
     GameData.java    data/*.properties 읽기, 선택(Loadout) 검증. 기술의 표준 칸 밖의 키는 params 로(skill.param("키"))
     Net.java         메시지 정의(record, Msg 로 묶음)
     Connection.java  TCP 연결 하나: 수신·송신 스레드, Java 직렬화 + 허용 클래스 필터
@@ -70,7 +70,7 @@ src/main/java/pixelarena/
       Hitbox.java          충돌 계산(원, 직선 띠, 선분 띠, 세로 기둥, 가로 띠)
       character/           캐릭터별 기본 공격·궁극기 (Nova, Ryuheon, OscarCrucia, Persephone, Nazar)
   client/
-    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결·메시지 처리, 그림 폴더 찾기, 전적, 음소거
+    ClientMain.java      진입점. 화면 전환(타이틀 → 메인 → 대전 → 결과), 서버 연결·메시지 처리, 경기 상태(Match: 내 슬롯·이름·캐릭터·매 틱 상태·사건), 전적, 음소거
     Settings.java        다음 실행에도 남는 설정(닉네임·키·덱·캐릭터·소리)
     Keys.java            키 설정, 동시 입력 추적, 포커스 없이 키 읽기(한 PC 두 창)
     Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
@@ -84,7 +84,7 @@ src/main/java/pixelarena/
       KeyPanel.java        키 설정 창
       ResultScreen.java    결과: 캔버스 528×990, 결과 그림 + 구운 줄 판 위에 양쪽 남은 체력
     battle/              대전 화면
-      BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
+      BattleScreen.java    대전 화면: 화면 갱신, 캐릭터 동작 선택(pose), 피격 번쩍임
       BattleOverlay.java   대전 연출: 시작(두 사람 컷인 띠 + VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
       Hud.java             대전 화면 아래 HUD: 틀은 구운 그림, 체력·보호막 막대, 남은 시간, 기술 칸 쿨타임
       EffectRenderer.java  기술 이펙트: 주인 색 테두리 그림(blue/·red/) 고르기, 투사체, 그림 놓기 공통, 한 자리에 그림 한 장인 것은 표(effects.properties)대로
@@ -114,8 +114,8 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 
 1. `character_skills.properties`에 기술과 필요한 키를 추가한다(새 키는 자동으로 `params`).
 2. 판정: 그 캐릭터의 `server/battle/character/Xxx.java`에 넣는다. 사용은 `basicAttack`·`ultimateAttack`, 진행 중인 기술은 `update`. 피해·투사체·이펙트는 `Battle`의 `damage`·`fireProjectile`·`addTimedEffect`로 남긴다. 화면에 보일 상태는 `Game.EffectKind`에 종류를 추가하고 `addEffects`에서 `Battle.effect(...)`로 내보낸다. 버프/디버프는 `StatusEffect`에 추가하고 `apply`로 건다. 충돌 계산은 `Hitbox`.
-   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `Battle.create()`와 `GameCharacter`의 `UPDATE_ORDER`·`EFFECT_ORDER`에 ID를 넣는다. `EFFECT_ORDER`는 클라이언트가 겹쳐 그리는 순서다.
-3. 그리기: 한 자리에 그림 한 장이면 `effects.properties`에 한 줄을 추가한다. 길이·각도가 바뀌면 `client/battle/EffectRenderer.java`의 `draw` 안 `switch`에서 그 캐릭터 클래스(`XxxFx`)로 넘기고 거기에 그리기를 추가한다. 바닥에 깔리는 것이면 `onGround`에도 넣는다. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
+   - 새 캐릭터: `Xxx extends GameCharacter`를 만들고 `Battle`의 캐릭터 표(`CHARACTERS`)에 한 줄(ID, 생성자, 판정 순서, 그리는 순서)을 넣는다. 그리는 순서는 클라이언트가 이펙트를 겹쳐 그리는 순서다.
+3. 그리기: 한 자리에 그림 한 장이면 `effects.properties`에 한 줄을 추가한다. 길이·각도가 바뀌면 `client/battle/EffectRenderer.java`의 `draw` 안 `switch`에서 그 캐릭터 클래스(`XxxFx`)로 넘기고 거기에 그리기를 추가한다. 바닥에 깔리는 것이면 `Game.EffectKind`에서 그 종류에 `(true)`를 붙인다. 그림은 `tools/export_character_art.py`의 `FX` 표에 이름과 시트 칸을 적고 내보낸 뒤 `Sprites.fx("이름", 프레임)`으로 읽는다.
 4. 꼭 필요하면 `server/battle/BattleTest`에 판정 테스트를 추가한다.
 
 ### 화면 확인 방법
@@ -126,7 +126,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 ### 핵심 설계
 
 - **서버 권한:** 클라이언트는 누르고 있는 행동의 비트 마스크(`Net.Input`)만 보낸다. 누가 보냈는지는 서버가 TCP 연결로 판단하므로 남의 입력을 흉내 낼 수 없다.
-- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`GameCharacter.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`BattleScreen.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
+- **시점 변환은 두 곳에서 한 번씩만:** 입력 방향은 *내 화면 기준*(위 = 상대 쪽)으로 보내고, 서버(`GameCharacter.move`)가 월드 방향으로 바꾼다. 그릴 때는 클라이언트(`Game.viewX/viewY`)가 위쪽 플레이어 화면만 180도 돌린다.
 - **메시지:** `Net`의 record를 Java 직렬화(ObjectStream)로 주고받는다. 받을 때는 허용한 클래스만 역직렬화한다.
 - **스레드:** 연결마다 수신·송신 스레드를 따로 둔다. 서버 틱은 스레드 하나가 모든 경기를 60Hz로 돌린다. 클라이언트 화면 갱신은 EDT에서만 한다.
 - **서버 로그:** `[시:분:초.밀리초] [종류] 내용` 형식. 터미널 인코딩을 자동으로 따른다. 입력은 키 상태가 바뀔 때만 찍는다.

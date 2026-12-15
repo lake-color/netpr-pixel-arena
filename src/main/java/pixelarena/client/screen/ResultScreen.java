@@ -60,14 +60,15 @@ public final class ResultScreen extends Canvas {
     // 내 슬롯·닉네임·캐릭터는 ClientMain 에서
     // - 최대 체력은 데이터에서(숨은 상대가 빠져 있어도 맞게)
     public void showResult(Net.Result r) {
-        int mySlot = app.mySlot;
+        ClientMain.Match match = app.match;
+        int mySlot = match.slot;
         outcome = Outcome.of(r.winnerSlot(), mySlot);
         winner = outcome == Outcome.DRAW ? -1 : outcome == Outcome.WIN ? 0 : 1;
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? mySlot : 1 - mySlot;
-            names[i] = app.names.get(slot);
+            names[i] = match.names.get(slot);
             hp[i] = r.hpLeft().get(slot);
-            characters[i] = app.characterIds.get(slot);
+            characters[i] = match.characterIds.get(slot);
             maxHp[i] = app.data.character(characters[i]).maxHp();
         }
         shownAt = Draw.millis();

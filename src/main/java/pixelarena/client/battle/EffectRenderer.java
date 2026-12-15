@@ -58,12 +58,12 @@ final class EffectRenderer {
         this.attackSync = attackSync;
     }
 
-    // ground = 바닥(캐릭터 아래) / 아니면 캐릭터 위
+    // ground = 바닥(EffectKind.ground, 캐릭터 아래) / 아니면 캐릭터 위
     void draw(Graphics2D g, Game.Snapshot snap, int me, boolean ground) {
         for (Game.EffectView e : snap.effects()) {
-            if (onGround(e.kind()) != ground) continue;
-            Shot s = new Shot(snap, me, e, BattleScreen.viewX(me, e.x()), BattleScreen.viewY(me, e.y()),
-                    BattleScreen.viewX(me, e.x2()), BattleScreen.viewY(me, e.y2()), e.progress(),
+            if (e.kind().ground != ground) continue;
+            Shot s = new Shot(snap, me, e, Game.viewX(me, e.x()), Game.viewY(me, e.y()),
+                    Game.viewX(me, e.x2()), Game.viewY(me, e.y2()), e.progress(),
                     team(e.ownerSlot(), me));
             Spec spec = table.get(e.kind());
             if (spec != null) simple(g, s, spec);
@@ -79,15 +79,6 @@ final class EffectRenderer {
                 }
             }
         }
-    }
-
-    // 바닥 이펙트
-    private static boolean onGround(EffectKind kind) {
-        return switch (kind) {
-            case RYUHEON_LINE, RYUHEON_STUCK, OSCAR_FIELD, PERSEPHONE_NIGHT, PERSEPHONE_SLASH_WARN, NAZAR_TENTACLE_WARN, NAZAR_MARK,
-                 CARD_METEOR_WARN, SLOWED, CARD_HASTE -> true;
-            default -> false;
-        };
     }
 
     // 카드 투사체: 원래 크기, 위쪽 = 진행 방향
@@ -192,8 +183,8 @@ final class EffectRenderer {
     static double[] spritePoint(Game.Snapshot snap, int owner, int me, int[] back, int[] front) {
         Game.PlayerView p = snap.player(owner);
         if (p == null) return null;
-        double left = BattleScreen.viewX(me, p.x()) - Sprites.CELL / 2.0;
-        double top = BattleScreen.viewY(me, p.y()) + Game.BODY_HALF_H - Sprites.FOOT_Y;
+        double left = Game.viewX(me, p.x()) - Sprites.CELL / 2.0;
+        double top = Game.viewY(me, p.y()) + Game.BODY_HALF_H - Sprites.FOOT_Y;
         int[] at = owner == me ? back : front;
         return new double[]{left + at[0], top + at[1]};
     }

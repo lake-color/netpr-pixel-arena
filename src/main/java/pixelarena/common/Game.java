@@ -74,11 +74,23 @@ public final class Game {
         return slot == 0 ? 1 : -1;
     }
 
+    // 그릴 때 시점 변환: mySlot 화면 기준 좌표(서버 좌표는 그대로)
+    public static double viewX(int mySlot, double worldX) {
+        return mySlot == 0 ? worldX : FIELD_WIDTH - worldX;
+    }
+
+    public static double viewY(int mySlot, double worldY) {
+        return mySlot == 0 ? worldY : FIELD_HEIGHT - worldY;
+    }
+
     // 키 입력 행동(방향은 내 화면 기준, 위 = 상대 쪽)
     // - 기본 공격은 자동이라 없음
     public enum Action {
         MOVE_UP("위"), MOVE_LEFT("왼쪽"), MOVE_DOWN("아래"), MOVE_RIGHT("오른쪽"),
         SKILL_1("스킬 1"), SKILL_2("스킬 2"), SKILL_3("스킬 3"), ULTIMATE("궁극기");
+
+        // 카드 칸 1·2·3 키
+        public static final List<Action> CARDS = List.of(SKILL_1, SKILL_2, SKILL_3);
 
         public final String label;
 
@@ -136,17 +148,30 @@ public final class Game {
     public record PlayerView(int slot, String characterId, float x, float y, int hp, int maxHp, int shield, List<String> abilityIds,
                              List<Integer> cooldownLeftMs, List<Integer> cooldownTotalMs,
                              boolean empowered, boolean hidden) implements Serializable {
+        // 최대 체력 기준 0~1
+        public double hpRatio() {
+            return ratio(hp);
+        }
+
+        public double shieldRatio() {
+            return ratio(shield);
+        }
+
+        private double ratio(int v) {
+            return maxHp <= 0 ? 0 : Math.max(0, Math.min(1, v / (double) maxHp));
+        }
     }
 
     // 투사체 아닌 기술의 화면 표시(판정은 서버)
+    // - (true) = 바닥(캐릭터 아래)에 그림
     public enum EffectKind {
         NOVA_AIM, // 조준선, size = 피해 반지름
         NOVA_LASER, // 격발 레이저 (x,y)→(x2,y2)
         NOVA_BLAST, // 조준선 중앙 타격, size = 반지름
         NOVA_BLAST_EMPOWERED,
         RYUHEON_DAGGER, // 날아가는 비도, 방향 = (x2,y2)-(x,y)
-        RYUHEON_STUCK, // 벽에 박힌 비도, 방향 = (x2,y2)-(x,y)
-        RYUHEON_LINE, // 피격선 (x,y)→(x2,y2), size = 폭
+        RYUHEON_STUCK(true), // 벽에 박힌 비도, 방향 = (x2,y2)-(x,y)
+        RYUHEON_LINE(true), // 피격선 (x,y)→(x2,y2), size = 폭
         RYUHEON_RETURN, // 돌아오는 비도 (x,y) → 목적지 (x2,y2)
         RYUHEON_HIT, // 비도 적중
         RYUHEON_SLASH, // 베기, 방향 = (x2,y2)-(x,y)
@@ -154,28 +179,38 @@ public final class Game {
         PERSEPHONE_BEAM, // 빔 (x,y)→벽 (x2,y2), size = 폭
         PERSEPHONE_BURST, // 빔 적중 꽃
         PERSEPHONE_ROOT, // 속박된 상대
-        PERSEPHONE_NIGHT, // 궁극기 밤: 직사각형 (x,y)~(x2,y2), size = 밝기 0~1
+        PERSEPHONE_NIGHT(true), // 궁극기 밤: 직사각형 (x,y)~(x2,y2), size = 밝기 0~1
         PERSEPHONE_THRONE, // 왕좌(주인 캐릭터 대신 그림)
-        PERSEPHONE_SLASH_WARN, // 참격 예고선, size = 폭
+        PERSEPHONE_SLASH_WARN(true), // 참격 예고선, size = 폭
         PERSEPHONE_SLASH, // 참격, size = 폭
         PERSEPHONE_FINAL, // 마지막 큰 참격(가로 띠), size = 높이
         OSCAR_LASER, // 레이저 줄기, size = 폭
         OSCAR_HIT, // 레이저 적중
-        OSCAR_FIELD, // 궁극기 역장: 직사각형 (x,y)~(x2,y2)
+        OSCAR_FIELD(true), // 궁극기 역장: 직사각형 (x,y)~(x2,y2)
         OSCAR_FIELD_HIT, // 역장 지속 피해
-        NAZAR_TENTACLE_WARN, // 촉수 예고: 벽 (x,y) → 위치 (x2,y2), size = 폭
+        NAZAR_TENTACLE_WARN(true), // 촉수 예고: 벽 (x,y) → 위치 (x2,y2), size = 폭
         NAZAR_TENTACLE, // 촉수 타격(예고와 같은 모양)
-        NAZAR_MARK, // 받는 피해 증가 디버프
+        NAZAR_MARK(true), // 받는 피해 증가 디버프
         NAZAR_LINK, // 궁극기 실: 나자르 → 상대(상대가 숨으면 안 보냄)
         // ----- 카드 스킬 (그림 assets/skills/fx/) -----
         CARD_EXPLOSION, // 파이어볼 폭발, size = 반지름
-        CARD_METEOR_WARN, // 메테오 예고, progress = 떨어지기까지
+        CARD_METEOR_WARN(true), // 메테오 예고, progress = 떨어지기까지
         CARD_METEOR, // 메테오 착탄, size = 반지름
         CARD_BLINK, // 블링크: 떠난 자리 → 나타난 자리
         CARD_BARRIER, // 수호 결계, progress = 지속 진행도
-        SLOWED, // 이동 속도 감소(아이스 샤드, 참격, 역장)
+        SLOWED(true), // 이동 속도 감소(아이스 샤드, 참격, 역장)
         CARD_HEAL, // 회복, size = 회복량
-        CARD_HASTE // 질풍, progress = 지속 진행도
+        CARD_HASTE(true); // 질풍, progress = 지속 진행도
+
+        public final boolean ground;
+
+        EffectKind() {
+            this(false);
+        }
+
+        EffectKind(boolean ground) {
+            this.ground = ground;
+        }
     }
 
     // slot 의 상대 진영 위·아래 y

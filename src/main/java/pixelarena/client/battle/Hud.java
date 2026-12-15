@@ -51,7 +51,7 @@ final class Hud {
                 leftSec <= 30 ? Colors.WARN : Color.WHITE, size);
 
         // 체력: 깎인 자리 → 체력(초록 → 노랑 → 빨강) → 10 단위 눈금 → 테두리(구운 그림)
-        double ratio = hpRatio(me);
+        double ratio = me.hpRatio();
         Graphics2D bar = (Graphics2D) g.create();
         bar.clip(Draw.chamfer(hpX, hpY, hpW, hpH, 4));
         bar.setColor(Colors.HP_TRAIL);
@@ -68,7 +68,7 @@ final class Hud {
         }
         if (me.shield() > 0) { // 보호막: 흰 막대
             bar.setColor(Draw.alpha(Colors.PALE, 230));
-            bar.fillRect(hpX, hpY + hpH - 5, (int) (hpW * shieldRatio(me)), 5);
+            bar.fillRect(hpX, hpY + hpH - 5, (int) (hpW * me.shieldRatio()), 5);
         }
         bar.dispose();
         Draw.drawImage(g, app.assets.image("ui/battle/hud_top.png"), 0, 0, width, BattleScreen.HUD_HEIGHT, false);
@@ -144,14 +144,5 @@ final class Hud {
             }
         }
         Draw.shadowText(g, Draw.ellipsize(g.getFontMetrics(Draw.font(Font.BOLD, 7)), name, maxW), cx, baseline, color, 7);
-    }
-
-    static double hpRatio(Game.PlayerView p) {
-        return p.maxHp() <= 0 ? 0 : Draw.clamp01(p.hp() / (double) p.maxHp());
-    }
-
-    // 최대 체력 기준
-    static double shieldRatio(Game.PlayerView p) {
-        return p.maxHp() <= 0 ? 0 : Draw.clamp01(p.shield() / (double) p.maxHp());
     }
 }
