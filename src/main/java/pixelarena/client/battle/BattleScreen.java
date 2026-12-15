@@ -73,7 +73,7 @@ public final class BattleScreen extends JPanel {
 
     private static final long WALK_HOLD_MS = 100; // 마지막 이동 후 이만큼은 걷는 동작 유지
     private static final float HIT_GAIN = 0.45f;   // 피격음 크기(자주 나서 작게)
-    private static final long HIT_FLASH_MS = 180; // 피격 시 붉은 번쩍임 시간, 임시값
+    private static final long HIT_FLASH_MS = 180; // 피격 시 붉은 번쩍임 시간
 
     private final ClientMain app;
     private String arena = "";        // 이번 경기 전장 id (MatchStart)
@@ -97,7 +97,7 @@ public final class BattleScreen extends JPanel {
     private long lastRealMs = -1;
 
     // 경기 종료 연출: 결과를 받아도 바로 넘어가지 않고 마지막 화면을 잠시 보여 준 뒤 어둡게 사라진다.
-    // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게. 임시값.
+    // 쓰러짐(체력 0)이면 쓰러지는 동작을 볼 수 있게 더 길게.
     private static final long KO_HOLD_MS = 3500;
     private static final long END_HOLD_MS = 1000; // 시간 종료·기권·연결 끊김
     private static final long END_FADE_MS = 800;
@@ -343,7 +343,7 @@ public final class BattleScreen extends JPanel {
             aura = mirroredAura.computeIfAbsent(aura, Sprites::flipped); // 반전한 정면 그림에 맞춘다
         }
         if (aura != null) { // 노바 궁극기 오라: 두 장 번갈아, 캐릭터 위에 반투명하게
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f)); // 임시값
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
             g.drawImage(aura, left, top, null);
         }
         g.setComposite(saved);

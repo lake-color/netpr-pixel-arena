@@ -106,7 +106,7 @@ src/main/java/pixelarena/
       ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
 src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
-  character_skills.properties  캐릭터 기술 수치(임시값). 기술별 키 설명은 파일 안 주석
+  character_skills.properties  캐릭터 기술 수치. 기술별 키 설명은 파일 안 주석
   cards.properties             스킬 카드 12장 수치(kind = 쓰는 방식)
 assets/              이미지 에셋. raw/ = 원본 시트·초안(게임이 읽지 않음)
 tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·fx 내보내기(이펙트 이름 ↔ 시트 칸 표 FX)
@@ -153,23 +153,21 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 | 원본 시트 | `assets/raw/characters/<id>/` (게임은 읽지 않음). 고치면 `python tools/export_character_art.py`로 `motion/`·`fx/`를 다시 내보낸다 |
 | 카드 스킬 | `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체, 이미지 위쪽 = 진행 방향) |
 
-## 임시값 / 아직 안 정한 것
+## 정해진 값
 
-| 항목 | 현재 처리 | 위치 |
+| 항목 | 값 | 위치 |
 |---|---|---|
-| 캐릭터·카드 수와 수치 | 캐릭터 5종 확정(노바·류헌·오스카 크루시아·페르세포네·나자르), 5종 모두 데이터·그림 있음. 카드 12장(명세 5.3), 모든 수치 임시 | `data/*.properties` |
-| 기술 수치 | 5종 모두 기술 동작은 명세 5.1대로, 수치는 모두 임시값(조준 지연, 강화 시간·비율, 비도 박힘·피격선 시간, 역장·실·보호막 수치 등) | `character_skills.properties` |
-| 궁극기 정지 | 2초(확정), 컷신 연출 시간은 임시값 | `Game.ULT_FREEZE_MS`, `CutinRenderer` |
+| 캐릭터·카드 | 캐릭터 5종(노바·류헌·오스카 크루시아·페르세포네·나자르), 카드 12장(명세 5.3) | `data/*.properties` |
+| 기술·카드 수치 | 명세 5.1·5.3, 체력·이동 속도·사거리·크기 포함 | `character_skills.properties`, `cards.properties` |
+| 궁극기 정지 | 2초, 컷신 키프레임 한 장 0.12초 | `Game.ULT_FREEZE_MS`, `CutinRenderer` |
 | 이동 속도 | 데이터 값 × 1.5 | `Game.MOVE_SPEED_SCALE`, `GameCharacter.move` |
 | 스킬 '앞쪽' | 상대 진영 방향 고정 | `Battle.fireProjectile` |
-| 카드 중복 장착 | 금지(확정), 3장 | `Game.ALLOW_DUPLICATE_CARDS` |
-| 전장 크기 / 틱 | 활동 영역 264×552(확정), 60Hz (120Hz는 테스트 후) | `Game` |
-| 스킬 사거리·크기 | 예전 600×1000 전장 기준이라 다시 맞춰야 함 | `character_skills.properties`, `cards.properties` |
-| 충돌 범위 | 몸통 사각형 24×38(확정), 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
-| 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) — 확정 | `Battle.checkFinish` |
+| 카드 장착 | 3장, 중복 금지 | `Game.ALLOW_DUPLICATE_CARDS` |
+| 전장 크기 / 틱 | 활동 영역 264×552, 60Hz | `Game` |
+| 충돌 범위 | 몸통 사각형 24×38, 투사체는 원 | `Game.BODY_HALF_W/H`, `Projectile.tick` |
+| 승리 조건 | 단판. 체력 0이면 패배(동시면 무승부), 3분 지나면 체력 많은 쪽 승리(같으면 무승부) | `Battle.checkFinish` |
 | 효과음 | `assets/sounds/` wav 17종(버튼·피격·카드·시작·결과·초읽기). 피격음은 작게, 기본 공격·궁극기는 소리 없음 | `Sound`, `ClientMain.playSound` |
-| 후속 기능 | 전적 저장, 관전, 다른 PC 접속(지금은 한 PC 안에서만) | - |
-| 화면 연출 시간 | 코드에 `임시값` 주석: `Nova`의 `LASER_MS`·`BLAST_MS`, `Ryuheon`의 `HIT_MS`·`STRIKE_MS`·`STRIKE_LONG_MS`, `OscarCrucia`의 `LASER_MS`·`HIT_MS`·`FIELD_HIT_MS`·`FIELD_SLOW_MS`, `Nazar`의 `TENTACLE_MS`, `CutinRenderer`의 컷신 상수, 노바 총구 좌표(`EffectRenderer.MUZZLE_*`) | 각 파일 |
+| 하지 않는 것 | 전적 저장, 관전, 다른 PC 접속(한 PC 안에서만), 재대전 | - |
 
 ## 직접 확인이 필요한 항목
 

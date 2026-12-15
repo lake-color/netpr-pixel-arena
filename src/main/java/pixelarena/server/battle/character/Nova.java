@@ -16,8 +16,8 @@ import pixelarena.server.battle.StatusEffect;
 // - 궁극기: durationMs 동안 강화(이동 속도, 기본 공격 쿨타임·범위·피해)
 public final class Nova extends GameCharacter {
 
-    private static final double LASER_MS = 300; // 격발 뒤 레이저가 남는 시간, 임시값
-    private static final double BLAST_MS = 300; // 임시값
+    private static final double LASER_MS = 300; // 격발 뒤 레이저가 남는 시간
+    private static final double BLAST_MS = 300;
 
     private final List<Battle.Mark> aims = new ArrayList<>(); // 생긴 순간 자리에 고정된 조준선
 

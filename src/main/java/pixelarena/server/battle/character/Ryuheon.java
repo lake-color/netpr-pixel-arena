@@ -17,9 +17,9 @@ import pixelarena.server.battle.StatusEffect;
 // - 궁극기: durationMs 동안 숨음(HIDDEN) → 끝나는 순간 상대 진영 3×3 칸에 원형 피해
 public final class Ryuheon extends GameCharacter {
 
-    private static final double HIT_MS = 300;          // 적중·베기 이펙트, 임시값
-    private static final double STRIKE_MS = 450;       // 궁극기 이펙트, 임시값
-    private static final double STRIKE_LONG_MS = 1500; // 그중 오래 남아 도는 칸, 임시값
+    private static final double HIT_MS = 300;          // 적중·베기 이펙트
+    private static final double STRIKE_MS = 450;       // 궁극기 이펙트
+    private static final double STRIKE_LONG_MS = 1500; // 그중 오래 남아 도는 칸
 
     private enum Phase { FLY, STUCK, LINE, RETURN }
 

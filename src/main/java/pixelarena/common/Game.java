@@ -16,9 +16,9 @@ public final class Game {
     public static final int INTRO_MS = 3000; // 경기 시작 연출(VS → READY → FIGHT) 동안 전투가 멈춰 있다
     public static final int TICK_RATE = 60;        // 120은 테스트 후 결정
 
-    public static final int FIELD_WIDTH = 264;     // 임시값
-    public static final int FIELD_HEIGHT = 552;    // 임시값
-    public static final int SPAWN_MARGIN = 64;     // 임시값
+    public static final int FIELD_WIDTH = 264;
+    public static final int FIELD_HEIGHT = 552;
+    public static final int SPAWN_MARGIN = 64;
     public static final boolean ALLOW_DUPLICATE_CARDS = false; // 카드 3장, 같은 카드 중복 금지
 
     // 전장 5곳. 그림 = assets/arenas/<id>.png. 방은 방장이 고르고(기본 무작위), 빠른 매칭은 서버가 무작위로 고른다.
@@ -71,7 +71,7 @@ public final class Game {
         return (slot == 0 ? FIELD_HEIGHT : FIELD_HEIGHT / 2.0) - BODY_HALF_H;
     }
 
-    // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 임시로 이 방향 고정(미결정).
+    // 상대 진영을 향하는 월드 y 방향. 스킬 '앞쪽'은 이 방향 고정.
     public static int forwardY(int slot) {
         return slot == 0 ? -1 : 1;
     }

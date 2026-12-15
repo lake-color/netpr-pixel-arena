@@ -47,11 +47,11 @@ final class CutinRenderer {
     private static final double CUT_CENTER_Y = BattleScreen.WALL_Y + Game.FIELD_HEIGHT / 2.0; // 312
     private static final int CUT_TOP = (int) (CUT_CENTER_Y - BattleScreen.VIEW_H * 0.35);    // 60
     private static final int CUT_BOTTOM = (int) (CUT_CENTER_Y + BattleScreen.VIEW_H * 0.35); // 564
-    private static final double CUT_IN_MS = 220;   // 쓸고 들어오는 시간, 임시값
-    private static final double CUT_OUT_MS = 220;  // 빠져나가는 시간, 임시값
-    private static final double BAND_THICK = 240;  // 기운 띠 두께, 임시값
-    private static final double BAND_PAIR_THICK = 200; // 둘 다 쓸 때 띠 하나의 두께, 임시값
-    private static final double CUTIN_FRAME_MS = 120; // 컷신 키프레임 한 장 시간, 마지막 장은 끝까지 유지. 임시값
+    private static final double CUT_IN_MS = 220;   // 쓸고 들어오는 시간
+    private static final double CUT_OUT_MS = 220;  // 빠져나가는 시간
+    private static final double BAND_THICK = 240;  // 기운 띠 두께
+    private static final double BAND_PAIR_THICK = 200; // 둘 다 쓸 때 띠 하나의 두께
+    private static final double CUTIN_FRAME_MS = 120; // 컷신 키프레임 한 장 시간, 마지막 장은 끝까지 유지
     private static final int ANGLE = 30; // 띠 기울기(도). 혼자: 내 것 -30, 상대 +30 / 둘 다: 둘 다 -30
 
     // 화면 스레드. 캔버스 전체(384×720) 기준 좌표의 g 에 그린다.

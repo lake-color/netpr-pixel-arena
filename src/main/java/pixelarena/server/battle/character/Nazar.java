@@ -20,7 +20,7 @@ import pixelarena.server.battle.StatusEffect;
 //   → 줄이기 전 피해의 reflectPercent% 를 상대에게(무시돼도 똑같이)
 public final class Nazar extends GameCharacter {
 
-    private static final double TENTACLE_MS = 350; // 촉수 타격 이펙트, 임시값
+    private static final double TENTACLE_MS = 350; // 촉수 타격 이펙트
 
     private final List<Battle.Mark> tentacles = new ArrayList<>(); // 고정한 위치. 시간이 되면 촉수가 때린다
     private double linkLeftMs; // 궁극기 실 남은 시간

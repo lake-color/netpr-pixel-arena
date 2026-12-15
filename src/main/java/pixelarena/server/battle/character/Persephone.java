@@ -18,12 +18,12 @@ import pixelarena.server.battle.StatusEffect;
 //   → 대각선 참격 slashCount 번(둔화 SLOW) → 마지막 큰 참격
 public final class Persephone extends GameCharacter {
 
-    private static final double BEAM_MS = 250;          // 빔이 남는 시간, 임시값
-    private static final double BURST_MS = 400;         // 빔 적중 이펙트(꽃), 임시값
-    private static final double SLASH_MS = 350;         // 참격 이펙트, 임시값
-    private static final double FINAL_MS = 600;         // 마지막 큰 참격 이펙트, 임시값
-    private static final double SLASH_MARGIN = 10;      // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리, 임시값
-    private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도), 임시값
+    private static final double BEAM_MS = 250;          // 빔이 남는 시간
+    private static final double BURST_MS = 400;         // 빔 적중 이펙트(꽃)
+    private static final double SLASH_MS = 350;         // 참격 이펙트
+    private static final double FINAL_MS = 600;         // 마지막 큰 참격 이펙트
+    private static final double SLASH_MARGIN = 10;      // 참격선이 상대 진영 위아래 끝에서 떨어지는 거리
+    private static final double SLASH_MIN_SLOPE = 0.25; // 참격이 대각선으로 보이도록 최소 기울기(약 14도)
 
     // 궁극기 진행(밤). nightMs 기준으로 참격·마지막 참격 시각을 정한다. 밤(약 5초)이 쿨타임보다 짧아 한 번에 하나뿐이다.
     // 궁극기 정지(컷신)가 끝난 뒤 firstSlashDelayMs 가 지나야 첫 참격 예고가 뜬다.

@@ -17,10 +17,10 @@ import pixelarena.server.battle.StatusEffect;
 // - 궁극기: durationMs 동안 상대 진영 전체에 역장(tickMs 마다 지속 피해 + 강한 둔화)
 public final class OscarCrucia extends GameCharacter {
 
-    private static final double LASER_MS = 250;      // 레이저가 남는 시간, 임시값
-    private static final double HIT_MS = 300;        // 레이저 적중(공간 파열), 임시값
-    private static final double FIELD_HIT_MS = 400;  // 역장 지속 피해(솟는 결정), 임시값
-    private static final double FIELD_SLOW_MS = 150; // 역장 둔화는 역장 안에 있는 동안 계속 다시 건다(나가면 곧 풀림), 임시값
+    private static final double LASER_MS = 250;      // 레이저가 남는 시간
+    private static final double HIT_MS = 300;        // 레이저 적중(공간 파열)
+    private static final double FIELD_HIT_MS = 400;  // 역장 지속 피해(솟는 결정)
+    private static final double FIELD_SLOW_MS = 150; // 역장 둔화는 역장 안에 있는 동안 계속 다시 건다(나가면 곧 풀림)
 
     private double fieldLeftMs; // 궁극기 역장 남은 시간
     private double fieldTickMs; // 다음 지속 피해까지 쌓인 시간
