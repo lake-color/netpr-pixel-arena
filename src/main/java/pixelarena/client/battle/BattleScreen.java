@@ -86,7 +86,7 @@ public final class BattleScreen extends JPanel {
     private final CutinRenderer cutins;
     private final Hud hud;
     final BattleOverlay overlay;
-    private int introCue; // 0 아직, 1 READY, 2 FIGHT
+    private int introCue; // 소리 낸 시작 연출 단계(BattleOverlay.introStage)
     private long lastTickSecond = -1; // 초읽기 소리를 낸 초
     private final Map<BufferedImage, BufferedImage> mirroredAura = new IdentityHashMap<>();
     // 동작·이펙트 시계(궁극기 정지 중엔 멈춤)
@@ -127,7 +127,7 @@ public final class BattleScreen extends JPanel {
     // 경기 시작: 전장, 닉네임·캐릭터, 연출 시간
     public void start(Net.MatchStart m) {
         overlay.start(m.introMs());
-        introCue = m.introMs() > 0 ? 0 : 2;
+        introCue = m.introMs() > 0 ? 0 : 5;
         lastTickSecond = -1;
         arena = m.arena();
         background = null;
@@ -174,16 +174,13 @@ public final class BattleScreen extends JPanel {
             repaint();
             return;
         }
-        if (introCue == 0 && overlay.readyShown()) { // 시작 연출 소리
-            introCue = 1;
-            app.playSound("ready");
-        }
-        if (introCue == 1 && !overlay.intro()) {
-            introCue = 2;
-            app.playSound("fight");
+        int stage = overlay.introStage();
+        if (stage > introCue) { // 시작 연출 소리: READY, 3·2·1 초읽기, FIGHT!
+            introCue = stage;
+            app.playSound(stage == 1 ? "ready" : stage == 5 ? "fight" : "tick");
         }
         Game.Snapshot snap = app.match == null ? null : app.match.snapshot;
-        if (snap != null && introCue == 2) { // 마지막 5초 초읽기
+        if (snap != null && introCue == 5) { // 마지막 5초 초읽기
             long sec = (snap.timeLeftMs() + 999) / 1000;
             if (sec >= 1 && sec <= 5 && sec != lastTickSecond) app.playSound("tick");
             lastTickSecond = sec;

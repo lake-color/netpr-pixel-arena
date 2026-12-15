@@ -4,11 +4,9 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
 import pixelarena.client.ClientMain;
-import pixelarena.client.asset.Sprites;
 import pixelarena.client.ui.Button;
 import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Draw;
@@ -19,12 +17,13 @@ import pixelarena.common.Net;
 
 // 3번 탭: 방
 // - 목록(rooms.png): 줄 바탕은 구운 그림(room_row*), 휠로 내림, 두 번 누르면 입장
-// - 방 안(room.png): 두 사람 판·준비·나가기, 전장은 서버가 무작위
+// - 방 안(room.png): 두 사람 캐릭터 그림 + 이름·준비 상태, 아래 가로로 긴 준비·나가기, 전장은 서버가 무작위
 final class RoomTab extends Tab {
     private static final Rectangle LIST = new Rectangle(30, 130, 468, 728);
     private static final int ROW_H = 58;
     private static final int WHEEL_STEP = 48; // 휠 한 칸
-    private static final Rectangle MEMBERS = new Rectangle(64, 383, 400, 150);
+    private static final Rectangle PORTRAIT = new Rectangle(30, 215, 224, 280); // 왼쪽(방장) 캐릭터 그림(4:5)
+    private static final int PORTRAIT_GAP = 20; // 오른쪽 그림은 그만큼 띄움
 
     private final List<Net.RoomInfo> list = new ArrayList<>();
     private int selectedId = -1; // 고른 방 번호
@@ -40,8 +39,8 @@ final class RoomTab extends Tab {
     RoomTab(ClientMain app, MainScreen screen) {
         super(app, screen);
         refresh = new Button("refresh", 24, 872, 156, 44, () -> app.send(new Net.RoomListRequest()));
-        ready = new Button("ready", 124, 547, 280, 46, () -> app.send(new Net.RoomReady(!myReady())));
-        leave = new Button("leave", 124, 601, 280, 40, () -> {
+        ready = new Button("ready", 30, 760, 468, 62, () -> app.send(new Net.RoomReady(!myReady())));
+        leave = new Button("leave", 30, 834, 468, 52, () -> {
             leaveRequested = true;
             app.send(new Net.RoomLeave());
         });
@@ -201,49 +200,42 @@ final class RoomTab extends Tab {
         }
     }
 
-    // 방 안: 제목, 방장 | VS | 상대
+    // 방 안: 제목, 왼쪽 방장 | VS | 오른쪽 상대
     private void drawInside(Graphics2D g) {
         background(g, "room");
         String title = "#" + room.id() + "  " + room.name();
         g.setFont(Draw.font(Font.BOLD, 20));
         g.setColor(Colors.TEXT);
-        Draw.text(g, title, 264, Draw.middle(g, 343, 28), Draw.CENTER);
-        int plateW = Math.min(170, (MEMBERS.width - 50) / 2);
-        int gap = MEMBERS.width - plateW * 2;
+        Draw.text(g, title, 264, Draw.middle(g, 165, 28), Draw.CENTER);
         for (int i = 0; i < 2; i++) {
-            int x = MEMBERS.x + (i == 0 ? 0 : plateW + gap);
-            memberPlate(g, i < room.members().size() ? room.members().get(i) : null, i == 0, x, MEMBERS.y, plateW,
-                    MEMBERS.height);
+            int x = PORTRAIT.x + i * (PORTRAIT.width + PORTRAIT_GAP);
+            member(g, i < room.members().size() ? room.members().get(i) : null, i == 0, x);
         }
-        g.setFont(Draw.font(Font.BOLD, 22));
-        g.setColor(Colors.GOLD);
-        int vsY = MEMBERS.y + MEMBERS.height / 2 + g.getFontMetrics().getAscent() / 2 - 2;
-        Draw.centered(g, "VS", MEMBERS.x, MEMBERS.width, vsY);
+        Draw.outlined(g, "VS", 264, PORTRAIT.y + PORTRAIT.height / 2.0, 30, Colors.GOLD, Colors.TEXT_EDGE, 4f);
     }
 
-    private void memberPlate(Graphics2D g, Net.RoomMember m, boolean host, int x, int y, int w, int h) {
-        Ui.paintFrame(g, x, y, w, h, Colors.PANEL_DEEP);
+    // 한 사람: 캐릭터 그림, 아래에 닉네임(나 = 금색), '방장 · 캐릭터', 준비 상태
+    private void member(Graphics2D g, Net.RoomMember m, boolean host, int x) {
+        int y = PORTRAIT.y;
+        int w = PORTRAIT.width;
+        int h = PORTRAIT.height;
         if (m == null) {
-            g.setFont(Draw.font(Font.PLAIN, 13));
+            Ui.paintFrame(g, x, y, w, h, Colors.PANEL_DEEP);
+            g.setFont(Draw.font(Font.PLAIN, 14));
             g.setColor(Colors.MUTED);
             Draw.centered(g, "상대를 기다리는 중…", x, w, y + h / 2);
             return;
         }
         GameData.Character ch = app.data.character(m.characterId());
-        Sprites sprites = app.assets.sprites(ch.id());
-        Graphics2D s = (Graphics2D) g.create();
-        s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        s.drawImage(sprites.frame("front_idle", 0, true), x + (w - 80) / 2, y + 4, 80, 80, null);
-        s.dispose();
-        g.setFont(Draw.font(Font.BOLD, 15));
+        Draw.drawImage(g, app.assets.image(ch.art() + "/illust.png"), x, y, w, h, false);
+        g.setFont(Draw.font(Font.BOLD, 20));
         g.setColor(m.nickname().equals(app.nickname) ? Colors.GOLD : Colors.TEXT);
-        Draw.centered(g, m.nickname(), x, w, y + 100);
-        String sub = (host ? "방장 · " : "") + ch.name();
-        g.setFont(Draw.font(Font.PLAIN, 12));
+        Draw.centered(g, m.nickname(), x, w, y + h + 32);
+        g.setFont(Draw.font(Font.PLAIN, 14));
         g.setColor(Colors.MUTED);
-        Draw.centered(g, sub, x, w, y + 117);
+        Draw.centered(g, (host ? "방장 · " : "") + ch.name(), x, w, y + h + 54);
         String state = m.ready() ? "준비 완료" : "준비 중";
-        int cw = Draw.chipWidth(g, state, 11);
-        Draw.paintChip(g, state, x + (w - cw) / 2, y + 124, m.ready() ? Colors.GOOD : Colors.MUTED, 11);
+        int cw = Draw.chipWidth(g, state, 12);
+        Draw.paintChip(g, state, x + (w - cw) / 2, y + h + 64, m.ready() ? Colors.GOOD : Colors.MUTED, 12);
     }
 }

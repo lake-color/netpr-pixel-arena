@@ -18,13 +18,14 @@ import pixelarena.common.Game;
 import pixelarena.common.GameData;
 
 // 대전 화면 위 연출(보기 전용)
-// - 시작: 두 사람 컷인 띠(CutinRenderer) + 닉네임 + VS → READY → FIGHT!(구운 글자)
+// - 시작: 매칭 완료! → 두 사람 컷인 띠(CutinRenderer) + 닉네임 + VS → READY → 3, 2, 1 → FIGHT!(구운 글자)
 // - 상대 체력 막대, 피해 숫자, 흔들림
 // - 붉은 가장자리(맞을 때·위험할 때)
 // - 끝: 어두워짐 + 구운 문구(K.O. / 승리 / 패배 / 무승부)가 한 번 쓸고 들어옴 + 리본
 // - drawWorld = 전장 좌표, drawCanvas = 캔버스 좌표
 final class BattleOverlay {
-    private static final long READY_AT = 1700; // READY 시각(ms), introMs 에 FIGHT!
+    private static final long MATCHED_MS = 1500; // '매칭 완료!' 뒤에 띠가 들어옴
+    private static final long COUNT_MS = 1000; // READY, 3, 2, 1 한 칸씩, 끝(introMs)에 FIGHT!
     private static final long FIGHT_SHOW_MS = 700;
     private static final long NUMBER_MS = 800;
     private static final long SHAKE_MS = 260;
@@ -85,8 +86,16 @@ final class BattleOverlay {
         return Draw.millis() - startMs;
     }
 
-    boolean readyShown() {
-        return ms() >= READY_AT;
+    // READY 시각: 끝에서 4칸 앞
+    private long readyAt() {
+        return introMs - 4 * COUNT_MS;
+    }
+
+    // 시작 연출 단계: 0 매칭·띠, 1 READY, 2~4 = 3·2·1, 5 FIGHT!(전투)
+    int introStage() {
+        long t = ms();
+        if (t >= introMs) return 5;
+        return t < readyAt() ? 0 : 1 + (int) ((t - readyAt()) / COUNT_MS);
     }
 
     // 시작 연출 중(전투 멈춤)
@@ -217,31 +226,42 @@ final class BattleOverlay {
         Draw.text(g, hp, bx + bw, by + 8, Draw.RIGHT);
     }
 
-    // 시작 연출: 두 사람 띠(위 상대, 아래 나) + 닉네임 + VS → READY 에서 띠가 빠짐 → FIGHT!
+    // 시작 연출: 매칭 완료! → 두 사람 띠(위 상대, 아래 나) + 닉네임 + VS → READY 에서 띠가 빠짐 → 3, 2, 1 → FIGHT!
     private void drawIntro(Graphics2D g, int w, int h) {
         long t = ms();
         if (introMs <= 0 || t > introMs + FIGHT_SHOW_MS) return;
-        if (t < introMs) {
-            double out = t > READY_AT ? Math.min(1, (t - READY_AT) / 400.0) : 0; // 띠 빠짐 0 → 1
-            g.setColor(Draw.black((int) (150 * Math.max(0.35, 1 - out))));
-            g.fillRect(0, 0, w, h);
-            if (out < 1) {
-                cutins.drawIntro(g, app.match.characterIds, app.match.slot, (int) t, out);
-                double in = Draw.easeOut(Math.min(1, t / 380.0));
-                Graphics2D c = Draw.layer(g, 1 - out);
-                int mine = app.match.slot;
-                nameplate(c, 1 - mine, (int) ((1 - in) * w), 150, w, false);
-                nameplate(c, mine, (int) (-(1 - in) * w), 420, w, true);
-                c.dispose();
-                double vs = Draw.easeOut(Math.min(1, Math.max(0, (t - 250) / 250.0)));
-                if (vs > 0) text(g, "vs", w / 2.0, 355, 1.6 - 0.6 * vs, 1 - out);
-            }
-            if (t >= READY_AT) text(g, "ready", w / 2.0, h * 0.42, Draw.easeOut(Math.min(1, (t - READY_AT) / 200.0)), 1);
+        double cy = h * 0.42;
+        if (t >= introMs) { // FIGHT!: 커졌다 사라짐(64 → 50 크기)
+            long f = t - introMs;
+            double k = Draw.easeOut(Math.min(1, f / 160.0));
+            text(g, "fight", w / 2.0, cy, (64 - 14 * k) / 64, 1 - Math.max(0, f - 350) / 350.0);
             return;
         }
-        long f = t - introMs; // FIGHT!: 커졌다 사라짐(64 → 50 크기)
-        double k = Draw.easeOut(Math.min(1, f / 160.0));
-        text(g, "fight", w / 2.0, h * 0.42, (64 - 14 * k) / 64, 1 - Math.max(0, f - 350) / 350.0);
+        double out = t > readyAt() ? Math.min(1, (t - readyAt()) / 400.0) : 0; // 띠 빠짐 0 → 1
+        g.setColor(Draw.black((int) (150 * Math.max(0.35, 1 - out))));
+        g.fillRect(0, 0, w, h);
+        long band = t - MATCHED_MS; // 띠가 들어온 뒤
+        if (band < 0) {
+            text(g, "matched", w / 2.0, cy, Draw.easeOut(Math.min(1, t / 200.0)), 1);
+            return;
+        }
+        if (out < 1) {
+            cutins.drawIntro(g, app.match.characterIds, app.match.slot, (int) band, out);
+            double in = Draw.easeOut(Math.min(1, band / 380.0));
+            Graphics2D c = Draw.layer(g, 1 - out);
+            int mine = app.match.slot;
+            nameplate(c, 1 - mine, (int) ((1 - in) * w), 150, w, false);
+            nameplate(c, mine, (int) (-(1 - in) * w), 420, w, true);
+            c.dispose();
+            double vs = Draw.easeOut(Math.min(1, Math.max(0, (band - 250) / 250.0)));
+            if (vs > 0) text(g, "vs", w / 2.0, 355, 1.6 - 0.6 * vs, 1 - out);
+        }
+        int stage = introStage();
+        if (stage == 0) return;
+        long since = (t - readyAt()) % COUNT_MS; // 지금 글자가 뜬 뒤
+        String name = stage == 1 ? "ready" : "count_" + (5 - stage);
+        double scale = stage == 1 ? 1.5 : 1; // READY 는 숫자와 비슷한 크기로
+        text(g, name, w / 2.0, cy, scale * Draw.easeOut(Math.min(1, since / 200.0)), 1);
     }
 
     // 닉네임 + '캐릭터 · 설명'(나 = 왼쪽 정렬, 상대 = 오른쪽 정렬), dx = 미끄러져 들어옴

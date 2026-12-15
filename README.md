@@ -80,12 +80,12 @@ src/main/java/pixelarena/
       Tab.java             가운데 탭 공통(바탕 그림, 버튼 목록, 마우스)
       CardTab.java         카드 탭: 구운 카드 앞면 12장 + 덮개(장착 중·고름·마우스) + 설명 칸
       MatchTab.java        캐릭터·매칭 탭: 캐릭터마다 구운 화면 한 장 + ◀ ▶ · 빠른 매칭
-      RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람, 준비, 나가기)
+      RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람 캐릭터 그림·이름·준비 상태, 넓은 준비·나가기 버튼)
       KeyPanel.java        키 설정 창
       ResultScreen.java    결과: 캔버스 528×990, 결과 그림 + 구운 줄 판 위에 양쪽 남은 체력
     battle/              대전 화면
       BattleScreen.java    대전 화면: 화면 갱신, 캐릭터 동작 선택(pose), 피격 번쩍임
-      BattleOverlay.java   대전 연출: 시작(두 사람 컷인 띠 + VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
+      BattleOverlay.java   대전 연출: 시작(매칭 완료! → 두 사람 컷인 띠 + VS → READY → 3, 2, 1 → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
       Hud.java             대전 화면 아래 HUD: 틀은 구운 그림, 체력·보호막 막대, 남은 시간, 기술 칸 쿨타임
       EffectRenderer.java  기술 이펙트: 주인 색 테두리 그림(blue/·red/) 고르기, 투사체, 그림 놓기 공통, 한 자리에 그림 한 장인 것은 표(effects.properties)대로
       NovaFx.java …        캐릭터별 이펙트(NovaFx, RyuheonFx, OscarFx, PersephoneFx, NazarFx, 서버 character/ 와 짝): 빔·띠·역장·궁극기 칸

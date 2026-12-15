@@ -13,7 +13,7 @@ public final class Game {
 
     public static final String HOST = "127.0.0.1"; // 클라이언트가 접속할 서버 주소(다른 PC 서버면 그 IP로)
     public static final int PORT = 7777;
-    public static final int INTRO_MS = 3000; // 시작 연출(VS → READY → FIGHT) 동안 전투 멈춤
+    public static final int INTRO_MS = 7500; // 시작 연출(매칭 완료 1.5초, 컷인 2초, READY·3·2·1 각 1초) 동안 전투 멈춤
     public static final int TICK_RATE = 60;
 
     public static final int FIELD_WIDTH = 264;

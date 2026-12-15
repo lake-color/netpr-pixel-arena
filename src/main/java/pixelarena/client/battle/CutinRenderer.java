@@ -70,16 +70,17 @@ final class CutinRenderer {
         double out = Math.max(0, 1 - snap.freezeLeftMs() / CUT_OUT_MS); // 0 → 1 빠짐
         g.setColor(Draw.black((int) (120 * (1 - out))));
         g.fillRect(0, 0, BattleScreen.VIEW_W, BattleScreen.VIEW_H);
-        drawBands(g, snap.cutins(), me, out);
+        drawBands(g, snap.cutins(), me, out, false);
     }
 
-    // 시작 연출: 두 사람 띠(둘 다 쓸 때와 같은 모양), ageMs = 시작부터
+    // 시작 연출: 두 사람 띠(둘 다 쓸 때와 같은 모양), 키프레임은 첫 장에 멈춤, ageMs = 띠가 들어온 뒤
     void drawIntro(Graphics2D g, List<String> characterIds, int me, int ageMs, double out) {
         drawBands(g, List.of(new Game.CutinView(1 - me, characterIds.get(1 - me), ageMs),
-                new Game.CutinView(me, characterIds.get(me), ageMs)), me, out);
+                new Game.CutinView(me, characterIds.get(me), ageMs)), me, out, true);
     }
 
-    private void drawBands(Graphics2D g, List<Game.CutinView> cuts, int me, double out) {
+    // firstOnly = 키프레임 첫 장만(시작 연출)
+    private void drawBands(Graphics2D g, List<Game.CutinView> cuts, int me, double out, boolean firstOnly) {
         Rectangle area = new Rectangle(0, CUT_TOP, BattleScreen.VIEW_W, CUT_BOTTOM - CUT_TOP);
         int newest = cuts.get(cuts.size() - 1).ageMs();
         if (cuts.size() == 1) {
@@ -87,14 +88,15 @@ final class CutinRenderer {
             boolean mine = c.slot() == me;
             // 내 것은 왼쪽 아래 → 오른쪽 위, 상대는 반대
             drawCutin(g, c, area, BattleScreen.VIEW_W / 2.0, CUT_CENTER_Y, mine ? -ANGLE : ANGLE, BAND_THICK, mine ? 1 : -1,
-                    out, mine ? "solo" : "solo_foe");
+                    out, mine ? "solo" : "solo_foe", firstOnly);
         } else {
             // 둘 다: 띠 두 개, 사이를 흰 선으로
             double offset = (BAND_PAIR_THICK + 6) / 2 / Math.cos(Math.toRadians(ANGLE)); // 띠 중심 거리의 절반
             for (Game.CutinView c : cuts.subList(cuts.size() - 2, cuts.size())) {
                 boolean mine = c.slot() == me;
                 double cy = CUT_CENTER_Y + (mine ? offset : -offset);
-                drawCutin(g, c, area, BattleScreen.VIEW_W / 2.0, cy, -ANGLE, BAND_PAIR_THICK, mine ? 1 : -1, out, "solo");
+                drawCutin(g, c, area, BattleScreen.VIEW_W / 2.0, cy, -ANGLE, BAND_PAIR_THICK, mine ? 1 : -1, out, "solo",
+                        firstOnly);
             }
             Graphics2D d = (Graphics2D) g.create();
             d.clip(area);
@@ -113,7 +115,7 @@ final class CutinRenderer {
     // 컷신 하나: (cx, cy) 중심, angleDeg 기운 띠, side = 들어오는 방향(+1 왼쪽)
     // - mode = 구운 키프레임 종류(solo / solo_foe), 띠 두께에 맞춰 줄여 그림
     private void drawCutin(Graphics2D g0, Game.CutinView c, Rectangle clip, double cx, double cy,
-                           int angleDeg, double thick, int side, double out, String mode) {
+                           int angleDeg, double thick, int side, double out, String mode, boolean firstOnly) {
         double ease = Draw.easeOut(Math.min(1, c.ageMs() / CUT_IN_MS));
         double slide = (1 - ease) * -side * 520 + out * side * 520; // 쓸고 들어와 반대로 빠짐
         Graphics2D g = (Graphics2D) g0.create();
@@ -143,7 +145,8 @@ final class CutinRenderer {
         // 키프레임 차례로(마지막에서 멈춤), 띠 중심 = 그림 가운데, 띠 밖은 구울 때 잘라 둠
         List<BufferedImage> frames = tilted.get(c.characterId() + "/" + mode);
         if (frames != null && !frames.isEmpty()) {
-            BufferedImage img = frames.get(Math.min(frames.size() - 1, (int) (c.ageMs() / CUTIN_FRAME_MS)));
+            int i = firstOnly ? 0 : Math.min(frames.size() - 1, (int) (c.ageMs() / CUTIN_FRAME_MS));
+            BufferedImage img = frames.get(i);
             double k = thick / BAND_THICK / BAKED_SCALE;
             double rad = Math.toRadians(angleDeg);
             Graphics2D d = (Graphics2D) g0.create();

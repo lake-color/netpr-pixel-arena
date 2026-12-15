@@ -54,7 +54,7 @@ assets/
   ui/cards/face/          카드 앞면 12장(115×149의 2배), deck/ 덱 칸용(154×136의 2배)              ← 구움
   ui/result/              결과 화면 머리말(head_*)·줄 판(row_<결과>_<0 나|1 상대>)·K.O. 도장        ← 구움
   ui/title_panel.png      타이틀 판(닉네임 글자 포함)                                              ← 구움
-  ui/battle/              HUD 틀(hud, hud_warn, hud_top), 상대 체력 판(foe_bar), 시작 글자(vs, ready, fight), 끝 문구(end_*), 3배  ← 구움
+  ui/battle/              HUD 틀(hud, hud_warn, hud_top), 상대 체력 판(foe_bar), 시작 글자(matched, vs, ready, count_1~3, fight), 끝 문구(end_*), 3배  ← 구움
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)
   sounds/                 효과음(wav 17개)
