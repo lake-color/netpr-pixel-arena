@@ -90,8 +90,9 @@ final class MatchTab extends Tab {
     void draw(Graphics2D g) {
         background(g, "match_" + character().id());
         if (!queued) return;
-        long sec = (System.currentTimeMillis() - queuedAt) / 1000;
-        String dots = ".".repeat((int) (System.currentTimeMillis() / 500 % 3) + 1);
+        long now = Draw.millis();
+        long sec = (now - queuedAt) / 1000;
+        String dots = ".".repeat((int) (now / 500 % 3) + 1);
         String s = String.format("상대를 찾는 중%-3s  %02d:%02d", dots, sec / 60, sec % 60);
         g.setFont(Draw.font(Font.BOLD, 14));
         g.setColor(Colors.GOLD);
@@ -109,7 +110,7 @@ final class MatchTab extends Tab {
         this.queued = queued;
         queueButton.name = queued ? "queue_cancel" : "queue_start";
         if (queued) {
-            queuedAt = System.currentTimeMillis();
+            queuedAt = Draw.millis();
             queueTimer.start();
         } else {
             queueTimer.stop();

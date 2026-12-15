@@ -77,6 +77,10 @@ public final class Connection {
         if (closing.compareAndSet(false, true)) outbox.offer(CLOSE);
     }
 
+    public boolean isClosed() {
+        return closed.get();
+    }
+
     public String remote() {
         return String.valueOf(socket.getRemoteSocketAddress());
     }

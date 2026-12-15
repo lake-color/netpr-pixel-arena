@@ -71,7 +71,7 @@ src/main/java/pixelarena/
     MatchRunner.java     경기 한 판: 60Hz로 Battle 진행, 받는 사람별 상태·이벤트 전송(숨은 상대 정보 걸러냄), 기권·끊김, 결과
     battle/              전투 규칙 (네트워크를 모른다)
       Battle.java          전장: 캐릭터 둘(id → 캐릭터 클래스)·투사체·잠깐 이펙트를 매 틱 움직임, 궁극기 정지·컷신, 승패, 받는 사람별 상태(snapshot).
-                           캐릭터가 쓰는 도구도 여기: damage(받는 피해 계산 순서는 명세 5장), fireProjectile, addTimedEffect, effect, randomEnemyPoint
+                           캐릭터가 쓰는 도구도 여기: damage(받는 피해 계산 순서는 명세 5장), fireProjectile, addTimedEffect, effect, markOpponent(상대 자리 예고, 숨었으면 무작위)
       GameCharacter.java   캐릭터 공통 부모: 위치·체력·보호막·이동, 누르는 키, 버프/디버프, 쿨타임, 기본 공격 시전(castMs), 카드 3칸.
                            자식이 구현: basicAttack, ultimateAttack, update, onStatusEnded, addEffects, incomingDamage
       Projectile.java      투사체(카드 스킬): 스스로 날아가고 닿으면 피해(폭발·둔화·밀쳐냄)

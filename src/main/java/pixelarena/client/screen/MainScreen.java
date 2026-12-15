@@ -22,7 +22,7 @@ import pixelarena.common.Net;
 public final class MainScreen extends Canvas {
     static final int W = 528;
     static final int H = 990;
-    static final int CARDS = 0;
+    // 탭 번호(0 = 카드)
     public static final int MATCH = 1;
     static final int ROOMS = 2;
 

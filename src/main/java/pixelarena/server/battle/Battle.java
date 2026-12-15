@@ -197,7 +197,9 @@ public final class Battle {
         if (down0 || down1) {
             finished = true;
             for (GameCharacter c : characters) {
-                if (c.hp() <= 0) events.add(new Net.Event(EventType.DEFEATED, c.slot(), "", (float) c.x(), (float) c.y()));
+                if (c.hp() <= 0) {
+                    events.add(new Net.Event(EventType.DEFEATED, c.slot(), "", (float) c.x(), (float) c.y()));
+                }
             }
             winner = down0 && down1 ? -1 : (down0 ? 1 : 0);
             finishReason = winner < 0 ? "동시에 쓰러짐" : "체력 0으로 쓰러짐";
@@ -294,7 +296,7 @@ public final class Battle {
         return count == 1 ? 0 : -spread / 2 + spread * k / (count - 1);
     }
 
-    void fireProjectile(GameCharacter c, GameData.Skill skill) {
+    public void fireProjectile(GameCharacter c, GameData.Skill skill) {
         double base = Math.atan2(Game.forwardY(c.slot()), 0);
         int count = Math.max(1, skill.count());
         for (int k = 0; k < count; k++) {

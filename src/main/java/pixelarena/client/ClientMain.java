@@ -75,6 +75,7 @@ public final class ClientMain implements Connection.Listener {
                 if (a.isDirectory()) return a;
             }
         } catch (Exception ignored) {
+            // 위치를 모르면 ./assets
         }
         return here;
     }

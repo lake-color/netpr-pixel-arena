@@ -23,12 +23,12 @@ class BattleTest {
     static final double TICK_MS = 1000.0 / Game.TICK_RATE;
     private static final List<String> CARDS = List.of("fireball", "lance", "spark");
     private final GameData data = GameData.load();
-    // 류헌 비도는 정면 직선 → 옆으로 비키면 안 맞음
-    private final Loadout plain = new Loadout("ryuheon", CARDS);
     private final Loadout nova = new Loadout("nova", CARDS);
+    // 류헌 비도는 정면 직선 → 옆으로 비키면 안 맞음(기본 상대로 씀)
     private final Loadout ryuheon = new Loadout("ryuheon", CARDS);
     private final Loadout persephone = new Loadout("persephone", CARDS);
     private final Loadout nazar = new Loadout("nazar", CARDS);
+    private final Loadout oscar = new Loadout("oscar_crucia", CARDS);
 
     // ===== 도구 =====
 
@@ -60,7 +60,7 @@ class BattleTest {
 
     @Test
     void 이동은_내_화면_기준이고_자기_진영_밖으로_못_나간다() {
-        Battle w = new Battle(data, plain, plain);
+        Battle w = new Battle(data, ryuheon, ryuheon);
         assertEquals(Game.FIELD_HEIGHT - Game.SPAWN_MARGIN, w.character(0).y(), 0.01, "1P는 아래에서 시작");
         assertEquals(Game.SPAWN_MARGIN, w.character(1).y(), 0.01, "2P는 위에서 시작");
 
@@ -79,7 +79,7 @@ class BattleTest {
 
     @Test
     void 기본_공격은_자동으로_카드는_키를_누를_때만_나간다() {
-        Battle w = new Battle(data, plain, plain);
+        Battle w = new Battle(data, ryuheon, ryuheon);
         long basics = w.tick(TICK_MS).stream()
                 .filter(e -> e.type() == EventType.ABILITY_USED && e.abilityId().equals("ryuheon_basic")).count();
         assertEquals(2, basics, "두 사람 모두 기본 공격이 자동으로 나간다");
@@ -97,7 +97,7 @@ class BattleTest {
 
     @Test
     void 경기는_한쪽이_쓰러지거나_3분이_지나면_끝난다() {
-        Battle ko = new Battle(data, plain, plain);
+        Battle ko = new Battle(data, ryuheon, ryuheon);
         ko.input(0, Action.SKILL_1.bit() | Action.SKILL_2.bit() | Action.SKILL_3.bit() | Action.ULTIMATE.bit());
         for (int i = 0; i < 60 * 120 && !ko.finished(); i++) {
             ko.tick(TICK_MS);
@@ -105,7 +105,7 @@ class BattleTest {
         assertEquals(0, ko.winner(), "기술을 쓴 1P가 이긴다");
         assertEquals(0, ko.character(1).hp());
 
-        Battle time = new Battle(data, plain, plain);
+        Battle time = new Battle(data, ryuheon, ryuheon);
         time.input(0, Action.MOVE_LEFT.bit()); // 둘 다 비켜섬
         time.input(1, Action.MOVE_LEFT.bit());
         run(time, Game.MATCH_TIME_MS - 100);
@@ -118,7 +118,7 @@ class BattleTest {
 
     @Test
     void 궁극기를_쓰면_컷인_동안_모두_멈추고_상대도_궁극기로_끼어들_수_있다() {
-        Battle w = new Battle(data, plain, plain);
+        Battle w = new Battle(data, ryuheon, ryuheon);
         w.character(0).skipUltimateStartCooldown();
         w.character(1).skipUltimateStartCooldown();
         w.input(0, Action.ULTIMATE.bit() | Action.MOVE_LEFT.bit());
@@ -142,7 +142,7 @@ class BattleTest {
 
     @Test
     void 피해는_받는_피해_증가_다음_보호막_다음_체력_순서() {
-        Battle w = useUltimate(new Battle(data, persephone, plain), 0); // 보호막
+        Battle w = useUltimate(new Battle(data, persephone, ryuheon), 0); // 보호막
         GameCharacter p = w.character(0);
         int shield = (int) data.skill("persephone_ult").param("shield");
         assertEquals(shield, p.shield());
@@ -154,6 +154,50 @@ class BattleTest {
         w.damage(w.character(1), p, "test", 100, 0, 0); // 150: 남은 보호막만큼 막고 나머지 체력
         assertEquals(0, p.shield());
         assertEquals(Math.max(0, hp - (150 - (shield - 15))), p.hp());
+    }
+
+    // ===== 캐릭터 궁극기 =====
+
+    @Test
+    void 나자르_실은_받는_피해를_줄이고_줄이기_전_피해의_절반을_되돌린다() {
+        Battle w = useUltimate(new Battle(data, nazar, ryuheon), 0);
+        GameData.Skill ult = data.skill("nazar_ult");
+        GameCharacter n = w.character(0);
+        GameCharacter foe = w.character(1);
+        int nHp = n.hp();
+        int foeHp = foe.hp();
+        w.damage(foe, n, "test", 20, 0, 0);
+        int reduced = (int) Math.round(20 * (1 - ult.param("reductionPercent") / 100));
+        assertEquals(nHp - reduced, n.hp(), "줄인 피해만 받는다");
+        assertEquals(foeHp - (int) Math.round(20 * ult.param("reflectPercent") / 100), foe.hp(), "되돌린 피해");
+        int small = (int) ult.param("ignoreBelow");
+        w.damage(foe, n, "test", small, 0, 0); // 줄이면 ignoreBelow 이하 → 0
+        assertEquals(nHp - reduced, n.hp(), "작은 피해는 무시");
+    }
+
+    @Test
+    void 오스카_역장은_상대_진영에_주기적으로_피해와_둔화를_준다() {
+        GameData.Skill ult = data.skill("oscar_crucia_ult");
+        Battle w = useUltimate(new Battle(data, oscar, ryuheon), 0);
+        run(w, Game.ULT_FREEZE_MS + 50);
+        assertTrue(effects(w, EffectKind.SLOWED).stream().anyMatch(e -> e.ownerSlot() == 0), "역장 안 = 둔화");
+        int fieldHits = 0;
+        for (int i = 0; i < Math.round(ult.param("tickMs") * 2 / TICK_MS); i++) {
+            w.tick(TICK_MS);
+            fieldHits += (int) w.lastHits().stream().filter(h -> h.skillId().equals(ult.id())).count();
+        }
+        assertEquals(2, fieldHits, "tickMs 마다 한 번 피해");
+    }
+
+    @Test
+    void 페르세포네_궁극기가_끝나면_왕좌와_보호막이_사라진다() {
+        Battle w = useUltimate(new Battle(data, persephone, ryuheon), 0);
+        GameCharacter p = w.character(0);
+        assertTrue(p.shield() > 0);
+        assertFalse(effects(w, EffectKind.PERSEPHONE_THRONE).isEmpty(), "왕좌에 앉음");
+        run(w, Game.ULT_FREEZE_MS + 6000);
+        assertTrue(effects(w, EffectKind.PERSEPHONE_THRONE).isEmpty(), "왕좌에서 내려옴");
+        assertEquals(0, p.shield(), "보호막은 궁극기와 함께 사라짐");
     }
 
     // ===== 숨은 상대 =====

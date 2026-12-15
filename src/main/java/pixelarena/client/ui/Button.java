@@ -19,6 +19,7 @@ public final class Button {
     private final Runnable action;
     boolean hover;
     boolean down;
+    private static Button pressed; // 누르고 아직 안 뗀 버튼(목록이 바뀌어도 풀림)
 
     public Button(String name, int x, int y, int w, int h, Runnable action) {
         this.name = name;
@@ -50,22 +51,22 @@ public final class Button {
         for (Button b : buttons) {
             if (b.bounds.contains(x, y)) {
                 b.down = b.enabled && !b.selected;
+                if (b.down) pressed = b;
                 return true;
             }
         }
         return false;
     }
 
-    // 누른 버튼 위에서 떼면 실행
+    // 누른 버튼 위에서 떼면 실행(그 사이 화면에서 빠진 버튼은 눌림만 풂)
     static void release(List<Button> buttons, int x, int y) {
-        Button hit = null;
-        for (Button b : buttons) {
-            if (b.down && b.bounds.contains(x, y)) hit = b;
-            b.down = false;
-        }
-        if (hit != null) {
+        Button b = pressed;
+        pressed = null;
+        if (b == null) return;
+        b.down = false;
+        if (buttons.contains(b) && b.bounds.contains(x, y)) {
             Ui.clickSound.run();
-            hit.action.run();
+            b.action.run();
         }
     }
 }

@@ -6,13 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import pixelarena.client.battle.BattleScreen;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Action;
 
 // 클라이언트 핵심 확인
-// - 키 입력: 동시 입력·짧은 탭
+// - 키 입력: 동시 입력·짧은 탭, 키 설정 저장·충돌
 // - 시점: 1P든 2P든 내 캐릭터는 아래
 class ClientTest {
     private static final Canvas SOURCE = new Canvas();
@@ -40,6 +41,19 @@ class ClientTest {
         assertEquals(Action.MOVE_UP.bit() | Action.MOVE_RIGHT.bit(), keys.poll(), "탭은 한 번만");
         keys.clearHeld();
         assertEquals(0, keys.poll());
+    }
+
+    // 저장 문자열로 되돌아오고, 같은 키를 두 행동에 쓰면 충돌
+    @Test
+    void 키_설정_저장과_충돌() {
+        Keys keys = new Keys();
+        keys.set(Action.SKILL_1, Keys.Key.numpad(KeyEvent.VK_NUMPAD5));
+        Keys loaded = new Keys();
+        loaded.decode(keys.encode() + ",잘못된항목,ULTIMATE=x:1");
+        assertEquals(keys.encode(), loaded.encode(), "잘못된 항목은 건너뛰고 나머지는 그대로");
+        assertTrue(loaded.conflicts().isEmpty());
+        loaded.set(Action.SKILL_2, Keys.Key.numpad(KeyEvent.VK_NUMPAD5));
+        assertEquals(Set.of(Action.SKILL_1, Action.SKILL_2), loaded.conflicts());
     }
 
     @Test

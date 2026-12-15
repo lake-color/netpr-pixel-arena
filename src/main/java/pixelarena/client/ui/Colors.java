@@ -70,9 +70,7 @@ public final class Colors {
     public static final Color SLASH_FLASH = new Color(255, 240, 245); // 마지막 참격
     public static final Color SLASH_FILL = new Color(120, 0, 20);
 
-    // ----- 메인 화면 -----
-
-    // ----- Swing 위젯(타이틀·결과·대화상자·키 설정) -----
+    // ----- Swing 위젯(대화상자·키 설정·입력 칸) -----
     public static final Color BUTTON = new Color(52, 57, 82);
     public static final Color BUTTON_ON = new Color(70, 78, 110);
     public static final Color BUTTON_EDGE = new Color(24, 26, 40);

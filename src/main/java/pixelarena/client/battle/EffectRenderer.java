@@ -1,7 +1,5 @@
 package pixelarena.client.battle;
 
-import pixelarena.client.ui.Colors;
-import pixelarena.client.ui.Draw;
 import static pixelarena.common.Game.EffectKind.*;
 
 import java.awt.Color;
@@ -14,6 +12,8 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 import pixelarena.client.ClientMain;
 import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Colors;
+import pixelarena.client.ui.Draw;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
 import pixelarena.common.GameData;

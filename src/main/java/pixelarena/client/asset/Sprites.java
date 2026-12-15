@@ -66,6 +66,7 @@ public final class Sprites {
         try {
             text = json.isFile() ? Files.readString(json.toPath(), StandardCharsets.UTF_8) : "";
         } catch (IOException e) {
+            // 못 읽으면 기본 프레임 시간
         }
         Sprites s = new Sprites(dir);
         for (String facing : new String[]{"back", "front"}) {
@@ -79,7 +80,7 @@ public final class Sprites {
                 BufferedImage[] red = frames(new File(dir, "motion/hit/" + file + ".png"));
                 for (int i = 0; i < frames.length; i++) {
                     if (flip) frames[i] = flipped(frames[i]);
-                    if (red != null) s.hit.put(frames[i], flip ? flipped(red[i]) : red[i]);
+                    if (red != null && i < red.length) s.hit.put(frames[i], flip ? flipped(red[i]) : red[i]);
                 }
                 int[] durations = durations(text, file, frames.length);
                 if (durations == null) {

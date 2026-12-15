@@ -84,7 +84,7 @@ class GameServerTest {
         return c;
     }
 
-    // 닉네임: 빈 값·중복 거절, 끊기면 재사용 가능, 잘못된 조합 거절
+    // 닉네임: 빈 값·12자 초과·제어 문자·중복 거절, 끊기면 재사용 가능, 잘못된 조합 거절
     @Test
     void 닉네임과_조합_검사() throws Exception {
         TestClient a = joined("alice");
@@ -93,6 +93,8 @@ class GameServerTest {
         dup.conn.send(new Net.Hello("bob")); // 같은 연결에서 재시도
         assertEquals("bob", dup.await(Net.Welcome.class).nickname());
         assertTrue(new TestClient("   ").await(Net.Error.class).text().contains("닉네임"));
+        assertTrue(new TestClient("가".repeat(13)).await(Net.Error.class).text().contains("1~12자"));
+        assertTrue(new TestClient("a\nb").await(Net.Error.class).text().contains("문자"));
         TestClient noHello = new TestClient(null);
         noHello.conn.send(new Net.QueueJoin(LOADOUT));
         assertTrue(noHello.await(Net.Error.class).text().contains("닉네임"), "닉네임 없이는 매칭 불가");
@@ -183,9 +185,31 @@ class GameServerTest {
         assertTrue(c.await(Net.RoomList.class, l -> l.rooms().isEmpty()).rooms().isEmpty(), "시작한 방은 목록에서 사라진다");
     }
 
+    // 방: 이름의 제어 문자 제거, 준비 취소, 방장이 나가면 남은 사람이 방장
+    @Test
+    void 방_이름_정리와_준비_취소와_방장_넘김() throws Exception {
+        TestClient a = joined("alice");
+        TestClient b = joined("bob");
+        a.conn.send(new Net.RoomCreate("줄\n바꿈", LOADOUT));
+        Net.RoomState room = a.await(Net.RoomState.class, r -> r.id() >= 0);
+        assertEquals("줄바꿈", room.name(), "제어 문자는 빠진다");
+        b.conn.send(new Net.RoomJoin(room.id(), LOADOUT));
+        b.await(Net.RoomState.class, r -> r.members().size() == 2);
+
+        b.conn.send(new Net.RoomReady(true));
+        a.await(Net.RoomState.class, r -> r.members().get(1).ready());
+        b.conn.send(new Net.RoomReady(false));
+        a.await(Net.RoomState.class, r -> r.members().size() == 2 && !r.members().get(1).ready()); // 준비 취소
+
+        a.conn.send(new Net.RoomLeave());
+        Net.RoomState left = b.await(Net.RoomState.class, r -> r.members().size() == 1);
+        assertEquals("bob", left.members().get(0).nickname(), "남은 사람이 방장");
+        assertEquals("bob", a.await(Net.RoomList.class, l -> !l.rooms().isEmpty()).rooms().get(0).host());
+    }
+
     // 기권·끊김 → 상대 승, 끝나면 다시 매칭 가능
     @Test
-    void 항복하거나_끊기면_상대가_이긴다() throws Exception {
+    void 기권하거나_끊기면_상대가_이긴다() throws Exception {
         TestClient a = joined("alice");
         TestClient b = joined("bob");
         a.conn.send(new Net.QueueJoin(LOADOUT));

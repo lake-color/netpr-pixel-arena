@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import pixelarena.common.Connection;
@@ -45,6 +47,7 @@ public final class GameServer implements AutoCloseable {
     private final Object lobbyLock = new Object();
     private final PlayerRegistry players = new PlayerRegistry();
     private final Matchmaker matchmaker;
+    private final Set<Connection> connections = ConcurrentHashMap.newKeySet(); // 끌 때 닫을 연결
     private ServerSocket serverSocket;
     private volatile boolean running;
 
@@ -80,6 +83,7 @@ public final class GameServer implements AutoCloseable {
             // 종료 중
         }
         ticker.shutdownNow();
+        connections.forEach(Connection::close);
     }
 
     private void acceptLoop() {
@@ -87,6 +91,8 @@ public final class GameServer implements AutoCloseable {
             try {
                 Socket socket = serverSocket.accept();
                 Connection conn = new Connection(socket);
+                connections.removeIf(Connection::isClosed); // 끊긴 연결은 정리
+                connections.add(conn);
                 conn.start(new ClientSession(conn, lobbyLock, players, matchmaker));
                 log("[접속] %s", conn.remote());
             } catch (IOException e) {

@@ -18,7 +18,7 @@ import pixelarena.common.GameData;
 import pixelarena.common.Net;
 
 // 3번 탭: 방
-// - 목록(rooms.png): 줄은 코드, 휠로 내림, 두 번 누르면 입장
+// - 목록(rooms.png): 줄 바탕은 구운 그림(room_row*), 휠로 내림, 두 번 누르면 입장
 // - 방 안(room.png): 두 사람 판·준비·나가기, 전장은 서버가 무작위
 final class RoomTab extends Tab {
     private static final Rectangle LIST = new Rectangle(30, 130, 468, 728);
