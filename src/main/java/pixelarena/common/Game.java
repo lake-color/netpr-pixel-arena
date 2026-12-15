@@ -11,7 +11,7 @@ public final class Game {
     private Game() {
     }
 
-    public static final String HOST = "127.0.0.1"; // 로컬 전용
+    public static final String HOST = "127.0.0.1"; // 클라이언트가 접속할 서버 주소(다른 PC 서버면 그 IP로)
     public static final int PORT = 7777;
     public static final int INTRO_MS = 3000; // 시작 연출(VS → READY → FIGHT) 동안 전투 멈춤
     public static final int TICK_RATE = 60;

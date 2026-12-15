@@ -22,7 +22,7 @@ import pixelarena.common.GameData;
 // - battle/        : 전투 규칙(네트워크 모름)
 public final class GameServer implements AutoCloseable {
 
-    // 127.0.0.1:Game.PORT 에서만
+    // 모든 주소의 Game.PORT 에서 받음(같은 PC·다른 PC 모두)
     public static void main(String[] args) throws Exception {
         GameServer server = new GameServer(Game.PORT, Game.INTRO_MS);
         try {
@@ -32,7 +32,7 @@ public final class GameServer implements AutoCloseable {
             System.exit(1);
             return;
         }
-        log("서버 시작: %s:%d (틱 %dHz) · 종료: Ctrl+C", Game.HOST, server.port(), Game.TICK_RATE);
+        log("서버 시작: 포트 %d (틱 %dHz) · 종료: Ctrl+C", server.port(), Game.TICK_RATE);
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
         Thread.currentThread().join();
     }
@@ -63,7 +63,7 @@ public final class GameServer implements AutoCloseable {
 
     public void start() throws IOException {
         serverSocket = new ServerSocket();
-        serverSocket.bind(new InetSocketAddress(Game.HOST, requestedPort));
+        serverSocket.bind(new InetSocketAddress(requestedPort)); // 0.0.0.0
         running = true;
         Thread acceptor = new Thread(this::acceptLoop, "accept");
         acceptor.setDaemon(true);
