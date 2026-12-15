@@ -10,13 +10,11 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Polygon;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Stroke;
@@ -41,41 +39,18 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.AbstractBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import pixelarena.client.asset.Sprites;
 
-// 화면 공통 색 · 위젯 · 그리기 도구
+// 화면 공통 위젯 · 그리기 도구(색은 Colors)
 // - 판: 모서리 깎은 어두운 판 + 위쪽 밝은 선
 // - 버튼: 아래쪽 두께(누르면 내려감), Swing 기본 모양 안 씀
-// - 캐릭터·카드 색은 데이터 → Assets.characterColor / cutinColor / cardColor
 public final class Ui {
-    // ----- 팔레트 -----
-    public static final Color BG = new Color(17, 19, 29);
-    static final Color BG_TOP = new Color(30, 27, 48); // 배경 위쪽(아래로 BG)
-    public static final Color PANEL = new Color(30, 33, 48);
-    public static final Color PANEL_DEEP = new Color(22, 24, 36); // 판 안 오목한 칸
-    public static final Color LINE = new Color(66, 72, 102);
-    static final Color HILITE = white(28); // 판 위쪽 밝은 선
-    public static final Color TEXT = new Color(236, 232, 222);
-    public static final Color MUTED = new Color(146, 148, 168);
-    public static final Color ACCENT = new Color(120, 190, 255);
-    public static final Color GOLD = new Color(244, 190, 82);
-    public static final Color WARN = new Color(255, 120, 100);
-    public static final Color GOOD = new Color(110, 210, 130);
-    public static final Color MINE = new Color(70, 150, 255);
-    public static final Color ENEMY = new Color(240, 90, 80);
-    public static final Color INK = new Color(12, 14, 22); // 글자 뒤 어두운 띠
-    public static final Color PALE = new Color(240, 240, 255); // 밝은 글자·막대
-    public static final Color KO_RED = new Color(255, 70, 60); // K.O. 도장, 경고
-
+    private static final Color HILITE = white(28); // 판 위쪽 밝은 선
     static final String FONT = Font.SANS_SERIF;
     private static final int CUT = 6; // 모서리 깎는 길이
 
@@ -86,24 +61,16 @@ public final class Ui {
         return new Font(FONT, style, Math.round(size));
     }
 
-    public static JLabel title(String text, int size) {
-        JLabel l = new JLabel(text, SwingConstants.CENTER);
-        l.setFont(font(Font.BOLD, size));
-        l.setForeground(TEXT);
-        l.setAlignmentX(Component.CENTER_ALIGNMENT);
-        return l;
-    }
-
     public static JLabel text(String text) {
         JLabel l = new JLabel(text);
-        l.setForeground(TEXT);
+        l.setForeground(Colors.TEXT);
         l.setFont(font(Font.PLAIN, 13));
         return l;
     }
 
     public static JLabel muted(String text) {
         JLabel l = text(text);
-        l.setForeground(MUTED);
+        l.setForeground(Colors.MUTED);
         l.setFont(font(Font.PLAIN, 12));
         return l;
     }
@@ -115,21 +82,21 @@ public final class Ui {
             protected void paintComponent(Graphics g0) {
                 Graphics2D g = smooth(g0);
                 int cy = getHeight() / 2;
-                g.setColor(GOLD);
+                g.setColor(Colors.GOLD);
                 g.fill(new Polygon(new int[]{0, 4, 8, 4}, new int[]{cy, cy - 4, cy, cy + 4}, 4));
                 g.dispose();
                 super.paintComponent(g0);
             }
         };
         l.setFont(font(Font.BOLD, 15));
-        l.setForeground(GOLD);
+        l.setForeground(Colors.GOLD);
         l.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
         return l;
     }
 
     // ===== 버튼 =====
 
-    public enum Style { NORMAL, PRIMARY, DANGER, TAB }
+    public enum Style { NORMAL, PRIMARY, DANGER }
 
     public static JButton button(String text) {
         return styled(new JButton(text), Style.NORMAL, 14);
@@ -142,10 +109,6 @@ public final class Ui {
 
     public static JButton bigButton(String text, Style style) {
         return big(styled(new JButton(text), style, 18));
-    }
-
-    public static JToggleButton toggle(String text, Style style, int size) {
-        return styled(new JToggleButton(text), style, size);
     }
 
     private static <T extends AbstractButton> T big(T b) {
@@ -199,52 +162,40 @@ public final class Ui {
             int h = c.getHeight();
             boolean on = m.isSelected() || (m.isArmed() && m.isPressed());
             boolean hover = m.isRollover() && b.isEnabled();
-            int lip = style == Style.TAB ? 0 : 3;
-            int sink = on && style != Style.TAB ? 2 : 0;
+            int lip = 3;
+            int sink = on ? 2 : 0;
             Color face;
             Color edge;
             Color text;
             switch (style) {
                 case PRIMARY -> {
-                    face = on ? new Color(196, 140, 52) : GOLD;
-                    edge = new Color(132, 86, 30);
-                    text = new Color(40, 26, 10);
+                    face = on ? Colors.PRIMARY_ON : Colors.GOLD;
+                    edge = Colors.PRIMARY_EDGE;
+                    text = Colors.PRIMARY_TEXT;
                 }
                 case DANGER -> {
-                    face = new Color(150, 58, 58);
-                    edge = new Color(88, 30, 34);
-                    text = TEXT;
-                }
-                case TAB -> {
-                    face = on ? new Color(46, 50, 72) : PANEL_DEEP;
-                    edge = on ? GOLD : LINE;
-                    text = on ? GOLD : MUTED;
+                    face = Colors.DANGER;
+                    edge = Colors.DANGER_EDGE;
+                    text = Colors.TEXT;
                 }
                 default -> {
-                    face = on ? new Color(70, 78, 110) : new Color(52, 57, 82);
-                    edge = new Color(24, 26, 40);
-                    text = TEXT;
+                    face = on ? Colors.BUTTON_ON : Colors.BUTTON;
+                    edge = Colors.BUTTON_EDGE;
+                    text = Colors.TEXT;
                 }
             }
             if (hover && !on) face = mix(face, Color.WHITE, 0.12);
             if (!b.isEnabled()) {
-                face = mix(face, PANEL, 0.6);
-                text = mix(text, PANEL, 0.55);
+                face = mix(face, Colors.PANEL, 0.6);
+                text = mix(text, Colors.PANEL, 0.55);
             }
-            if (style == Style.TAB) {
-                g.setColor(face);
-                g.fill(chamfer(0, 0, w, h, 4));
-                g.setColor(edge);
-                g.fillRect(6, h - 3, w - 12, on ? 3 : 1); // 고른 탭 금색 막대
-            } else {
-                g.setColor(edge);
-                g.fill(chamfer(0, sink + lip, w, h - sink - lip, 5));
-                g.fill(chamfer(0, sink, w, h - sink - lip, 5));
-                g.setColor(face);
-                g.fill(chamfer(1, sink + 1, w - 2, h - sink - lip - 2, 4));
-                g.setColor(white(style == Style.PRIMARY ? 90 : 34)); // 반사광
-                g.fillRect(5, sink + 2, w - 10, 1);
-            }
+            g.setColor(edge);
+            g.fill(chamfer(0, sink + lip, w, h - sink - lip, 5));
+            g.fill(chamfer(0, sink, w, h - sink - lip, 5));
+            g.setColor(face);
+            g.fill(chamfer(1, sink + 1, w - 2, h - sink - lip - 2, 4));
+            g.setColor(white(style == Style.PRIMARY ? 90 : 34)); // 반사광
+            g.fillRect(5, sink + 2, w - 10, 1);
             g.setFont(b.getFont());
             FontMetrics fm = g.getFontMetrics();
             String s = b.getText();
@@ -333,52 +284,14 @@ public final class Ui {
 
     // 어두운 오목한 칸 + 얇은 테두리
     public static <T extends JTextField> T field(T f) {
-        f.setBackground(PANEL_DEEP);
-        f.setForeground(TEXT);
-        f.setCaretColor(GOLD);
-        f.setSelectionColor(new Color(90, 110, 170));
+        f.setBackground(Colors.PANEL_DEEP);
+        f.setForeground(Colors.TEXT);
+        f.setCaretColor(Colors.GOLD);
+        f.setSelectionColor(Colors.SELECTION);
         f.setFont(font(Font.PLAIN, 16));
-        f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),
+        f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Colors.LINE),
                 BorderFactory.createEmptyBorder(5, 8, 5, 8)));
         return f;
-    }
-
-    public static JScrollPane scroll(Component view) {
-        JScrollPane sp = new JScrollPane(view);
-        sp.setBorder(BorderFactory.createEmptyBorder());
-        sp.setOpaque(false);
-        sp.getViewport().setOpaque(false);
-        sp.getVerticalScrollBar().setUnitIncrement(16);
-        sp.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
-        sp.getVerticalScrollBar().setOpaque(false);
-        sp.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
-            @Override
-            protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
-            }
-
-            @Override
-            protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-                g.setColor(LINE);
-                g.fillRect(r.x + 2, r.y, r.width - 4, r.height);
-            }
-
-            @Override
-            protected JButton createDecreaseButton(int o) {
-                return zeroButton();
-            }
-
-            @Override
-            protected JButton createIncreaseButton(int o) {
-                return zeroButton();
-            }
-        });
-        return sp;
-    }
-
-    private static JButton zeroButton() {
-        JButton b = new JButton();
-        b.setPreferredSize(new Dimension(0, 0));
-        return b;
     }
 
     public static <T extends JComponent> T pad(T c, int pad) {
@@ -387,23 +300,9 @@ public final class Ui {
     }
 
     // 판: 깎은 모서리 + 테두리 + 위쪽 선(테두리가 칠함)
-    // - 직접 그리는 컴포넌트는 boxed 로 감쌈
     public static <T extends JComponent> T framed(T c, int pad) {
         c.setOpaque(false);
-        c.setBorder(BorderFactory.createCompoundBorder(new FrameBorder(PANEL), BorderFactory.createEmptyBorder(pad, pad, pad, pad)));
-        return c;
-    }
-
-    public static JPanel boxed(JComponent c, int pad) {
-        JPanel p = framed(new JPanel(new BorderLayout()), pad);
-        p.add(c);
-        return p;
-    }
-
-    // 오목한 칸(목록·미리보기)
-    public static <T extends JComponent> T inset(T c, int pad) {
-        c.setOpaque(false);
-        c.setBorder(BorderFactory.createCompoundBorder(new FrameBorder(PANEL_DEEP), BorderFactory.createEmptyBorder(pad, pad, pad, pad)));
+        c.setBorder(BorderFactory.createCompoundBorder(new FrameBorder(Colors.PANEL), BorderFactory.createEmptyBorder(pad, pad, pad, pad)));
         return c;
     }
 
@@ -433,7 +332,7 @@ public final class Ui {
         g.fill(chamfer(x, y + 2, w, h - 2, CUT));
         g.setColor(fill);
         g.fill(chamfer(x, y, w, h - 2, CUT));
-        g.setColor(LINE);
+        g.setColor(Colors.LINE);
         g.draw(chamfer(x, y, w - 1, h - 3, CUT));
         g.setColor(HILITE);
         g.drawLine(x + CUT + 1, y + 1, x + w - CUT - 2, y + 1);
@@ -496,16 +395,6 @@ public final class Ui {
         g.setStroke(saved);
     }
 
-    // 화면 배경: 보라 → 남색 + 대각선 무늬
-    public static void paintBackdrop(Graphics2D g, int w, int h) {
-        g.setPaint(new GradientPaint(0, 0, BG_TOP, 0, h, BG));
-        g.fillRect(0, 0, w, h);
-        g.setColor(white(6));
-        for (int i = -h; i < w; i += 14) {
-            g.drawLine(i, h, i + h, 0);
-        }
-    }
-
     // 안티앨리어싱 복사본(호출자가 dispose)
     public static Graphics2D smooth(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
@@ -541,6 +430,7 @@ public final class Ui {
     // (x, y, w, h)에 그림: cover = 꽉 채우고 자름, 아니면 다 보이게
     // - 배율(125%, 150%)에서도 안 흐리게 실제 픽셀 크기로 줄인 그림 사용
     public static void drawImage(Graphics2D g, BufferedImage img, double x, double y, double w, double h, boolean cover) {
+        if (img == null) return;
         double s = cover ? Math.max(w / img.getWidth(), h / img.getHeight())
                 : Math.min(w / img.getWidth(), h / img.getHeight());
         double dw = img.getWidth() * s;
@@ -575,7 +465,7 @@ public final class Ui {
     }
 
     // 반씩 여러 번 줄여 (w, h)로
-    public static BufferedImage downscaled(BufferedImage src, int w, int h) {
+    private static BufferedImage downscaled(BufferedImage src, int w, int h) {
         BufferedImage cur = src;
         while (cur.getWidth() / 2 >= w && cur.getHeight() / 2 >= h) {
             cur = resize(cur, cur.getWidth() / 2, cur.getHeight() / 2);
@@ -605,44 +495,17 @@ public final class Ui {
 
     // 굵은 테두리 글자(가운데, 세로 중심 = cy)
     public static void outlined(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float stroke) {
-        if (size > 0) outlinedText(g, s, cx, cy, font(Font.BOLD, size), 0, fill, null, edge, stroke, null);
-    }
-
-    // 기울어진 굵은 글자(K.O.): 그라데이션 + 두꺼운 테두리 + 안쪽 선
-    // - stroke 0 = 채우기만
-    public static void slanted(Graphics2D g, String s, double cx, double cy, double size, Color top, Color bottom,
-                        Color edge, float stroke) {
-        if (size > 0) {
-            outlinedText(g, s, cx, cy, font(Font.BOLD | Font.ITALIC, (float) size), -0.12, top, bottom,
-                    stroke > 0 ? edge : null, stroke, stroke > 0 ? white(150) : null);
-        }
-    }
-
-    // 글자 모양: 테두리(edge) → 채우기 → 안쪽 선(inner), null 이면 생략
-    // - bottom null = 단색, 아니면 위→아래 그라데이션
-    private static void outlinedText(Graphics2D g, String s, double cx, double cy, Font font, double shear, Color top,
-                                     Color bottom, Color edge, float stroke, Color inner) {
-        if (s.isEmpty()) return;
-        TextLayout tl = new TextLayout(s, font, g.getFontRenderContext());
+        if (size <= 0 || s.isEmpty()) return;
+        TextLayout tl = new TextLayout(s, font(Font.BOLD, size), g.getFontRenderContext());
         double asc = tl.getAscent() - tl.getDescent();
-        AffineTransform at = AffineTransform.getTranslateInstance(cx - tl.getAdvance() / 2, cy + asc / 2);
-        if (shear != 0) at.shear(shear, 0);
-        Shape shape = tl.getOutline(at);
+        Shape shape = tl.getOutline(AffineTransform.getTranslateInstance(cx - tl.getAdvance() / 2, cy + asc / 2));
         Graphics2D o = (Graphics2D) g.create();
         o.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        if (edge != null) {
-            o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            o.setColor(edge);
-            o.draw(shape);
-        }
-        o.setPaint(bottom == null ? top
-                : new GradientPaint(0, (float) (cy - asc / 2), top, 0, (float) (cy + asc / 2), bottom));
+        o.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        o.setColor(edge);
+        o.draw(shape);
+        o.setColor(fill);
         o.fill(shape);
-        if (inner != null) {
-            o.setStroke(new BasicStroke(1.2f));
-            o.setColor(inner);
-            o.draw(shape);
-        }
         o.dispose();
     }
 

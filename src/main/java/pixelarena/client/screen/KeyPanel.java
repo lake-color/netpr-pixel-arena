@@ -1,6 +1,5 @@
 package pixelarena.client.screen;
 
-import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -29,6 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import pixelarena.client.ClientMain;
 import pixelarena.client.Keys;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game.Action;
 
@@ -46,7 +46,7 @@ final class KeyPanel extends JPanel {
     KeyPanel(ClientMain app, Runnable onChange) {
         this.app = app;
         this.onChange = onChange;
-        setBackground(Ui.BG);
+        setBackground(Colors.BG);
         setLayout(new GridBagLayout());
         Ui.pad(this, 16);
         GridBagConstraints k = new GridBagConstraints();
@@ -118,9 +118,9 @@ final class KeyPanel extends JPanel {
                 int h = getHeight() - 4;
                 g.setColor(Ui.black(120));
                 g.fill(Ui.chamfer(0, 4, w, h - 1, 4));
-                g.setColor(new Color(36, 40, 58));
+                g.setColor(Colors.KEY_ROW);
                 g.fill(Ui.chamfer(0, 1, w, h - 2, 4));
-                g.setColor(Ui.mix(getForeground(), Ui.BG, 0.35));
+                g.setColor(Ui.mix(getForeground(), Colors.BG, 0.35));
                 g.draw(Ui.chamfer(0, 1, w - 1, h - 3, 4));
                 g.setColor(Ui.white(30));
                 g.drawLine(5, 3, w - 6, 3);
@@ -158,7 +158,7 @@ final class KeyPanel extends JPanel {
     void setLocked(boolean locked) {
         cancelCapture();
         editors.forEach(e -> e.setEnabled(!locked));
-        lockNote.setForeground(Ui.WARN);
+        lockNote.setForeground(Colors.WARN);
         lockNote.setText(locked ? "매칭 대기 또는 방에 있는 동안에는 바꿀 수 없습니다." : " ");
     }
 
@@ -167,9 +167,9 @@ final class KeyPanel extends JPanel {
         for (Action a : Action.values()) {
             JLabel l = keyLabels.get(a);
             l.setText(app.keys.label(a));
-            l.setForeground(conflicts.contains(a) ? Ui.WARN : Ui.TEXT);
+            l.setForeground(conflicts.contains(a) ? Colors.WARN : Colors.TEXT);
         }
-        status.setForeground(conflicts.isEmpty() ? Ui.MUTED : Ui.WARN);
+        status.setForeground(conflicts.isEmpty() ? Colors.MUTED : Colors.WARN);
         status.setText(conflicts.isEmpty() ? "키 충돌 없음" : "같은 키를 쓰는 행동이 있습니다 (빨간색).");
         onChange.run();
     }
@@ -177,7 +177,7 @@ final class KeyPanel extends JPanel {
     private void beginCapture(Action a) {
         cancelCapture();
         keyLabels.get(a).setText("키를 누르세요 (Esc: 취소)");
-        keyLabels.get(a).setForeground(Ui.ACCENT);
+        keyLabels.get(a).setForeground(Colors.ACCENT);
         capture = e -> {
             if (e.getID() == KeyEvent.KEY_PRESSED) {
                 if (e.getKeyCode() != KeyEvent.VK_ESCAPE) {

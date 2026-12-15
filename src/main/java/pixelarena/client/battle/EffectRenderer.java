@@ -1,5 +1,6 @@
 package pixelarena.client.battle;
 
+import pixelarena.client.ui.Colors;
 import static pixelarena.common.Game.EffectKind.*;
 
 import java.awt.Color;
@@ -76,7 +77,7 @@ final class EffectRenderer {
     // 카드 투사체: 원래 크기, 위쪽 = 진행 방향
     void drawProjectile(Graphics2D g, Game.ProjectileView p, double x, double y, double vx, double vy, int me) {
         GameData.Skill skill = app.data.findSkill(p.skillId());
-        BufferedImage img = skill == null ? null : loop(frames(skill.projectile()), team(p.ownerSlot(), me));
+        BufferedImage img = skill == null ? null : loop(skill.projectile(), team(p.ownerSlot(), me));
         if (img != null) drawRotated(g, img, x, y, img.getWidth(), vx, vy);
     }
 
@@ -108,57 +109,22 @@ final class EffectRenderer {
         return p != null ? p : new double[]{s.x(), s.y()};
     }
 
-    // ===== 주인 색 테두리 =====
-
-    private final Map<BufferedImage, BufferedImage[]> outlines = new IdentityHashMap<>();
+    // ===== 주인 색 테두리: 구운 그림(<폴더>/blue/ = 내 것, red/ = 상대) =====
 
     static Color team(int ownerSlot, int me) {
-        return ownerSlot == me ? Ui.MINE : Ui.ENEMY;
+        return ownerSlot == me ? Colors.MINE : Colors.ENEMY;
     }
 
-    // fx 의 frame번째 + 테두리, 없으면 null
+    // "a/b.png" → "a/blue/b.png"(내 것) / "a/red/b.png"
+    static String teamPath(String path, Color team) {
+        if (path == null) return null;
+        int i = path.lastIndexOf('/') + 1;
+        return path.substring(0, i) + (team == Colors.MINE ? "blue/" : "red/") + path.substring(i);
+    }
+
+    // fx 의 frame번째(테두리 그림), 없으면 null
     BufferedImage fx(Sprites sprites, String name, int frame, Color team) {
-        return outlined(sprites == null ? null : sprites.fx(name, frame), team);
-    }
-
-    // 1px 테두리(크기 그대로)
-    BufferedImage outlined(BufferedImage src, Color team) {
-        if (src == null) return null;
-        BufferedImage[] pair = outlines.computeIfAbsent(src, k -> new BufferedImage[2]);
-        int i = team == Ui.MINE ? 0 : 1;
-        if (pair[i] == null) {
-            int w = src.getWidth();
-            int h = src.getHeight();
-            int[] a = new int[w * h];
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    a[y * w + x] = src.getRGB(x, y) >>> 24;
-                }
-            }
-            BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            int rgb = team.getRGB() & 0xFFFFFF;
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int own = a[y * w + x];
-                    int near = 0;
-                    for (int dy = -1; dy <= 1; dy++) {
-                        for (int dx = -1; dx <= 1; dx++) {
-                            int nx = x + dx;
-                            int ny = y + dy;
-                            if (nx >= 0 && ny >= 0 && nx < w && ny < h && a[ny * w + nx] >= 110) {
-                                near = Math.max(near, dx == 0 || dy == 0 ? 2 : 1); // 상하좌우 진하게, 대각선 옅게
-                            }
-                        }
-                    }
-                    if (own < 60 && near > 0) out.setRGB(x, y, (near == 2 ? 170 : 70) << 24 | rgb);
-                }
-            }
-            Graphics2D g = out.createGraphics();
-            g.drawImage(src, 0, 0, null);
-            g.dispose();
-            pair[i] = out;
-        }
-        return pair[i];
+        return sprites == null ? null : sprites.fx(teamPath(name, team), frame);
     }
 
     // 빔 칸에서 그림 있는 가로 구간만(늘릴 때 끊김 방지)
@@ -234,12 +200,12 @@ final class EffectRenderer {
         Graphics2D c = (Graphics2D) g.create();
         c.translate(x1, y1);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
-        c.setColor(new Color(210, 30, 45, a / 3));
+        c.setColor(Ui.alpha(Colors.BAND_FILL, a / 3));
         c.fillRect(0, -hw, len, hw * 2);
         c.setColor(Ui.alpha(team, a * 2 / 3));
         c.fillRect(0, -hw - 1, len, 1);
         c.fillRect(0, hw, len, 1);
-        c.setColor(Ui.alpha(Ui.KO_RED, a));
+        c.setColor(Ui.alpha(Colors.KO_RED, a));
         for (int x = 0; x < len; x += dashed ? 8 : len) {
             c.fillRect(x, -1, dashed ? 5 : len, 2);
         }
@@ -315,7 +281,7 @@ final class EffectRenderer {
         BufferedImage img = ryuheon == null ? null : ryuheon.fx("dagger", (int) (now() / 60 % 6));
         drawCell(g, img, x - ux * 14, y - uy * 14, Sprites.CELL, dx, dy, 0.12f);
         drawCell(g, img, x - ux * 7, y - uy * 7, Sprites.CELL, dx, dy, 0.25f);
-        drawCell(g, outlined(img, team), x, y, Sprites.CELL, dx, dy, 1);
+        drawCell(g, fx(ryuheon, "dagger", (int) (now() / 60 % 6), team), x, y, Sprites.CELL, dx, dy, 1);
     }
 
     // 궁극기 칸 하나(행×3+열)
@@ -389,8 +355,7 @@ final class EffectRenderer {
             {0.86, 0.62, 2100, 0}, {0.08, 0.88, 1500, 0}, {0.30, 0.90, 600, 1}, {0.55, 0.86, 2400, 0},
             {0.80, 0.90, 150, 1}};
     private static final Color[][] FIELD_TINTS = { // 어두운 곳 → 밝은 곳
-            {new Color(6, 10, 40), new Color(90, 140, 255)},
-            {new Color(18, 4, 40), new Color(165, 95, 255)}};
+            {Colors.GLINT_BLUE_DARK, Colors.GLINT_BLUE}, {Colors.GLINT_PURPLE_DARK, Colors.GLINT_PURPLE}};
     private final Map<BufferedImage, BufferedImage[]> fieldTinted = new IdentityHashMap<>();
 
     private BufferedImage tinted(BufferedImage src, int tint) {
@@ -425,8 +390,8 @@ final class EffectRenderer {
         double cx = left + w / 2;
         double cy = top + h / 2;
         g.setPaint(new RadialGradientPaint((float) cx, (float) cy, (float) Math.max(w, h) * 0.7f,
-                new float[]{0f, 1f}, new Color[]{new Color(30, 14, 80, (int) (90 * fade)),
-                new Color(4, 4, 24, (int) (150 * fade))}));
+                new float[]{0f, 1f}, new Color[]{Ui.alpha(Colors.FIELD_CENTER, (int) (90 * fade)),
+                Ui.alpha(Colors.FIELD_EDGE, (int) (150 * fade))}));
         g.fillRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
         if (oscar == null) return;
         double pulse = 0.5 + 0.5 * Math.sin(now() / 500.0);
@@ -526,10 +491,10 @@ final class EffectRenderer {
         int top = (int) Math.round(Math.min(y1, y2));
         int w = (int) Math.round(Math.abs(x2 - x1));
         int h = (int) Math.round(Math.abs(y2 - y1));
-        g.setColor(new Color(8, 0, 6, (int) (215 * (1 - bright))));
+        g.setColor(Ui.alpha(Colors.NIGHT, (int) (215 * (1 - bright))));
         g.fillRect(left, top, w, h);
         if (bright > 0) {
-            g.setColor(new Color(255, 235, 240, (int) (150 * bright)));
+            g.setColor(Ui.alpha(Colors.NIGHT_LIGHT, (int) (150 * bright)));
             g.fillRect(left, top, w, h);
         }
     }
@@ -567,9 +532,9 @@ final class EffectRenderer {
         int left = (int) Math.round(Math.min(x1, x2));
         int w = (int) Math.round(Math.abs(x2 - x1));
         int a = (int) (255 * (1 - t));
-        g.setColor(new Color(255, 240, 245, (int) (200 * Math.max(0, 1 - t * 3)))); // 처음 번쩍
+        g.setColor(Ui.alpha(Colors.SLASH_FLASH, (int) (200 * Math.max(0, 1 - t * 3)))); // 처음 번쩍
         g.fillRect(left, (int) (cy - h / 2), w, (int) h);
-        g.setColor(new Color(120, 0, 20, a / 2));
+        g.setColor(Ui.alpha(Colors.SLASH_FILL, a / 2));
         g.fillRect(left, (int) (cy - h / 2), w, (int) h);
         g.setColor(Ui.alpha(team, a));
         g.fillRect(left, (int) (cy - h / 2), w, 1);
@@ -642,13 +607,14 @@ final class EffectRenderer {
 
     // 진행도 t 에 맞는 칸, 없으면 null
     private BufferedImage cardFrame(String name, double t, Color team) {
-        BufferedImage[] f = frames("skills/fx/" + name + ".png");
-        return f.length == 0 ? null : outlined(f[Math.max(0, Math.min(f.length - 1, (int) (t * f.length)))], team);
+        BufferedImage[] f = frames(teamPath("skills/fx/" + name + ".png", team));
+        return f.length == 0 ? null : f[Math.max(0, Math.min(f.length - 1, (int) (t * f.length)))];
     }
 
     // 반복 그림의 지금 칸, 없으면 null
-    private BufferedImage loop(BufferedImage[] f, Color team) {
-        return f.length == 0 ? null : outlined(f[(int) (Math.floorMod(now(), (long) LOOP_FRAME_MS * f.length) / LOOP_FRAME_MS)], team);
+    private BufferedImage loop(String path, Color team) {
+        BufferedImage[] f = frames(teamPath(path, team));
+        return f.length == 0 ? null : f[(int) (Math.floorMod(now(), (long) LOOP_FRAME_MS * f.length) / LOOP_FRAME_MS)];
     }
 
     private void card(Graphics2D g, Shot s) {
@@ -666,10 +632,10 @@ final class EffectRenderer {
                 drawCell(g, cardFrame("blink", t, team), x, y, Sprites.CELL, 0, 0, 1);
                 drawCell(g, cardFrame("blink", 1 - t, team), s.x2(), s.y2(), Sprites.CELL, 0, 0, 1);
             }
-            case CARD_BARRIER -> drawCell(g, loop(frames("skills/fx/barrier.png"), team), x, y, Sprites.CELL, 0, 0,
+            case CARD_BARRIER -> drawCell(g, loop("skills/fx/barrier.png", team), x, y, Sprites.CELL, 0, 0,
                     t > 0.8f ? (1 - t) / 0.2f * 0.5f + 0.4f : 0.9f); // 끝날 때 옅어짐
-            case SLOWED -> drawCell(g, loop(frames("skills/fx/slowed.png"), team), x, feet - 4, 40, 0, 0, 1);
-            case CARD_HASTE -> drawCell(g, loop(frames("skills/fx/haste.png"), team), x, feet - 6, 48, 0, 0, 1);
+            case SLOWED -> drawCell(g, loop("skills/fx/slowed.png", team), x, feet - 4, 40, 0, 0, 1);
+            case CARD_HASTE -> drawCell(g, loop("skills/fx/haste.png", team), x, feet - 6, 48, 0, 0, 1);
             case CARD_HEAL -> {
                 drawCell(g, cardFrame("heal", t, team), x, y, 96, 0, 0, 1);
                 if (r > 0) {

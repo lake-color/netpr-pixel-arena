@@ -98,7 +98,6 @@ final class ClientSession implements Connection.Listener {
                 case Net.RoomJoin m -> matchmaker.roomJoin(this, m.roomId(), m.loadout());
                 case Net.RoomLeave m -> matchmaker.roomLeave(this);
                 case Net.RoomReady m -> matchmaker.roomReady(this, m.ready());
-                case Net.RoomArena m -> matchmaker.roomArena(this, m.arena());
                 default -> send(new Net.Error("처리할 수 없는 요청입니다."));
             }
         }

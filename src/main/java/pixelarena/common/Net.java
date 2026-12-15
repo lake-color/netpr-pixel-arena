@@ -41,10 +41,6 @@ public final class Net {
     public record RoomReady(boolean ready) implements Msg {
     }
 
-    // 방장만, arena = 전장 id 또는 RANDOM_ARENA
-    public record RoomArena(String arena) implements Msg {
-    }
-
     // 누르고 있는 Action 비트 마스크(보낸 사람은 연결로 판단)
     public record Input(int mask) implements Msg {
     }
@@ -72,8 +68,8 @@ public final class Net {
     }
 
     // id < 0 = 방에 없음
-    public record RoomState(int id, String name, List<RoomMember> members, String arena) implements Msg {
-        public static final RoomState NONE = new RoomState(-1, "", List.of(), Game.RANDOM_ARENA);
+    public record RoomState(int id, String name, List<RoomMember> members) implements Msg {
+        public static final RoomState NONE = new RoomState(-1, "", List.of());
     }
 
     // 목록은 slot 순서, arena 는 서버가 정한 전장

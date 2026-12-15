@@ -1,6 +1,5 @@
 package pixelarena.client.screen;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -16,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Ui;
 
 // 타이틀 화면
@@ -36,7 +36,7 @@ public final class TitleScreen extends JPanel {
 
     public TitleScreen(ClientMain app) {
         this.app = app;
-        setBackground(Ui.BG);
+        setBackground(Colors.BG);
         setLayout(null); // 위치는 doLayout 에서 비율로
 
         mute = app.muteButton();
@@ -47,7 +47,7 @@ public final class TitleScreen extends JPanel {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = Ui.smooth(g);
-                Ui.paintFrame(g2, 0, 0, getWidth(), getHeight(), new Color(18, 20, 32, 215));
+                Ui.paintFrame(g2, 0, 0, getWidth(), getHeight(), Colors.TITLE_PANEL);
                 g2.dispose();
             }
         };
@@ -95,7 +95,7 @@ public final class TitleScreen extends JPanel {
 
     private static void addRow(JPanel form, GridBagConstraints k, int row, String label, JTextField field) {
         JLabel l = Ui.text(label);
-        l.setForeground(Ui.GOLD);
+        l.setForeground(Colors.GOLD);
         l.setFont(Ui.font(Font.BOLD, 14));
         k.gridy = row;
         k.gridx = 0;
@@ -136,13 +136,13 @@ public final class TitleScreen extends JPanel {
     public void setBusy(boolean busy) {
         start.setEnabled(!busy);
         if (busy) {
-            status.setForeground(Ui.MUTED);
+            status.setForeground(Colors.MUTED);
             status.setText("서버에 접속 중...");
         }
     }
 
     public void showError(String text) {
-        status.setForeground(Ui.WARN);
+        status.setForeground(Colors.WARN);
         // 긴 문구는 줄바꿈
         status.setText("<html><div style='text-align:center'>" + Ui.escape(text) + "</div></html>");
     }

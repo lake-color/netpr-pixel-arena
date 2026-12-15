@@ -22,7 +22,7 @@ public final class Game {
     public static final boolean ALLOW_DUPLICATE_CARDS = false; // 카드 3장, 중복 금지
 
     // 전장 5곳(그림 assets/arenas/<id>.png, 규칙은 모두 같음)
-    // - 방: 방장이 고름(기본 무작위) / 빠른 매칭: 서버가 무작위
+    // - 경기마다 서버가 무작위로 고름
     public record Arena(String id, String name) {
     }
 
@@ -32,7 +32,6 @@ public final class Game {
             new Arena("frost_citadel", "서리 성채"),
             new Arena("lava_fortress", "용암 요새"),
             new Arena("moss_ruins", "이끼 유적"));
-    public static final String RANDOM_ARENA = "random";
 
     // 없으면 null
     public static Arena arena(String id) {
@@ -40,12 +39,6 @@ public final class Game {
             if (a.id().equals(id)) return a;
         }
         return null;
-    }
-
-    // 무작위·모르는 id = "무작위"
-    public static String arenaName(String id) {
-        Arena a = arena(id);
-        return a == null ? "무작위" : a.name();
     }
 
     // 몸통 판정 24×38, 위치 = 중심, 발바닥 = 아래 변

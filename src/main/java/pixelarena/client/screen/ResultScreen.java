@@ -19,6 +19,7 @@ import pixelarena.client.ClientMain;
 import pixelarena.client.Outcome;
 import pixelarena.client.asset.Sprites;
 import pixelarena.client.battle.BattleScreen;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.GameData;
 import pixelarena.common.Net;
@@ -51,7 +52,7 @@ public final class ResultScreen extends JPanel {
 
     public ResultScreen(ClientMain app) {
         this.app = app;
-        setBackground(Ui.BG);
+        setBackground(Colors.BG);
         setLayout(null);
         back.addActionListener(e -> app.backToMain());
         add(back);
@@ -171,7 +172,7 @@ public final class ResultScreen extends JPanel {
         g.draw(frame);
 
         int tx = fx + fs + 12;
-        Ui.paintChip(g, i == 0 ? "나" : "상대", tx, y + 9, i == 0 ? Ui.MINE : Ui.ENEMY, 11);
+        Ui.paintChip(g, i == 0 ? "나" : "상대", tx, y + 9, i == 0 ? Colors.MINE : Colors.ENEMY, 11);
         int chipW = Ui.chipWidth(g, i == 0 ? "나" : "상대", 11);
         g.setFont(Ui.font(Font.BOLD, 16));
         g.setColor(Color.WHITE);
@@ -192,7 +193,7 @@ public final class ResultScreen extends JPanel {
         g.setColor(Ui.alpha(outcome.light, 170));
         g.drawString(max, right - mw, y + 46);
         Ui.outlined(g, String.valueOf(shown), right - mw - Ui.textWidth(g, String.valueOf(shown), 22) / 2.0 - 2,
-                y + 40, 22, down ? Ui.WARN : won ? outcome.light : Color.WHITE, outcome.dark, 4f);
+                y + 40, 22, down ? Colors.WARN : won ? outcome.light : Color.WHITE, outcome.dark, 4f);
 
         int bx = tx;
         int by = y + ROW_H - 18;
@@ -221,7 +222,7 @@ public final class ResultScreen extends JPanel {
                 double sc = 1.8 - 0.8 * k;
                 st.scale(sc, sc);
                 st.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) k));
-                Ui.outlined(st, "K.O.", 0, 0, 17, Ui.KO_RED, new Color(40, 0, 0), 4f);
+                Ui.outlined(st, "K.O.", 0, 0, 17, Colors.KO_RED, Colors.KO_EDGE, 4f);
                 st.dispose();
             }
         }

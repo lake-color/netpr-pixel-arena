@@ -86,12 +86,12 @@ public final class ScreenFx extends JComponent {
             Polygon box = Ui.chamfer(x, ty, w, h, 6);
             g.setColor(Ui.black((int) (90 * k)));
             g.fill(Ui.chamfer(x, ty + 3, w, h, 6));
-            g.setColor(Ui.alpha(new Color(20, 22, 34), (int) (240 * k)));
+            g.setColor(Ui.alpha(Colors.TOAST, (int) (240 * k)));
             g.fill(box);
             g.setColor(Ui.alpha(t.color(), (int) (255 * k)));
             g.draw(Ui.chamfer(x, ty, w - 1, h - 1, 6));
             g.fillRect(x + 12, ty + h / 2 - 4, 8, 8);
-            g.setColor(Ui.alpha(Ui.TEXT, (int) (255 * k)));
+            g.setColor(Ui.alpha(Colors.TEXT, (int) (255 * k)));
             g.drawString(text, x + 30, ty + (h - fm.getHeight()) / 2 + fm.getAscent());
             y += (int) ((h + 8) * k);
         }

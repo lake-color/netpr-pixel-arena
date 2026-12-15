@@ -40,11 +40,17 @@ assets/
     motion/               back_idle.png, back_walk_left.png … front_down.png, motion.json  ← 내보냄
     fx/                   기술 이펙트(이름별)                                                ← 내보냄
     cutin/                궁극기 컷신 1.png ~ N.png                                          ← 손으로 넣음
+    cutin/tilt/           solo_<n>.png(내 것 -30도) · solo_foe_<n>.png(상대 것 +30도), 1.5배   ← 구움
+    fx/blue/ · fx/red/    fx 그림에 주인 색 1px 테두리(내 것 파랑, 상대 것 빨강)                ← 구움
     icon/                 basic.png, ult.png (HUD 기술 칸, 류헌 외에는 얼굴 원 그림)           ← 손으로 넣음
     illust.png            캐릭터 탭 소개 일러스트(4:5). 없으면 비워 둠                           ← 손으로 넣음
   skills/icon/            카드 스킬 아이콘
   skills/projectile/      카드 스킬 투사체
   skills/fx/              카드 스킬 이펙트(폭발, 메테오, 블링크, 결계, 둔화, 적중)
+  skills/*/blue/ · red/   투사체·이펙트의 주인 색 테두리 그림                                    ← 구움
+  ui/main/                메인 화면 바탕(bg, cards, match_<id>, rooms, room)·카드 덮개, button/ 버튼 상태별  ← 구움(2배)
+  ui/cards/face/          카드 앞면 12장(115×149의 2배)                                            ← 구움
+  ui/battle/              HUD 틀(hud, hud_warn, hud_top), 시작 글자(vs, ready, fight), 끝 문구(end_*), 3배  ← 구움
   ui/cards/               카드 그림
   arenas/                 전장
   ui/                     그 밖의 UI (title_bg.png, result_win/lose/draw.png, app_icon.png 256×256 창 아이콘)
@@ -52,6 +58,8 @@ assets/
   raw/characters/<id>/    원본(시트·설정화·생성 스크립트). 게임은 읽지 않는다
   temporary/              받은 임시 결과물 보관
 ```
+
+'구움' 표시는 예전에 코드로 그리던 모습을 그대로 PNG로 만든 것이다(새 원화 아님). 게임은 상태에 따라 이 그림을 골라 쓰고, 바뀌는 글자·숫자·막대만 코드로 그린다.
 
 원본 시트를 고치면 `python tools/export_character_art.py [<id>]`로 `characters/<id>/motion`, `fx`를 다시 내보낸다. 이펙트 이름 ↔ 시트 칸 대응은 그 스크립트의 `FX` 표에 있다.
 
@@ -124,7 +132,6 @@ assets/
 | `moss_ruins` | 이끼 유적 |
 
 전장을 더하려면 그림을 `assets/arenas/<id>.png`로 넣고 `Game.ARENAS`에 한 줄 추가한다. 전장은 그림만 다르고 규칙은 같다.
-`assets/arenas/random.png`(192 × 312)는 방 안 전장 고르기에서 '무작위'일 때 보이는 미리보기 카드다.
 
 ---
 

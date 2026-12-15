@@ -27,7 +27,6 @@ final class Matchmaker {
         ClientSession host;
         ClientSession guest;
         final Set<ClientSession> ready = new HashSet<>();
-        String arena = Game.RANDOM_ARENA;
 
         Room(int id, String name, ClientSession host) {
             this.id = id;
@@ -84,7 +83,7 @@ final class Matchmaker {
         if (queue.size() >= 2) {
             ClientSession a = queue.remove(0);
             ClientSession b = queue.remove(0);
-            startMatch(a, b, Game.RANDOM_ARENA);
+            startMatch(a, b);
         }
     }
 
@@ -164,27 +163,8 @@ final class Matchmaker {
         if (room.guest != null && room.ready.size() == 2) {
             rooms.remove(room.id);
             broadcastRoomList();
-            startMatch(room.host, room.guest, room.arena); // 두 사람을 roomOf 에서 뺌
+            startMatch(room.host, room.guest); // 두 사람을 roomOf 에서 뺌
         }
-    }
-
-    // 방장이 전장 고름, 바꾸면 두 사람 준비 풀림
-    void roomArena(ClientSession c, String arena) {
-        Room room = roomOf.get(c);
-        if (room == null || room.host != c) {
-            c.send(new Net.Error("방장만 전장을 고를 수 있습니다."));
-            return;
-        }
-        if (!Game.RANDOM_ARENA.equals(arena) && Game.arena(arena) == null) {
-            c.send(new Net.Error("없는 전장입니다."));
-            return;
-        }
-        if (!arena.equals(room.arena)) {
-            room.arena = arena;
-            room.ready.clear();
-            log("[방] #%d 전장: %s", room.id, Game.arenaName(arena));
-        }
-        sendRoomState(room);
     }
 
     // 끊긴 사람을 대기열·방에서 뺌
@@ -193,11 +173,9 @@ final class Matchmaker {
         if (roomOf.containsKey(c)) roomLeave(c);
     }
 
-    // 경기 시작(무작위 전장이면 여기서 고름)
-    private void startMatch(ClientSession a, ClientSession b, String arena) {
-        if (Game.arena(arena) == null) {
-            arena = Game.ARENAS.get(ThreadLocalRandom.current().nextInt(Game.ARENAS.size())).id();
-        }
+    // 경기 시작: 전장은 서버가 무작위
+    private void startMatch(ClientSession a, ClientSession b) {
+        String arena = Game.ARENAS.get(ThreadLocalRandom.current().nextInt(Game.ARENAS.size())).id();
         for (ClientSession c : List.of(a, b)) {
             roomOf.remove(c);
             c.send(new Net.QueueState(false));
@@ -215,7 +193,7 @@ final class Matchmaker {
                 members.add(new Net.RoomMember(c.nickname(), c.loadout().characterId(), room.ready.contains(c)));
             }
         }
-        Net.RoomState state = new Net.RoomState(room.id, room.name, members, room.arena);
+        Net.RoomState state = new Net.RoomState(room.id, room.name, members);
         room.host.send(state);
         if (room.guest != null) room.guest.send(state);
     }

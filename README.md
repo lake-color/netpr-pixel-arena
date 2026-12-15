@@ -85,25 +85,28 @@ src/main/java/pixelarena/
     Outcome.java         경기 결과(승리·패배·무승부) 판정과 그에 딸린 문구·효과음·결과 그림·색
     screen/              대전 밖 화면
       TitleScreen.java     타이틀: 배경 그림 + 닉네임·시작·종료
-      MainScreen.java      메인: 위쪽 바 + 탭 3개(카드 / 캐릭터·매칭 / 방 목록) 전환, 매칭·방 동안 잠금
-      CardTab.java         카드 탭: 덱 3칸 + 전체 카드 목록 + 설명 칸
-      CardArt.java         카드 탭의 카드 앞면 그리기(카드 그림 + 이름 띠 + 쿨타임·종류 표)
-      MatchTab.java        캐릭터·매칭 탭: 일러스트·얼굴 줄·능력치로 캐릭터 고르기 + 빠른 매칭
-      RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람, 전장 고르기, 준비, 나가기)
+      MainScreen.java      메인: 고정 캔버스 528×990, 위쪽 바 + 가운데 탭 + 아래 탭 버튼 3개, 매칭·방 동안 잠금
+      Tab.java             가운데 탭 공통(바탕 그림, 버튼 목록, 마우스)
+      CardTab.java         카드 탭: 구운 카드 앞면 12장 + 덮개(장착 중·고름·마우스) + 설명 칸
+      MatchTab.java        캐릭터·매칭 탭: 캐릭터마다 구운 화면 한 장 + ◀ ▶ · 빠른 매칭
+      RoomTab.java         방 탭: 방 목록·만들기·입장 / 방 안(두 사람, 준비, 나가기)
       KeyPanel.java        키 설정 창
       ResultScreen.java    결과: 결과 그림 위에 양쪽 남은 체력
     battle/              대전 화면
       BattleScreen.java    대전 화면: 화면 갱신, 시점 변환(viewX/viewY), 캐릭터 동작 선택(pose), 피격 번쩍임
-      BattleOverlay.java   대전 연출: 시작(VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 화면 흔들림, 위험 표시, K.O. 문구
-      Hud.java             대전 화면 아래 HUD: 체력·보호막, 남은 시간, 기술 칸
-      EffectRenderer.java  기술 이펙트: 주인 색 테두리, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
-      CutinRenderer.java   궁극기 컷인: 기운 띠, 키프레임 그림 읽기, 백그라운드에서 미리 기울여 그리기
+      BattleOverlay.java   대전 연출: 시작(두 사람 컷인 띠 + VS → READY → FIGHT!), 상대 체력 막대, 피해 숫자, 흔들림, 위험 표시, 끝 문구 + 리본
+      Hud.java             대전 화면 아래 HUD: 틀은 구운 그림, 체력·보호막 막대, 남은 시간, 기술 칸 쿨타임
+      EffectRenderer.java  기술 이펙트: 주인 색 테두리 그림(blue/·red/) 고르기, 투사체, 그림 놓기 공통, 캐릭터별 메서드(nova, ryuheon …, 서버 character/ 와 짝)
+      CutinRenderer.java   궁극기 컷인·시작 연출 띠: 기운 띠 + 미리 기울여 구운 키프레임(cutin/tilt/)
     asset/               그림·소리
       Assets.java          그림 읽기·캐시(assets/), 캐릭터 그림(Sprites), 데이터에 적힌 캐릭터·카드 색
       Sprites.java         캐릭터 그림 한 벌(동작 줄 + motion.json, 이펙트). 일부 캐릭터는 정면 그림 좌우 반전
       Sound.java           효과음 재생: assets/sounds/*.wav 를 읽어 출력 하나에 여러 소리를 섞음
     ui/                  화면 공통
-      Ui.java              공통 색·위젯(깎은 모서리 판·버튼·탭·입력 칸·스크롤바), 그림 그리기(선명한 축소)
+      Ui.java              Swing 위젯(타이틀·결과·대화상자·키 설정의 버튼·입력 칸·판), 그림 그리기(선명한 축소)
+      Colors.java          화면 색 모음(코드가 직접 칠하는 색, 캐릭터·카드 색은 데이터)
+      Canvas.java          고정 크기 캔버스를 창에 맞춰 키워 그리기 + 마우스 좌표 변환
+      Button.java          캔버스 위 버튼: 구운 그림을 상태(기본·마우스·누름·꺼짐·고름)별로
       ScreenFx.java        창 전체 위 층: 화면 전환 페이드, 위쪽 알림
 src/main/resources/data/
   characters.properties        캐릭터 5종: 이름, 그림 폴더(art), 체력, 이동 속도, 기본 공격·궁극기 ID
@@ -149,7 +152,7 @@ tools/export_character_art.py  원본 시트 → assets/characters/<id>/motion·
 
 | 대상 | 경로 예 |
 |---|---|
-| 전장 | `assets/arenas/<id>.png` 5장: `temple`, `astral_sanctum`, `frost_citadel`, `lava_fortress`, `moss_ruins` (384×624, 그린 그림은 2배 768×1248. 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`). 목록은 `Game.ARENAS`. 방은 방장이 고르고(기본 무작위), 빠른 매칭은 서버가 무작위로 고른다 |
+| 전장 | `assets/arenas/<id>.png` 5장: `temple`, `astral_sanctum`, `frost_citadel`, `lava_fortress`, `moss_ruins` (384×624, 그린 그림은 2배 768×1248. 바닥·벽 포함 한 장, 아래쪽 = 내 진영. 배치는 `template_guide.png`). 목록은 `Game.ARENAS`. 경기마다 서버가 무작위로 고른다 |
 | 캐릭터 | `assets/characters/<id>/` — `motion/`(동작 한 줄씩 + `motion.json`), `fx/`(기술 이펙트), `cutin/`(궁극기 컷신 `1.png` …), `icon/`(`basic.png`·`ult.png`). 64칸, 발바닥 y = 60. 내 캐릭터는 뒷모습, 상대는 정면 |
 | 원본 시트 | `assets/raw/characters/<id>/` (게임은 읽지 않음). 고치면 `python tools/export_character_art.py`로 `motion/`·`fx/`를 다시 내보낸다 |
 | 카드 스킬 | `assets/skills/icon/<id>.png`(HUD 칸), `assets/skills/projectile/<id>.png`(투사체, 이미지 위쪽 = 진행 방향) |

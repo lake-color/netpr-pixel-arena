@@ -27,6 +27,8 @@ import pixelarena.client.battle.BattleScreen;
 import pixelarena.client.screen.MainScreen;
 import pixelarena.client.screen.ResultScreen;
 import pixelarena.client.screen.TitleScreen;
+import pixelarena.client.ui.Canvas;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.ScreenFx;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Connection;
@@ -150,7 +152,8 @@ public final class ClientMain implements Connection.Listener {
         frame.setIconImage(assets.image("ui/app_icon.png"));
         frame.setMinimumSize(new Dimension(400, 600));
         // 화면(작업표시줄 제외)에 맞춘 배율 크기
-        root.setPreferredSize(BattleScreen.preferredWindowContent(frame.getGraphicsConfiguration()));
+        root.setPreferredSize(Canvas.preferredWindowContent(frame.getGraphicsConfiguration(), BattleScreen.VIEW_W,
+                BattleScreen.VIEW_H));
         frame.pack();
         frame.setLocationByPlatform(true);
         frame.setVisible(true);
@@ -183,7 +186,7 @@ public final class ClientMain implements Connection.Listener {
 
     // 위쪽 알림(warn = 붉은 표, 아니면 금색)
     public void toast(String text, boolean warn) {
-        if (frame != null) fx.toast(text, warn ? Ui.WARN : Ui.GOLD);
+        if (frame != null) fx.toast(text, warn ? Colors.WARN : Colors.GOLD);
     }
 
     // 음소거면 재생 안 함
@@ -212,7 +215,11 @@ public final class ClientMain implements Connection.Listener {
         return b;
     }
 
-    void setMuted(boolean muted) {
+    public boolean muted() {
+        return muted;
+    }
+
+    public void setMuted(boolean muted) {
         this.muted = muted;
         settings.put("muted", String.valueOf(muted));
     }

@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import javax.imageio.ImageIO;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Colors;
 import pixelarena.common.GameData;
 
 // assets/ 그림과 데이터의 색
@@ -58,6 +58,6 @@ public final class Assets {
 
     public Color cardColor(String id) {
         GameData.Card c = data.card(id);
-        return c == null ? Ui.MUTED : new Color(c.color());
+        return c == null ? Colors.MUTED : new Color(c.color());
     }
 }

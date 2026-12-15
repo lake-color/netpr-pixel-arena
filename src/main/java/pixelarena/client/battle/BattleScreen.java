@@ -4,12 +4,8 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Composite;
-import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsConfiguration;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -30,6 +26,8 @@ import javax.swing.Timer;
 import pixelarena.client.ClientMain;
 import pixelarena.client.Outcome;
 import pixelarena.client.asset.Sprites;
+import pixelarena.client.ui.Canvas;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.EffectKind;
@@ -109,7 +107,7 @@ public final class BattleScreen extends JPanel {
         effects = new EffectRenderer(app, this::nowMs, this::startAttack);
         cutins = new CutinRenderer(app);
         hud = new Hud(app);
-        overlay = new BattleOverlay(app);
+        overlay = new BattleOverlay(app, cutins);
         setBackground(Color.BLACK);
         timer.setCoalesce(true);
         getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "surrender");
@@ -139,7 +137,7 @@ public final class BattleScreen extends JPanel {
         motions[1] = new Motion();
         lastMask = -1;
         onEnded = null;
-        cutins.reset(); // 이번 캐릭터의 컷신 그림 준비
+        cutins.load(m.characterIds()); // 이번 두 캐릭터의 컷인 그림
         timer.start();
     }
 
@@ -151,11 +149,7 @@ public final class BattleScreen extends JPanel {
     // 경기 끝: 입력 멈춤 → 잠시 뒤 페이드아웃 → then(EDT)
     public void finish(boolean knockedOut, Net.Result r, Runnable then) {
         Outcome outcome = Outcome.of(r.winnerSlot(), app.mySlot);
-        if (knockedOut) {
-            overlay.finish("K.O.", outcome.label, outcome.endColor, true);
-        } else {
-            overlay.finish(outcome.label, r.reason(), outcome.endColor, false);
-        }
+        overlay.finish(outcome, knockedOut, knockedOut ? outcome.label : r.reason());
         app.keys.clearHeld();
         endingAt = Ui.millis();
         endHoldMs = knockedOut ? KO_HOLD_MS : END_HOLD_MS;
@@ -230,12 +224,11 @@ public final class BattleScreen extends JPanel {
         double dpi = t.getScaleX();
         int physW = (int) Math.floor(getWidth() * dpi);
         int physH = (int) Math.floor(getHeight() * dpi);
-        double s = pixelScale(physW, physH);
+        double s = Canvas.pixelScale(physW, physH, VIEW_W, VIEW_H);
         int w = (int) Math.round(VIEW_W * s);
         int arenaH = (int) Math.round(ARENA_H * s);
         int px = (physW - w) / 2;
         int py = (physH - (int) Math.round(VIEW_H * s)) / 2;
-        cutins.prepare(snap, me, s); // 컷인 그림은 백그라운드에서 준비
         overlay.observe(snap, me);
         // 화면 배율로 직접 그림(소수배도 선명), 도트는 최근접
         Graphics2D f = canvas(g0, t, px, py, s);
@@ -295,22 +288,6 @@ public final class BattleScreen extends JPanel {
         return c;
     }
 
-    // 캔버스를 물리 픽셀에 맞추는 배율
-    // - 정수배로 90% 이상 채우면 정수배, 아니면 소수배
-    static double pixelScale(int physW, int physH) {
-        double fit = Math.min(physW / (double) VIEW_W, physH / (double) VIEW_H);
-        int k = (int) Math.floor(fit);
-        return k >= 1 && k / fit >= 0.9 ? k : fit;
-    }
-
-    // 창 크기: 작업표시줄 제외 화면에 맞춘 배율
-    public static Dimension preferredWindowContent(GraphicsConfiguration gc) {
-        double dpi = gc.getDefaultTransform().getScaleX();
-        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        double s = pixelScale((int) (usable.width * dpi), (int) ((usable.height - 40) * dpi)); // 40 = 제목 표시줄
-        return new Dimension((int) Math.ceil(VIEW_W * s / dpi), (int) Math.ceil(VIEW_H * s / dpi));
-    }
-
     private void drawPlayer(Graphics2D g, Game.PlayerView p, double x, double y, boolean mine) {
         int hw = Game.BODY_HALF_W;
         int hh = Game.BODY_HALF_H;
@@ -345,7 +322,7 @@ public final class BattleScreen extends JPanel {
         }
         g.setComposite(saved);
         if (DEBUG) { // 판정 사각형(-Dpixelarena.debug=true)
-            g.setColor(Ui.alpha(mine ? Ui.MINE : Ui.ENEMY, 150));
+            g.setColor(Ui.alpha(mine ? Colors.MINE : Colors.ENEMY, 150));
             g.drawRect((int) Math.round(x - hw), (int) Math.round(y - hh), hw * 2 - 1, hh * 2 - 1);
         }
         double r = 50 - hh; // 이름·체력바를 머리 위로(키 50)
@@ -356,10 +333,10 @@ public final class BattleScreen extends JPanel {
             int by = (int) (y - r - 6);
             g.setColor(Ui.black(160));
             g.fillRect(bx, by, bw, 3);
-            g.setColor(Ui.ENEMY);
+            g.setColor(Colors.ENEMY);
             g.fillRect(bx, by, (int) (bw * Hud.hpRatio(p)), 3);
             if (p.shield() > 0) { // 보호막: 흰 막대
-                g.setColor(Ui.PALE);
+                g.setColor(Colors.PALE);
                 g.fillRect(bx, by - 2, (int) (bw * Hud.shieldRatio(p)), 2);
             }
         }
@@ -468,7 +445,7 @@ public final class BattleScreen extends JPanel {
         for (Flash f : flashes) {
             double t = (now - f.start()) / (double) FLASH_NANOS;
             double r = (f.big() ? 60 : 24) * (0.4 + t);
-            Color base = f.onMe() ? Ui.ENEMY : Color.WHITE; // 내가 맞으면 붉게
+            Color base = f.onMe() ? Colors.ENEMY : Color.WHITE; // 내가 맞으면 붉게
             g.setColor(Ui.alpha(base, (int) (220 * Math.max(0, 1 - t))));
             g.draw(new Ellipse2D.Double(f.x() - r, f.y() - r, r * 2, r * 2));
         }

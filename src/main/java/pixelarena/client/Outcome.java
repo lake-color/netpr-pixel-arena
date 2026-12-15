@@ -1,18 +1,15 @@
 package pixelarena.client;
 
 import java.awt.Color;
-import pixelarena.client.ui.Ui;
+import pixelarena.client.ui.Colors;
 
 // 경기 결과(내 쪽 기준)와 문구·효과음·그림·색
 // - endColor: 대전 화면 끝 문구 색
 // - light / mid / dark: 결과 판 색(글자·테두리 / 막대 / 바탕)
 public enum Outcome {
-    WIN("승리", "win", "ui/result_win.png", Ui.GOLD,
-            new Color(255, 218, 120), new Color(226, 150, 34), new Color(58, 34, 6)),
-    LOSE("패배", "lose", "ui/result_lose.png", new Color(124, 134, 255),
-            new Color(176, 188, 255), new Color(96, 104, 230), new Color(16, 18, 52)),
-    DRAW("무승부", "draw", "ui/result_draw.png", new Color(214, 204, 236),
-            new Color(230, 222, 246), new Color(160, 146, 196), new Color(36, 30, 54));
+    WIN("승리", "win", "ui/result_win.png", Colors.GOLD, Colors.WIN_LIGHT, Colors.WIN_MID, Colors.WIN_DARK),
+    LOSE("패배", "lose", "ui/result_lose.png", Colors.LOSE, Colors.LOSE_LIGHT, Colors.LOSE_MID, Colors.LOSE_DARK),
+    DRAW("무승부", "draw", "ui/result_draw.png", Colors.DRAW, Colors.DRAW_LIGHT, Colors.DRAW_MID, Colors.DRAW_DARK);
 
     public final String label;
     final String sound;

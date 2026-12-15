@@ -10,6 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.geom.Arc2D;
 import pixelarena.client.ClientMain;
+import pixelarena.client.ui.Colors;
 import pixelarena.client.ui.Ui;
 import pixelarena.common.Game;
 import pixelarena.common.Game.Ability;
@@ -26,51 +27,36 @@ final class Hud {
     }
 
     // HUD 좌표에 그림, trail = 체력 막대 뒤 깎인 자리(비율)
+    // - 틀(바탕·칸·시간 판) = 구운 그림, 마지막 30초는 시간 판이 붉은 그림
     void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, double trail) {
-        int x = 0;
-        int top = 0;
         int width = BattleScreen.VIEW_W;
-        g.setPaint(new GradientPaint(0, top, new Color(26, 28, 42), 0, top + BattleScreen.HUD_HEIGHT,
-                new Color(14, 15, 24)));
-        g.fillRect(x, top, width, BattleScreen.HUD_HEIGHT);
-        g.setColor(new Color(90, 96, 130));
-        g.drawLine(x, top, x + width, top);
-        g.setColor(Ui.white(18));
-        g.drawLine(x, top + 1, x + width, top + 1);
+        long leftSec = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0)); // 궁극기 정지 중엔 안 줄어듦
+        Ui.drawImage(g, app.assets.image(leftSec <= 30 ? "ui/battle/hud_warn.png" : "ui/battle/hud.png"), 0, 0, width,
+                BattleScreen.HUD_HEIGHT, false);
         int pad = 10;
-        int hpY = top + 9;
+        int hpY = 9;
         int hpH = 18;
         int timeW = 48;
-        int hpX = x + pad;
+        int hpX = pad;
         int hpW = width - pad * 2 - timeW - 8;
 
         // 남은 시간: 마지막 30초 붉게, 10초부터 맥박
-        long leftSec = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0)); // 궁극기 정지 중엔 안 줄어듦
-        int tx = x + width - pad - timeW;
-        Polygon badge = Ui.chamfer(tx, hpY - 2, timeW, hpH + 4, 4);
-        g.setColor(new Color(10, 11, 18));
-        g.fill(badge);
-        g.setColor(leftSec <= 30 ? new Color(200, 70, 60) : new Color(80, 86, 120));
-        g.draw(badge);
+        int tx = width - pad - timeW;
         int size = 14;
         if (leftSec <= 10 && leftSec > 0) {
             double frac = (timeLeftMs % 1000) / 1000.0; // 초가 바뀔 때 커짐
             size = (int) Math.round(14 + 4 * Math.max(0, frac - 0.6) / 0.4);
         }
         Ui.shadowText(g, String.format("%d:%02d", leftSec / 60, leftSec % 60), tx + timeW / 2, hpY + hpH - 3,
-                leftSec <= 30 ? Ui.WARN : Color.WHITE, size);
+                leftSec <= 30 ? Colors.WARN : Color.WHITE, size);
 
-        // 체력: 칸 → 깎인 자리 → 체력(초록 → 노랑 → 빨강) → 10 단위 눈금
+        // 체력: 깎인 자리 → 체력(초록 → 노랑 → 빨강) → 10 단위 눈금 → 테두리(구운 그림)
         double ratio = hpRatio(me);
-        Polygon frame = Ui.chamfer(hpX, hpY, hpW, hpH, 4);
-        g.setColor(new Color(44, 16, 18));
-        g.fill(frame);
         Graphics2D bar = (Graphics2D) g.create();
-        bar.clip(frame);
-        bar.setColor(new Color(255, 236, 200));
+        bar.clip(Ui.chamfer(hpX, hpY, hpW, hpH, 4));
+        bar.setColor(Colors.HP_TRAIL);
         bar.fillRect(hpX, hpY, (int) (hpW * Math.max(trail, ratio)), hpH);
-        Color hpColor = ratio > 0.5 ? new Color(90, 210, 110) : ratio > 0.25 ? new Color(235, 200, 70)
-                : new Color(235, 80, 70);
+        Color hpColor = ratio > 0.5 ? Colors.HP_HIGH : ratio > 0.25 ? Colors.HP_MID : Colors.HP_LOW;
         bar.setPaint(new GradientPaint(0, hpY, Ui.mix(hpColor, Color.WHITE, 0.25), 0, hpY + hpH, hpColor.darker()));
         bar.fillRect(hpX, hpY, (int) (hpW * ratio), hpH);
         bar.setColor(Ui.white(55));
@@ -81,26 +67,25 @@ final class Hud {
             bar.drawLine(lx, hpY + hpH - 5, lx, hpY + hpH);
         }
         if (me.shield() > 0) { // 보호막: 흰 막대
-            bar.setColor(new Color(240, 240, 255, 230));
+            bar.setColor(Ui.alpha(Colors.PALE, 230));
             bar.fillRect(hpX, hpY + hpH - 5, (int) (hpW * shieldRatio(me)), 5);
         }
         bar.dispose();
-        g.setColor(new Color(200, 205, 230, 160));
-        g.draw(Ui.chamfer(hpX, hpY, hpW - 1, hpH - 1, 4));
+        Ui.drawImage(g, app.assets.image("ui/battle/hud_top.png"), 0, 0, width, BattleScreen.HUD_HEIGHT, false);
         String hpText = me.hp() + " / " + me.maxHp() + (me.shield() > 0 ? "  +" + me.shield() : "");
         Ui.shadowText(g, hpText, hpX + hpW / 2, hpY + hpH - 5, Color.WHITE, 12);
 
         Ability[] order = {Ability.SKILL_1, Ability.SKILL_2, Ability.SKILL_3, Ability.ULTIMATE, Ability.BASIC};
         int gap = 6;
         int boxY = hpY + hpH + 9;
-        int boxH = top + BattleScreen.HUD_HEIGHT - boxY - 7;
+        int boxH = BattleScreen.HUD_HEIGHT - boxY - 7;
         int boxW = (width - pad * 2 - gap * (order.length - 1)) / order.length;
         for (int i = 0; i < order.length; i++) {
-            drawAbility(g, me, order[i], x + pad + i * (boxW + gap), boxY, boxW, boxH);
+            drawAbility(g, me, order[i], pad + i * (boxW + gap), boxY, boxW, boxH);
         }
     }
 
-    // 기술 칸: 아이콘 + 왼쪽 위 키 + 아래 이름
+    // 기술 칸(바탕은 구운 그림): 아이콘 + 왼쪽 위 키 + 아래 이름
     // - 쿨타임 중엔 이름 대신 남은 초
     private void drawAbility(Graphics2D g, Game.PlayerView me, Ability a, int x, int y, int w, int h) {
         GameData.Skill skill = app.data.findSkill(me.abilityIds().get(a.ordinal()));
@@ -109,11 +94,9 @@ final class Hud {
         int left = me.cooldownLeftMs().get(a.ordinal());
         int total = Math.max(1, me.cooldownTotalMs().get(a.ordinal()));
         boolean ready = left == 0;
-        Color accent = ult ? Ui.GOLD : card ? app.assets.cardColor(skill.id()) : new Color(150, 170, 210);
+        Color accent = ult ? Colors.GOLD : card ? app.assets.cardColor(skill.id()) : Colors.BASIC_SKILL;
 
         Polygon box = Ui.chamfer(x, y, w, h, 5);
-        g.setColor(ult ? new Color(58, 42, 20) : new Color(30, 33, 46));
-        g.fill(box);
         Graphics2D art = (Graphics2D) g.create();
         art.clip(box);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
@@ -135,7 +118,7 @@ final class Hud {
             g.fillRect(x + 1, y + h - 13, w - 2, 12);
             drawSkillName(g, skill.name(), x + w / 2, y + h - 3, w - 6);
         }
-        g.setColor(ready ? accent : new Color(90, 94, 110));
+        g.setColor(ready ? accent : Colors.COOLING);
         g.setStroke(new BasicStroke(ready ? 1.5f : 1f));
         g.draw(Ui.chamfer(x, y, w - 1, h - 1, 5));
         g.setStroke(new BasicStroke(1f));
@@ -145,15 +128,15 @@ final class Hud {
         g.setFont(Ui.font(Font.BOLD, 9));
         FontMetrics fm = g.getFontMetrics();
         int kw = Math.max(13, fm.stringWidth(key) + 6);
-        g.setColor(new Color(10, 12, 18, 220));
+        g.setColor(Colors.KEY_BG);
         g.fillRect(x + 2, y + 2, kw, 12);
-        g.setColor(ult ? Ui.GOLD : new Color(225, 228, 240));
+        g.setColor(ult ? Colors.GOLD : Colors.KEY_TEXT);
         g.drawString(key, x + 2 + (kw - fm.stringWidth(key)) / 2, y + 11);
     }
 
     // 칸 너비 안에 이름 한 줄: 9 → 7 크기, 넘치면 '…'
     private static void drawSkillName(Graphics2D g, String name, int cx, int baseline, int maxW) {
-        Color color = new Color(230, 230, 236);
+        Color color = Colors.SKILL_NAME;
         for (int size = 9; size >= 7; size--) {
             if (Ui.textWidth(g, name, size) <= maxW) {
                 Ui.shadowText(g, name, cx, baseline, color, size);
