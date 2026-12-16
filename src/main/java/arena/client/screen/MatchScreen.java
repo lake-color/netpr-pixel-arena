@@ -1,0 +1,66 @@
+package arena.client.screen;
+
+import arena.client.App;
+import arena.client.ui.Assets;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.List;
+
+// 캐릭터 고르기 + 빠른 매칭: 판 그림(일러스트·얼굴·막대·기술 이름이 구워짐) + ◀ ▶ + 얼굴 누르기 + 매칭 버튼
+public final class MatchScreen extends LobbyScreen {
+    private final Button prev;
+    private final Button next;
+    private final Button queue;
+    private long queuedAt = -1; // -1 = 대기 안 함
+
+    public MatchScreen(App app) {
+        super(app, 1);
+        prev = button(new Rectangle(24, 352, 36, 56), "prev", () -> app.nextCharacter(-1));
+        next = button(new Rectangle(468, 352, 36, 56), "next", () -> app.nextCharacter(1));
+        queue = button(new Rectangle(124, 840, 280, 50), "queue_start", this::toggleQueue);
+    }
+
+    private void toggleQueue() {
+        if (queued()) app.leaveQueue();
+        else app.joinQueue();
+    }
+
+    public void onQueue(boolean waiting) {
+        queuedAt = waiting ? System.currentTimeMillis() : -1;
+    }
+
+    public boolean queued() {
+        return queuedAt >= 0;
+    }
+
+    @Override
+    protected void mouseClicked(Point p) {
+        if (queued()) return;
+        List<String> ids = app.data().characterIds();
+        for (int i = 0; i < ids.size(); i++) {
+            if (p.distance(178 + i * 44, 663) <= 19) app.selectCharacter(ids.get(i)); // 얼굴 동그라미(반지름 19)
+        }
+    }
+
+    @Override
+    public void frame() {
+        super.frame();
+        queue.name = queued() ? "queue_cancel" : "queue_start";
+        prev.enabled = !queued();
+        next.enabled = !queued();
+    }
+
+    @Override
+    protected String panel() {
+        return "ui/main/match_" + app.character() + ".png";
+    }
+
+    @Override
+    protected void drawPanel(Graphics2D g) {
+        if (!queued()) return;
+        long s = (System.currentTimeMillis() - queuedAt) / 1000;
+        String text = String.format("상대를 찾는 중... %02d:%02d", s / 60, s % 60);
+        text(g, text, W / 2.0, 912, Assets.font(13, false), Assets.SUB, CENTER);
+    }
+}

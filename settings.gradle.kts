@@ -1,1 +1,1 @@
-rootProject.name = "netpr-pixel-arena"
+rootProject.name = "pixel-arena-v2"
