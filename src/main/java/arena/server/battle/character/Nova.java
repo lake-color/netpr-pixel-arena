@@ -9,7 +9,7 @@ import arena.server.battle.Fighter;
 import arena.server.battle.Hitbox;
 
 // 노바(저격)
-// - 기본: 상대 자리에 조준선 고정 → aimDelayMs 뒤 격발(총구 → 조준선 레이저 + 원 범위 피해)
+// - 기본: 상대 자리에 조준선 고정 → aimDelayMs 뒤 격발 (총구 → 조준선 레이저 + 원 범위 피해)
 // - 궁극기: durationMs 동안 이동 속도·기본 공격 쿨타임·범위·피해 강화
 public final class Nova extends Fighter {
     public Nova(int slot, GameData data, Net.Loadout loadout) {
@@ -19,11 +19,14 @@ public final class Nova extends Fighter {
     @Override
     protected void basicAttack(Battle b) {
         Battle.Point aim = b.targetPoint(this);
-        double radius = basicSkill().get("radius") * (1 + ultPercent("basicRadiusPercent"));
+        double radius = basicSkill().get("radius") * (1 + ultPercent("basicRadiusPercent")); // 궁극기 지속시간 범위 강화
+
+        // 경고 표시 이펙트 및 시간 지연후 fire 호출
         b.warn(EffectKind.NOVA_AIM, slot, aim.x(), aim.y(), aim.x(), aim.y(), radius, basicSkill().get("aimDelayMs"),
                 () -> fire(aim, radius, b));
     }
 
+    // 기본공격 동작
     private void fire(Battle.Point aim, double radius, Battle b) {
         if (hp() <= 0) return;
         double gunY = y() + forward() * Game.BODY_HALF_H;
@@ -35,16 +38,18 @@ public final class Nova extends Fighter {
         if (Hitbox.circle(aim.x(), aim.y(), radius, t)) b.damage(this, t, basicSkill().id(), damage, aim.x(), aim.y());
     }
 
-    // 강화 중이면 궁극기 수치(%) / 100, 아니면 0
+    // 궁극기 강화 중이면 수치(%) / 100, 아니면 0
     private double ultPercent(String key) {
         return has(Status.EMPOWERED) ? ultSkill().get(key) / 100 : 0;
     }
 
+    // 궁극기 지속시간 중 기본공격 쿨타임 감소
     @Override
     protected double basicCooldownCut() {
         return ultPercent("basicCooldownPercent");
     }
 
+    // 궁극기 지속시간 동안 강화 버프, 이속증가
     @Override
     protected void ultimate(Battle b) {
         double ms = ultSkill().get("durationMs");

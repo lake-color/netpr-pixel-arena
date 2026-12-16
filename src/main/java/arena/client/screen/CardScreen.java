@@ -22,7 +22,7 @@ public final class CardScreen extends LobbyScreen {
         super(app, 0);
     }
 
-    // 칸 번호 → 화면 자리(덱 3칸은 위 한 줄, 목록은 4열)
+    // 칸 번호 → 화면 자리 (덱 3칸은 위 한 줄, 목록은 4열)
     private static Rectangle cardBounds(int i) {
         if (i < SLOTS) return new Rectangle(23 + i * 164, 122, 154, 136);
         int k = i - SLOTS;
@@ -34,7 +34,7 @@ public final class CardScreen extends LobbyScreen {
     }
 
     private String cardAt(int i) {
-        return i < SLOTS ? app.deck().get(i) : app.data().cardIds().get(i - SLOTS);
+        return i < SLOTS ? app.settings().deck().get(i) : app.data().cardIds().get(i - SLOTS);
     }
 
     @Override
@@ -60,14 +60,14 @@ public final class CardScreen extends LobbyScreen {
 
     // 덱끼리 = 자리 바꿈, 덱과 목록 = 목록 카드를 그 칸에(이미 덱에 있으면 두 칸을 바꿈)
     private void swap(int a, int b) {
-        List<String> deck = app.deck();
+        List<String> deck = app.settings().deck();
         int slot = Math.min(a, b);
         int other = Math.max(a, b);
         String card = cardAt(other);
         int from = other < SLOTS ? other : deck.indexOf(card);
         if (from >= 0) deck.set(from, deck.get(slot));
         deck.set(slot, card);
-        app.saveDeck();
+        app.settings().saveDeck();
     }
 
     @Override
@@ -83,16 +83,18 @@ public final class CardScreen extends LobbyScreen {
             boolean deck = i < SLOTS;
             image(g, "ui/cards/" + (deck ? "deck/" : "face/") + id + ".png", r);
             String kind = deck ? "deck" : "card";
-            if (!deck && app.deck().contains(id)) image(g, "ui/main/card_equipped.png", r);
+            if (!deck && app.settings().deck().contains(id)) image(g, "ui/main/card_equipped.png", r);
             if (i == picked) image(g, "ui/main/" + kind + "_picked.png", r);
             else if (i == hovered) image(g, "ui/main/" + kind + "_hover.png", r);
             if (deck) drawKey(g, i, r);
         }
+
         int shown = hovered >= 0 ? hovered : picked;
         if (shown < 0) {
             text(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.SUB, LEFT);
             return;
         }
+
         String id = cardAt(shown);
         image(g, "ui/cards/detail/" + id + ".png", 22, 847, 484, 22);
         String[] lines = app.data().skill(id).description().split("\n");

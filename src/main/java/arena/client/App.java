@@ -9,7 +9,6 @@ import arena.client.screen.RoomScreen;
 import arena.client.screen.TitleScreen;
 import arena.client.ui.Assets;
 import arena.client.ui.Screen;
-import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
 import java.awt.CardLayout;
@@ -20,10 +19,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.prefs.Preferences;
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -31,13 +26,13 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 // 클라이언트 시작점이자 연결 고리
-// - 내 설정(닉네임·캐릭터·덱) 저장
 // - 화면 바꾸기
 // - 화면 → 서버 요청, 서버 메시지 → 화면
 public final class App {
     private final GameData data = GameData.load();
-    private final Preferences prefs = Preferences.userNodeForPackage(App.class);
+    private final Settings settings = new Settings(data);
     private final ClientNet net = new ClientNet();
+
     private final Keys keys;
     private final JFrame frame = new JFrame("Pixel Arena");
     private final CardLayout layout = new CardLayout();
@@ -52,15 +47,11 @@ public final class App {
     private BattleScreen battle;
     private ResultScreen result;
 
-    private String nickname;
-    private String character;
-    private List<String> deck;
     private String toast = "";
     private long toastUntil;
 
     private App(int player) {
         keys = new Keys(player);
-        loadSettings();
         title = new TitleScreen(this);
         cardScreen = new CardScreen(this);
         matchScreen = new MatchScreen(this);
@@ -79,11 +70,11 @@ public final class App {
     }
 
     public static void main(String[] args) {
-        int player = isFirstWindow() ? 0 : 1;
-        SwingUtilities.invokeLater(() -> new App(player));
+        int player = isFirstWindow() ? 0 : 1; // 첫번재 창 1P, 두번째 창 2P
+        SwingUtilities.invokeLater(() -> new App(player)); // 게임 클라이언트 생성
     }
 
-    // 한 PC 에서 창 두 개로 시험할 때: 먼저 뜬 창이 포트 7778 을 잡고 1P 가 됨(키 배치가 다름)
+    // 한 PC 에서 창 두 개로 시험할 때: 먼저 뜬 창이 포트 7778 을 잡고 1P 가 됨 (1P,2P 키 배치가 다름)
     private static boolean isFirstWindow() {
         try {
             new ServerSocket(7778, 1, InetAddress.getLoopbackAddress());
@@ -91,16 +82,6 @@ public final class App {
         } catch (IOException taken) {
             return false;
         }
-    }
-
-    // 저장된 값이 없거나 잘못됐으면 기본값(첫 캐릭터, 카드 앞 3장)
-    private void loadSettings() {
-        nickname = prefs.get("nickname", "");
-        character = prefs.get("character", "");
-        if (data.character(character) == null) character = data.characterIds().get(0);
-        deck = new ArrayList<>(Arrays.asList(prefs.get("deck", "").split(",")));
-        if (data.validate(new Net.Loadout(character, deck)) != null) deck = new ArrayList<>(data.cardIds().subList(0, Game.CARD_SLOTS));
-        Assets.setMuted(prefs.getBoolean("muted", false));
     }
 
     // 작업표시줄을 뺀 화면 높이에 맞춘 세로 창(1P·2P 창은 조금 비켜 놓음)
@@ -120,6 +101,7 @@ public final class App {
         frame.setVisible(true);
     }
 
+    // 화면전환 및 포커스 요청
     private void show(String name, Screen s) {
         current = s;
         layout.show(root, name);
@@ -136,16 +118,8 @@ public final class App {
         return keys;
     }
 
-    public String nickname() {
-        return nickname;
-    }
-
-    public String character() {
-        return character;
-    }
-
-    public List<String> deck() {
-        return deck;
+    public Settings settings() {
+        return settings;
     }
 
     // 매칭 대기 중이거나 방 안(키 설정 잠김)
@@ -163,9 +137,9 @@ public final class App {
         toastUntil = System.currentTimeMillis() + 3000;
     }
 
-    // ===== 화면 → 설정·요청 =====
+    // ===== 화면 → 서버 요청 =====
 
-    // 제목 화면 '시작': 처음이면 접속부터
+    // 서버에 접속
     public void start(String name) {
         if (!net.connected()) {
             String error = net.connect(this::receive, this::disconnected);
@@ -191,28 +165,8 @@ public final class App {
         keyPanel.open(current);
     }
 
-    public void toggleMuted() {
-        Assets.setMuted(!Assets.muted());
-        prefs.putBoolean("muted", Assets.muted());
-    }
-
-    public void selectCharacter(String id) {
-        character = id;
-        prefs.put("character", character);
-    }
-
-    // 화살표: step = -1 이전, +1 다음
-    public void nextCharacter(int step) {
-        List<String> ids = data.characterIds();
-        selectCharacter(ids.get(Math.floorMod(ids.indexOf(character) + step, ids.size())));
-    }
-
-    public void saveDeck() {
-        prefs.put("deck", String.join(",", deck));
-    }
-
     public void joinQueue() {
-        if (keysOk()) net.send(new Net.QueueJoin(loadout()));
+        if (keysOk()) net.send(new Net.QueueJoin(settings.loadout()));
     }
 
     public void leaveQueue() {
@@ -224,11 +178,11 @@ public final class App {
     }
 
     public void createRoom(String name) {
-        if (keysOk()) net.send(new Net.RoomCreate(name, loadout()));
+        if (keysOk()) net.send(new Net.RoomCreate(name, settings.loadout()));
     }
 
     public void joinRoom(int id) {
-        if (keysOk()) net.send(new Net.RoomJoin(id, loadout()));
+        if (keysOk()) net.send(new Net.RoomJoin(id, settings.loadout()));
     }
 
     public void toggleReady() {
@@ -242,10 +196,6 @@ public final class App {
     // 대전 화면이 보내는 것(키 입력, 기권)
     public void send(Net.Msg msg) {
         net.send(msg);
-    }
-
-    private Net.Loadout loadout() {
-        return new Net.Loadout(character, List.copyOf(deck));
     }
 
     // 같은 키를 두 행동에 쓰면 매칭·입장 막음
@@ -276,8 +226,7 @@ public final class App {
     private void receive(Net.Msg msg) {
         switch (msg) {
             case Net.Welcome w -> {
-                nickname = w.nickname();
-                prefs.put("nickname", nickname);
+                settings.saveNickname(w.nickname());
                 showTab(1);
             }
             case Net.Error e -> {
@@ -316,6 +265,7 @@ public final class App {
         }
     }
 
+    // 연결 종료 처리
     private void disconnected() {
         net.close();
         matchScreen.onQueue(false);

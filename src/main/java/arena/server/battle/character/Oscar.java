@@ -28,11 +28,14 @@ public final class Oscar extends Fighter {
         }
     }
 
+    // 기본공격
     private void beam(double x1, double y1, double x2, double y2, Battle b) {
         GameData.Skill s = basicSkill();
         double w = s.get("beamWidth");
         b.effect(EffectKind.OSCAR_LASER, slot, x1, y1, x2, y2, w, 250);
         Fighter t = b.opponent(this);
+
+        // 적중 판정 및 처리
         if (!Hitbox.line(x1, y1, x2, y2, w, t)) return;
         b.damage(this, t, s.id(), s.damage(), t.x(), t.y());
         b.effect(EffectKind.OSCAR_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 300);
@@ -47,12 +50,16 @@ public final class Oscar extends Fighter {
         for (int i = 1; i <= ticks; i++) b.later(i * u.get("tickMs"), () -> pulse(b));
     }
 
+    // 역장 지속 중 1틱 분량 처리
     private void pulse(Battle b) {
         GameData.Skill u = ultSkill();
         Fighter t = b.opponent(this);
-        if (t.hp() <= 0) return;
+
+        if (t.hp() <= 0) return; // 상대 쓰러지면 종료
         b.damage(this, t, u.id(), (int) u.get("tickDamage"), t.x(), t.y());
         t.apply(Status.SLOW, u.get("tickMs") + 50, u.get("slowPercent") / 100);
-        if (!t.hidden()) b.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
+        if (!t.hidden()) {
+            b.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
+        }
     }
 }

@@ -120,7 +120,7 @@ public final class Ryuheon extends Fighter {
         apply(Status.HIDDEN, ultSkill().get("durationMs"), 0);
     }
 
-    // 숨음이 끝나면 9칸 동시 타격(여러 칸에 걸려도 한 번)
+    // 은신이 끝나면 9칸 동시 타격 (최대 1회 적중)
     @Override
     protected void statusEnded(Status s, Battle b) {
         if (s != Status.HIDDEN) return;

@@ -44,7 +44,7 @@ public final class RoomScreen extends LobbyScreen {
 
     private void create() {
         if (!nameField.isVisible()) {
-            nameField.setText(app.nickname() + "의 방");
+            nameField.setText(app.settings().nickname() + "의 방");
             nameField.setVisible(true);
             nameField.requestFocusInWindow();
             nameField.selectAll();
@@ -76,7 +76,7 @@ public final class RoomScreen extends LobbyScreen {
 
     // 방 안에서 내 준비 상태
     public boolean ready() {
-        return inside != null && inside.players().stream().anyMatch(p -> p.nickname().equals(app.nickname()) && p.ready());
+        return inside != null && inside.players().stream().anyMatch(p -> p.nickname().equals(app.settings().nickname()) && p.ready());
     }
 
     @Override
@@ -137,7 +137,7 @@ public final class RoomScreen extends LobbyScreen {
                 continue;
             }
             Net.RoomPlayer p = inside.players().get(i);
-            boolean me = p.nickname().equals(app.nickname());
+            boolean me = p.nickname().equals(app.settings().nickname());
             image(g, "characters/" + p.characterId() + "/illust.png", x, 215, 224, 280);
             text(g, p.nickname(), cx, 527, Assets.font(17, true), me ? Assets.GOLD : Assets.TEXT, CENTER);
             String role = (i == 0 ? "방장 · " : "") + app.data().character(p.characterId()).name();

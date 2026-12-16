@@ -14,12 +14,12 @@ public final class TitleScreen extends Screen {
     private String error = "";
 
     public TitleScreen(App app) {
-        field.setText(app.nickname());
+        field.setText(app.settings().nickname());
         field.addActionListener(e -> app.start(field.getText()));
         add(field);
         button(new Rectangle(124, 684, 280, 50), "title_start", () -> app.start(field.getText()));
         button(new Rectangle(124, 744, 280, 50), "title_exit", () -> System.exit(0));
-        sound = button(new Rectangle(422, 8, 98, 43), "sound_on", app::toggleMuted);
+        sound = button(new Rectangle(422, 8, 98, 43), "sound_on", app.settings()::toggleMuted);
     }
 
     public void showError(String text) {
@@ -31,6 +31,7 @@ public final class TitleScreen extends Screen {
         sound.name = soundButton();
     }
 
+    // 창 크기에 따라 화면 수정
     @Override
     public void doLayout() {
         Rectangle r = toWindow(new Rectangle(202, 632, 174, 35));

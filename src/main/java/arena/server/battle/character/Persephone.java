@@ -27,6 +27,8 @@ public final class Persephone extends Fighter {
         double half = s.get("beamWidth") / 2;
         b.effect(EffectKind.PERSEPHONE_BEAM, slot, bx, y(), bx, wall, s.get("beamWidth"), 250);
         Fighter t = b.opponent(this);
+
+        // 적중 판정 및 처리, 상태이상 적용
         if (!Hitbox.rect(bx - half, y(), bx + half, wall, t)) return;
         b.damage(this, t, s.id(), s.damage(), t.x(), t.y());
         t.apply(Status.ROOT, s.get("rootMs"), 0);
@@ -69,7 +71,7 @@ public final class Persephone extends Fighter {
         t.apply(Status.SLOW, u.get("slowMs"), u.get("slowPercent") / 100);
     }
 
-    // 상대 진영 가운데 높이 60% 띠를 한 번에 벰(둔화 없음), 그 뒤 궁극기 끝
+    // 상대 진영 가운데 높이 60% 띠를 한 번에 벰 (둔화 없음), 그 뒤 궁극기 종료
     private void finalSlash(Battle b) {
         GameData.Skill u = ultSkill();
         Battle.Half half = b.enemyHalf(this);
@@ -81,14 +83,12 @@ public final class Persephone extends Fighter {
             b.effect(EffectKind.PERSEPHONE_FINAL, slot, 0, top, Game.FIELD_W, bottom, h, 600);
             Fighter t = b.opponent(this);
             if (Hitbox.rect(0, top, Game.FIELD_W, bottom, t)) b.damage(this, t, u.id(), u.damage(), t.x(), t.y());
-            endUltimate();
-        });
-    }
 
-    private void endUltimate() {
-        night = false;
-        remove(Status.CHANNELING);
-        setShield(0);
+            // 궁극기 종료 처리
+            night = false;
+            remove(Status.CHANNELING);
+            setShield(0);
+        });
     }
 
     @Override

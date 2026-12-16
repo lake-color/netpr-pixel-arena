@@ -17,8 +17,9 @@ public final class Server {
     }
 
     public static void main(String[] args) throws IOException {
-        int port = args.length > 0 ? Integer.parseInt(args[0]) : Game.PORT;
-        Lobby lobby = new Lobby(GameData.load());
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : Game.PORT; // 포트 없으면 기본값
+        Lobby lobby = new Lobby(GameData.load()); // 게임데이터 로드
+
         try (ServerSocket server = new ServerSocket(port)) {
             log("서버 시작 :" + port);
             while (true) {

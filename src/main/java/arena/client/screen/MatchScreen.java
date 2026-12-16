@@ -16,11 +16,12 @@ public final class MatchScreen extends LobbyScreen {
 
     public MatchScreen(App app) {
         super(app, 1);
-        prev = button(new Rectangle(24, 352, 36, 56), "prev", () -> app.nextCharacter(-1));
-        next = button(new Rectangle(468, 352, 36, 56), "next", () -> app.nextCharacter(1));
+        prev = button(new Rectangle(24, 352, 36, 56), "prev", () -> app.settings().nextCharacter(-1));
+        next = button(new Rectangle(468, 352, 36, 56), "next", () -> app.settings().nextCharacter(1));
         queue = button(new Rectangle(124, 840, 280, 50), "queue_start", this::toggleQueue);
     }
 
+    // 매칭 처리
     private void toggleQueue() {
         if (queued()) app.leaveQueue();
         else app.joinQueue();
@@ -30,6 +31,7 @@ public final class MatchScreen extends LobbyScreen {
         queuedAt = waiting ? System.currentTimeMillis() : -1;
     }
 
+    // 매칭 진행 중
     public boolean queued() {
         return queuedAt >= 0;
     }
@@ -39,7 +41,7 @@ public final class MatchScreen extends LobbyScreen {
         if (queued()) return;
         List<String> ids = app.data().characterIds();
         for (int i = 0; i < ids.size(); i++) {
-            if (p.distance(178 + i * 44, 663) <= 19) app.selectCharacter(ids.get(i)); // 얼굴 동그라미(반지름 19)
+            if (p.distance(178 + i * 44, 663) <= 19) app.settings().selectCharacter(ids.get(i)); // 얼굴 동그라미(반지름 19)
         }
     }
 
@@ -53,7 +55,7 @@ public final class MatchScreen extends LobbyScreen {
 
     @Override
     protected String panel() {
-        return "ui/main/match_" + app.character() + ".png";
+        return "ui/main/match_" + app.settings().character() + ".png";
     }
 
     @Override

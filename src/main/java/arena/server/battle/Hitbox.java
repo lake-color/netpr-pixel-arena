@@ -2,12 +2,13 @@ package arena.server.battle;
 
 import arena.common.Game;
 
-// 판정 모양 세 가지: 원, 사각형, 굵은 선분. 상대 몸통 사각형(중심 ± BODY_HALF)과 겹치면 true
+// 판정 모양 세 가지: 원, 사각형, 굵은 선분. 상대 몸통 사각형 (중심 ± BODY_HALF)과 겹치면 true
 // - 쓰러진 대상은 안 맞음
 public final class Hitbox {
     private Hitbox() {
     }
 
+    // 원
     public static boolean circle(double cx, double cy, double r, Fighter f) {
         if (f.hp() <= 0) return false;
         double dx = cx - clamp(cx, f.x() - Game.BODY_HALF_W, f.x() + Game.BODY_HALF_W);
@@ -33,6 +34,7 @@ public final class Hitbox {
         return false;
     }
 
+    // v 를 min~max 안으로 자름 (원 판정에서 몸통 사각형의 가장 가까운 점 구할 때 등)
     public static double clamp(double v, double min, double max) {
         return Math.max(min, Math.min(max, v));
     }

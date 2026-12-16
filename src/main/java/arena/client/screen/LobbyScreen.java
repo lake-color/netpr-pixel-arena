@@ -17,11 +17,11 @@ public abstract class LobbyScreen extends Screen {
     protected LobbyScreen(App app, int tab) {
         this.app = app;
         keys = button(new Rectangle(312, 18, 88, 44), "keys", app::openKeys);
-        sound = button(new Rectangle(406, 18, 98, 43), "sound_on", app::toggleMuted);
+        sound = button(new Rectangle(406, 18, 98, 43), "sound_on", app.settings()::toggleMuted);
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
             Button tabButton = button(new Rectangle(11 + i * 170, 938, 166, 42), TABS[i], () -> app.showTab(index));
-            tabButton.on = i == tab; // 지금 탭은 눌린 그림
+            tabButton.on = i == tab;
         }
     }
 
@@ -40,8 +40,8 @@ public abstract class LobbyScreen extends Screen {
     @Override
     protected final void draw(Graphics2D g) {
         image(g, "ui/main/bg.png", 0, 0, W, H);
-        image(g, "ui/main/face/" + app.character() + ".png", 22, 21, 40, 40);
-        text(g, app.nickname(), 72, 47, Assets.font(16, true), Assets.GOLD, LEFT);
+        image(g, "ui/main/face/" + app.settings().character() + ".png", 22, 21, 40, 40);
+        text(g, app.settings().nickname(), 72, 47, Assets.font(16, true), Assets.GOLD, LEFT);
         image(g, panel(), 10, 80, 508, 850);
         drawPanel(g);
         text(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.GOLD, CENTER);
