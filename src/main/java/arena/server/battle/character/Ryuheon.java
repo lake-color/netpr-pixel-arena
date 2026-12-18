@@ -81,6 +81,8 @@ public final class Ryuheon extends Fighter {
         double step = s.get("speed") / Game.TICK_RATE;
         for (Dagger d : List.copyOf(flying)) {
             d.t = Math.min(1, d.t + step / d.length());
+
+            // 적중 판정 및 처리 (비도마다 한 번)
             if (!d.hit && Hitbox.circle(d.x(), d.y(), s.get("radius"), t)) {
                 d.hit = true;
                 b.damage(this, t, s.id(), s.damage(), d.x(), d.y());
@@ -109,6 +111,8 @@ public final class Ryuheon extends Fighter {
         double backMs = d.length() / s.get("speed") * 1000;
         b.effect(EffectKind.RYUHEON_RETURN, slot, d.toX, d.toY, d.fromX, d.fromY, s.get("lineWidth"), backMs);
         Fighter t = b.opponent(this);
+
+        // 적중 판정 및 처리
         if (!Hitbox.line(d.toX, d.toY, d.fromX, d.fromY, s.get("lineWidth"), t)) return;
         b.damage(this, t, s.id(), (int) s.get("returnDamage"), t.x(), t.y());
         double dx = (d.fromX - d.toX) / d.length(); // 돌아오는 방향(길이 1)
@@ -143,6 +147,8 @@ public final class Ryuheon extends Fighter {
                 hit |= Hitbox.circle(cx, cy, r, t);
             }
         }
+
+        // 적중 판정 및 처리
         if (hit) b.damage(this, t, u.id(), u.damage(), t.x(), t.y());
     }
 

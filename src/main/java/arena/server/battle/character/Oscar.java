@@ -57,6 +57,7 @@ public final class Oscar extends Fighter {
         GameData.Skill u = ultSkill();
         Fighter t = b.opponent(this);
 
+        // 적중 처리, 상태이상 적용
         if (t.hp() <= 0) return; // 상대가 쓰러졌으면 건너뜀
         b.damage(this, t, u.id(), (int) u.get("tickDamage"), t.x(), t.y());
         t.apply(Status.SLOW, u.get("tickMs") + 50, u.get("slowPercent") / 100);

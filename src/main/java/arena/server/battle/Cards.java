@@ -49,6 +49,8 @@ final class Cards {
         double r = p.skill.get("explodeRadius");
         b.effect(EffectKind.EXPLODE, p.owner.slot, p.x, p.y, p.x, p.y, r, 350);
         Fighter t = b.opponent(p.owner);
+
+        // 적중 판정 및 처리
         if (Hitbox.circle(p.x, p.y, r, t)) b.damage(p.owner, t, p.skill.id(), p.skill.damage(), p.x, p.y);
     }
 
@@ -59,6 +61,8 @@ final class Cards {
         b.warn(EffectKind.METEOR_WARN, f.slot, p.x(), p.y(), p.x(), p.y(), r, s.get("delayMs"), () -> {
             b.effect(EffectKind.METEOR_IMPACT, f.slot, p.x(), p.y(), p.x(), p.y(), r, 450);
             Fighter t = b.opponent(f);
+
+            // 적중 판정 및 처리
             if (Hitbox.circle(p.x(), p.y(), r, t)) b.damage(f, t, s.id(), s.damage(), p.x(), p.y());
         });
     }

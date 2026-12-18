@@ -33,6 +33,8 @@ public final class Nova extends Fighter {
         b.effect(EffectKind.NOVA_LASER, slot, x(), gunY, aim.x(), aim.y(), 0, 300);
         b.effect(blast, slot, aim.x(), aim.y(), aim.x(), aim.y(), radius, 300);
         Fighter t = b.opponent(this);
+
+        // 적중 판정 및 처리
         int damage = (int) Math.round(basicSkill().damage() * (1 + ultPercent("basicDamagePercent")));
         if (Hitbox.circle(aim.x(), aim.y(), radius, t)) b.damage(this, t, basicSkill().id(), damage, aim.x(), aim.y());
     }

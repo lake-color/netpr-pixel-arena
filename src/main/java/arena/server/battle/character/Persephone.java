@@ -69,6 +69,8 @@ public final class Persephone extends Fighter {
         GameData.Skill u = ultSkill();
         b.effect(EffectKind.PERSEPHONE_SLASH, slot, 0, y1, Game.FIELD_W, y2, w, 350);
         Fighter t = b.opponent(this);
+
+        // 적중 판정 및 처리, 상태이상 적용
         if (!Hitbox.line(0, y1, Game.FIELD_W, y2, w, t)) return;
         b.damage(this, t, u.id(), (int) u.get("slashDamage"), t.x(), t.y());
         t.apply(Status.SLOW, u.get("slowMs"), u.get("slowPercent") / 100);
@@ -85,6 +87,8 @@ public final class Persephone extends Fighter {
         b.warn(EffectKind.PERSEPHONE_FINAL_WARN, slot, 0, top, Game.FIELD_W, bottom, h, u.get("finalWarnMs"), () -> {
             b.effect(EffectKind.PERSEPHONE_FINAL, slot, 0, top, Game.FIELD_W, bottom, h, 600);
             Fighter t = b.opponent(this);
+
+            // 적중 판정 및 처리
             if (Hitbox.rect(0, top, Game.FIELD_W, bottom, t)) b.damage(this, t, u.id(), u.damage(), t.x(), t.y());
 
             // 궁극기 종료 처리
