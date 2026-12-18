@@ -51,13 +51,13 @@ public final class Nazar extends Fighter {
     // 실 연결 중: 반사(다시 반사 안 됨) + 피해 줄이기
     @Override
     protected int incoming(Fighter attacker, String skillId, int amount, Battle b) {
-        if (linkLeft <= 0 || attacker == this) return amount;
+        if (linkLeft <= 0) return amount;
         GameData.Skill u = ultSkill();
         int reflect = (int) Math.round(amount * u.get("reflectPercent") / 100);
         boolean isReflection = skillId.equals(u.id()); // 이미 반사처리 된 피해인지 판정
 
         // 무한 반사 방지 및 피해감소 처리 (ignoreBelow 이하 데미지면 0 데미지)
-        if (reflect > 0 && attacker.hp() > 0 && !isReflection) b.damage(this, attacker, u.id(), reflect, attacker.x(), attacker.y());
+        if (!isReflection) b.damage(this, attacker, u.id(), reflect, attacker.x(), attacker.y());
         int reduced = (int) Math.round(amount * (1 - u.get("reductionPercent") / 100));
         return reduced <= u.get("ignoreBelow") ? 0 : reduced;
     }

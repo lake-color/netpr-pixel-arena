@@ -38,7 +38,6 @@ final class Hud {
         long seconds = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0));
         g.drawImage(Assets.image(seconds <= 30 ? "ui/battle/hud_warn.png" : "ui/battle/hud.png"), 0, 0, width, HEIGHT, null);
         clock(g, seconds, timeLeftMs);
-        if (me == null) return;
         int hpW = width - PAD * 2 - TIME_W - 8;
         hpBar(g, me, PAD, hpW, trail);
         g.drawImage(Assets.image("ui/battle/hud_top.png"), 0, 0, width, HEIGHT, null);
@@ -172,6 +171,6 @@ final class Hud {
     }
 
     static double ratio(int v, int max) {
-        return max <= 0 ? 0 : Math.max(0, Math.min(1, v / (double) max));
+        return Math.max(0, Math.min(1, v / (double) max));
     }
 }

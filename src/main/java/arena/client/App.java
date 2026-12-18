@@ -15,11 +15,9 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
-import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
-import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -93,11 +91,7 @@ public final class App {
         frame.pack();
         frame.setLocation(screen.x + (screen.width - frame.getWidth()) / 2 + keys.player * 40, screen.y);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        try {
-            frame.setIconImage(ImageIO.read(new File("assets/ui/app_icon.png")));
-        } catch (IOException noIcon) {
-            // 기본 아이콘
-        }
+        frame.setIconImage(Assets.image("ui/app_icon.png"));
         frame.setVisible(true);
     }
 

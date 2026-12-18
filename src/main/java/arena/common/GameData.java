@@ -41,10 +41,9 @@ public final class GameData {
             return text("projectile");
         }
 
-        // #RRGGBB, 없으면 0
+        // #RRGGBB (카드만)
         public int color() {
-            String c = text("color");
-            return c == null ? 0 : Integer.parseInt(c.substring(1), 16);
+            return Integer.parseInt(text("color").substring(1), 16);
         }
 
         public int damage() {
@@ -92,9 +91,7 @@ public final class GameData {
 
     private static Properties read(String name) {
         Properties p = new Properties();
-        InputStream file = GameData.class.getResourceAsStream("/data/" + name + ".properties");
-        if (file == null) throw new IllegalStateException("데이터 파일이 없음: " + name);
-        try (InputStream in = file) {
+        try (InputStream in = GameData.class.getResourceAsStream("/data/" + name + ".properties")) {
             p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new IllegalStateException("데이터 파일을 못 읽음: " + name, e);

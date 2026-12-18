@@ -172,7 +172,7 @@ public final class BattleScreen extends Screen {
         Game.PlayerView mine = state.player(me);
         Graphics2D bottom = (Graphics2D) g.create();
         bottom.translate(0, ARENA_H);
-        double myTrail = mine == null ? 0 : field.hpTrail(me, Hud.ratio(mine.hp(), mine.maxHp()), now);
+        double myTrail = field.hpTrail(me, Hud.ratio(mine.hp(), mine.maxHp()), now);
         hud.draw(bottom, mine, state.timeLeftMs(), myTrail);
         bottom.dispose();
         Overlay.redEdge(g, mine, field.hurt(now), now);
