@@ -57,9 +57,13 @@ final class OscarFx extends Fx {
         double cy = top + h / 2;
         float t = e.progress();
         double fade = Math.min(1, Math.min(t / 0.06, (1 - t) / 0.1)); // 처음 6% 동안 나타나고 마지막 10% 동안 사라짐
+
+        // 바닥
         g.setPaint(new RadialGradientPaint((float) cx, (float) cy, (float) Math.max(w, h) * 0.7f, new float[]{0f, 1f},
                 new Color[]{Assets.color("field_center", 90 * fade / 255.0), Assets.color("field_edge2", 150 * fade / 255.0)}));
         g.fillRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
+
+        // 마법진 둘 (반대로 돎)
         Graphics2D c = (Graphics2D) g.create();
         c.clipRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
         double pulse = 0.5 + 0.5 * Math.sin(now / 500.0);
@@ -69,6 +73,8 @@ final class OscarFx extends Fx {
         BufferedImage blue = Assets.image(DIR + "field_circle_blue.png"); // 작은 원: 반대로 1.6배 빠르게
         drawRotated(c, purple, cx, cy, size, Math.cos(spin), Math.sin(spin), (0.5 + 0.2 * pulse) * fade);
         drawRotated(c, blue, cx, cy, size * 0.55, Math.cos(-spin * 1.6), Math.sin(-spin * 1.6), (0.45 + 0.2 * (1 - pulse)) * fade);
+
+        // 결정 조각
         for (Glint glint : GLINTS) {
             double phase = ((now + glint.delayMs()) % 2700) / 2700.0; // 2.7초마다 떠올랐다 사라짐
             double alpha = Math.max(0, Math.sin(phase * Math.PI * 2)) * 0.85 * fade;

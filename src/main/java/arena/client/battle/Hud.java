@@ -43,6 +43,8 @@ final class Hud {
         g.drawImage(Assets.image("ui/battle/hud_top.png"), 0, 0, width, HEIGHT, null);
         String hpText = me.hp() + " / " + me.maxHp() + (me.shield() > 0 ? "  +" + me.shield() : "");
         Draw.shadowText(g, hpText, PAD + hpW / 2, HP_Y + HP_H - 5, Assets.color("white"), 12, 0.5);
+
+        // 기술 칸 5개
         int boxY = HP_Y + HP_H + 9;
         int boxH = HEIGHT - boxY - 7;
         int boxW = (width - PAD * 2 - 6 * 4) / 5;
@@ -101,6 +103,8 @@ final class Hud {
         int left = me.cooldownLeft().get(i);
         int total = me.cooldownTotal().get(i);
         boolean ready = left == 0;
+
+        // 아이콘 (쿨타임 중엔 흐리게)
         Polygon shape = Draw.chamfer(x, y, w, h, 5);
         Graphics2D art = (Graphics2D) g.create();
         art.clip(shape);
@@ -119,6 +123,8 @@ final class Hud {
         } else {
             Draw.fit(g, "ui/battle/skill_name/" + id + ".png", x + 1, y + h - 13, w - 2, 12);
         }
+
+        // 테두리 + 키 딱지
         g.setColor(ready ? accent(id, ult, basic) : Assets.color("cooling"));
         g.setStroke(new BasicStroke(ready ? 1.5f : 1f));
         g.draw(Draw.chamfer(x, y, w - 1, h - 1, 5));
@@ -157,6 +163,8 @@ final class Hud {
         g.setColor(Assets.color("muted"));
         String hp = foe == null ? "???" : foe.hp() + " / " + foe.maxHp();
         g.drawString(hp, bx + bw - g.getFontMetrics().stringWidth(hp), 14);
+
+        // 막대 (숨었으면 없음)
         if (foe == null) return;
         g.setColor(Assets.color("foe_trail"));
         g.fillRect(bx, barY, (int) (bw * trail), barH);
@@ -170,6 +178,7 @@ final class Hud {
         g.drawRect(bx, barY, bw - 1, barH - 1);
     }
 
+    // v / max 를 0~1 로
     static double ratio(int v, int max) {
         return Math.max(0, Math.min(1, v / (double) max));
     }

@@ -42,6 +42,7 @@ public final class Oscar extends Fighter {
         b.effect(EffectKind.OSCAR_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 300);
     }
 
+    // 궁극기: 상대 진영에 역장, tickMs 마다 pulse
     @Override
     protected void ultimate(Battle b) {
         GameData.Skill u = ultSkill();

@@ -74,6 +74,7 @@ public final class Sprites {
         return Arrays.stream(motion(character).getProperty(name).split(",")).mapToInt(Integer::parseInt).toArray();
     }
 
+    // 캐릭터 동작 시간 파일 (한 번 읽고 기억)
     private static Properties motion(String character) {
         return MOTIONS.computeIfAbsent(character, c -> {
             Properties p = new Properties();

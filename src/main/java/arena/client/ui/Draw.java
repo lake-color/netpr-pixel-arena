@@ -23,6 +23,7 @@ public final class Draw {
     private Draw() {
     }
 
+    // 그림을 그 자리·크기로
     public static void image(Graphics2D g, String path, int x, int y, int w, int h) {
         g.drawImage(Assets.image(path), x, y, w, h, null);
     }

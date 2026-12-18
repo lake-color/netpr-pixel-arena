@@ -22,6 +22,7 @@ public final class TitleScreen extends Screen {
         sound(new Rectangle(422, 8, 98, 43));
     }
 
+    // 접속·닉네임 오류 글자
     public void showError(String text) {
         error = text;
     }
@@ -32,6 +33,7 @@ public final class TitleScreen extends Screen {
         placeField(field, new Rectangle(202, 632, 174, 35));
     }
 
+    // 배경·판 + 오류 글자
     @Override
     protected void draw(Graphics2D g) {
         Draw.image(g, "ui/title_bg.png", -14, 0, 557, H); // 원본 940×1672 비율 그대로 화면 높이에 맞춤 (양옆 조금 잘림)

@@ -88,6 +88,7 @@ public final class Keys {
         startHook();
     }
 
+    // 키 이름 (모르는 키는 16진수)
     public static String keyName(int key) {
         return NAMES.getOrDefault(key, String.format("키 %X", key));
     }
@@ -105,11 +106,13 @@ public final class Keys {
         return keyName(keyOf(a));
     }
 
+    // 행동 키 바꾸고 저장
     public void bind(Action a, int key) {
         boundKeys[a.ordinal()] = key;
         prefs.putInt(a.name(), key);
     }
 
+    // 기본 키로 되돌림
     public void reset() {
         for (Action a : Action.values()) bind(a, DEFAULTS[player][a.ordinal()]);
     }
@@ -119,6 +122,7 @@ public final class Keys {
         return Arrays.stream(boundKeys).filter(k -> k == keyOf(a)).count() > 1;
     }
 
+    // 겹치는 키가 하나라도 있나
     public boolean anyDuplicated() {
         return Arrays.stream(boundKeys).distinct().count() < boundKeys.length;
     }
@@ -137,10 +141,12 @@ public final class Keys {
         return bits;
     }
 
+    // 그 키를 누르고 있나
     public synchronized boolean isHeld(int key) {
         return held.contains(key);
     }
 
+    // 훅이 부름: 누른 키 기록, 키 설정 창이 기다리면 넘김
     private synchronized void keyEvent(int key, boolean down) {
         if (!down) {
             held.remove(key);

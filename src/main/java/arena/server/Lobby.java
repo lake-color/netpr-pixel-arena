@@ -39,6 +39,7 @@ public final class Lobby {
             this.name = name;
         }
 
+        // 방 상태 메시지 (사람·캐릭터·준비)
         Net.RoomState state() {
             List<Net.RoomPlayer> list = new ArrayList<>();
             for (Player p : players) list.add(new Net.RoomPlayer(p.nickname, p.loadout.characterId(), ready.contains(p)));
@@ -56,11 +57,13 @@ public final class Lobby {
         this.data = data;
     }
 
+    // 새 접속: 받은 메시지는 receive, 끊기면 disconnect
     public void connect(Connection conn) {
         Player p = new Player(conn);
         conn.start(msg -> receive(p, msg), () -> disconnect(p));
     }
 
+    // 받은 메시지 처리 (닉네임 정하기 전에는 Hello 만)
     private synchronized void receive(Player p, Net.Msg msg) {
         if (p.nickname == null && !(msg instanceof Net.Hello)) return;
         switch (msg) {
@@ -84,6 +87,7 @@ public final class Lobby {
         }
     }
 
+    // 닉네임 정하기, 문제 있으면 오류
     private void hello(Player p, String name) {
         String nick = name == null ? "" : name.strip();
         String error = nicknameError(p, nick);
@@ -113,6 +117,7 @@ public final class Lobby {
         return error == null;
     }
 
+    // 빠른 매칭 대기열에 넣고 두 명이면 경기 시작
     private void joinQueue(Player p, Net.Loadout l) {
         if (!check(p, l)) return;
         p.loadout = l;
@@ -122,16 +127,19 @@ public final class Lobby {
         if (queue.size() >= 2) start(queue.remove(0), queue.remove(0));
     }
 
+    // 대기열에서 빼기
     private void leaveQueue(Player p) {
         if (queue.remove(p)) p.conn.send(new Net.Queued(false));
     }
 
+    // 방 목록 메시지
     private Net.RoomList roomList() {
         List<Net.RoomSummary> list = new ArrayList<>();
         for (Room r : rooms.values()) list.add(new Net.RoomSummary(r.id, r.name, r.players.get(0).nickname, r.players.size()));
         return new Net.RoomList(list);
     }
 
+    // 방 만들고 들어감
     private void createRoom(Player p, String name, Net.Loadout l) {
         if (!check(p, l)) return;
         String title = name == null || name.isBlank() ? p.nickname + "의 방" : name.strip();
@@ -142,6 +150,7 @@ public final class Lobby {
         Server.log("방 생성 #" + r.id + " " + title + " (" + p.nickname + ")");
     }
 
+    // 방 들어가기 (빈자리 있을 때)
     private void joinRoom(Player p, int id, Net.Loadout l) {
         Room r = rooms.get(id);
         if (r == null || r.players.size() >= 2) {
@@ -153,6 +162,7 @@ public final class Lobby {
         broadcastRoomList();
     }
 
+    // 방에 넣고 방 사람들에게 알림
     private void enter(Player p, Room r, Net.Loadout l) {
         p.loadout = l;
         p.room = r;
@@ -160,13 +170,16 @@ public final class Lobby {
         broadcast(r);
     }
 
+    // 준비 켜기·끄기, 둘 다 준비하면 경기 시작
     private void ready(Player p, boolean on) {
         Room r = p.room;
         if (r == null) return;
         if (on) r.ready.add(p);
         else r.ready.remove(p);
         broadcast(r);
-        if (r.ready.size() < 2) return; // 둘 다 준비하면 시작
+        if (r.ready.size() < 2) return;
+
+        // 둘 다 준비: 방 닫고 경기 시작
         rooms.remove(r.id);
         for (Player q : r.players) {
             q.room = null;
@@ -176,6 +189,7 @@ public final class Lobby {
         broadcastRoomList();
     }
 
+    // 방 나가기, 비면 방 없앰
     private void leaveRoom(Player p) {
         Room r = p.room;
         if (r == null) return;
@@ -196,20 +210,24 @@ public final class Lobby {
         }
     }
 
+    // 방 사람들에게 방 상태
     private void broadcast(Room r) {
         for (Player q : r.players) q.conn.send(new Net.Room(r.state()));
     }
 
+    // 경기 시작
     private void start(Player a, Player b) {
         new Match(data, a, b, this::finished).start();
         Server.log("경기 시작 " + a.nickname + " vs " + b.nickname);
     }
 
+    // 경기가 끝나면 Match 가 부름
     private synchronized void finished(Player a, Player b) {
         a.match = null;
         b.match = null;
     }
 
+    // 끊김: 대기열·방에서 빼고, 경기 중이면 기권 처리
     private synchronized void disconnect(Player p) {
         leaveQueue(p);
         leaveRoom(p);

@@ -55,6 +55,7 @@ public final class Assets {
         });
     }
 
+    // 맑은 고딕
     public static Font font(int size, boolean bold) {
         return new Font("Malgun Gothic", bold ? Font.BOLD : Font.PLAIN, size);
     }

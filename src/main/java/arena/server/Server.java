@@ -16,6 +16,7 @@ public final class Server {
     private Server() {
     }
 
+    // 서버 시작: 접속을 받을 때마다 Lobby 에 넘김
     public static void main(String[] args) throws IOException {
         Lobby lobby = new Lobby(GameData.load()); // 게임데이터 로드
 
@@ -29,6 +30,7 @@ public final class Server {
         }
     }
 
+    // 시각을 붙여 로그 출력
     public static void log(String text) {
         System.out.println("[" + LocalTime.now().format(TIME) + "] " + text);
     }

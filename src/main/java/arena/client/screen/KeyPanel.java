@@ -47,6 +47,7 @@ public final class KeyPanel extends JPanel {
     private Action waiting;
     private JDialog dialog;
 
+    // 키 줄 8개 + 초기화 버튼 + 안내 글자
     public KeyPanel(App app) {
         this.app = app;
         this.keys = app.keys();
@@ -62,6 +63,8 @@ public final class KeyPanel extends JPanel {
             if (i == 4) addWide(heading("skill"), k, new Insets(12, 0, 4, 4));
             addKeyRow(i, k);
         }
+
+        // 아래: 초기화 버튼, 안내 글자
         JButton reset = button("reset");
         reset.addActionListener(e -> {
             keys.reset();
@@ -108,6 +111,7 @@ public final class KeyPanel extends JPanel {
         k.gridy++;
     }
 
+    // 키 설정 창 띄우기 (창은 처음 한 번 만듦)
     public void open(JComponent near) {
         if (dialog == null) {
             dialog = new JDialog(SwingUtilities.getWindowAncestor(near), "키 설정", Dialog.ModalityType.MODELESS);
@@ -136,18 +140,23 @@ public final class KeyPanel extends JPanel {
         }
         buttons.forEach(b -> b.setEnabled(!locked));
         lockNote.setText(locked ? "매칭 대기 또는 방에 있는 동안에는 바꿀 수 없습니다." : " ");
+
+        // 키 이름 (겹치면 빨강)
         for (Action a : ORDER) {
             if (a == waiting) continue; // "키를 누르세요" 그대로
             JLabel cap = caps.get(a);
             cap.setText(keys.keyName(a));
             cap.setForeground(keys.duplicated(a) ? Assets.color("warn") : Assets.color("text"));
         }
+
+        // 충돌 안내
         boolean clash = keys.anyDuplicated();
         status.setForeground(clash ? Assets.color("warn") : Assets.color("muted"));
         status.setText(clash ? "같은 키를 쓰는 행동이 있습니다 (빨간색)." : "키 충돌 없음");
         repaint();
     }
 
+    // 변경 버튼: 다음 키를 기다림 (Esc = 취소)
     private void beginCapture(Action a) {
         cancelCapture();
         waiting = a;
@@ -161,12 +170,14 @@ public final class KeyPanel extends JPanel {
         }));
     }
 
+    // 키 기다림 취소
     private void cancelCapture() {
         keys.captureNextKey(null);
         waiting = null;
         refresh();
     }
 
+    // 글자 라벨
     private static JLabel label(String s, boolean bold, int size, Color color) {
         JLabel l = new JLabel(s);
         l.setFont(Assets.font(size, bold));

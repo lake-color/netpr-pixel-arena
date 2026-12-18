@@ -41,12 +41,15 @@ public abstract class Screen extends JComponent {
         this(app, tab, W, H);
     }
 
+    // 로비 탭이면 위 버튼·아래 탭 만들기 + 마우스 처리
     protected Screen(App app, int tab, int canvasW, int canvasH) {
         this.app = app;
         this.lobby = tab >= 0;
         this.canvasW = canvasW;
         this.canvasH = canvasH;
         setLayout(null);
+
+        // 로비 틀 버튼: 키 설정, 소리, 탭 3개
         if (lobby) {
             keys = button(new Rectangle(312, 18, 88, 44), "keys", app::openKeys);
             sound(new Rectangle(406, 18, 98, 43));
@@ -55,6 +58,8 @@ public abstract class Screen extends JComponent {
                 button(new Rectangle(11 + i * 170, 938, 166, 42), TABS[i], () -> app.showTab(index)).on = i == tab;
             }
         }
+
+        // 마우스: 위치는 캔버스 좌표로 바꿔서
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -80,6 +85,7 @@ public abstract class Screen extends JComponent {
         addMouseMotionListener(mouse);
     }
 
+    // 화면 그리기 (캔버스 좌표)
     protected abstract void draw(Graphics2D g);
 
     // 자식이 덮어쓰면 super.frame() 도 부름 (소리·키 설정 버튼)
@@ -88,6 +94,7 @@ public abstract class Screen extends JComponent {
         if (keys != null) keys.enabled = !app.busy(); // 대기열·방에서는 키 설정 못 바꿈
     }
 
+    // 마우스가 움직임 (캔버스 좌표)
     protected void mouseMoved(Point p) {
     }
 
@@ -95,6 +102,7 @@ public abstract class Screen extends JComponent {
     protected void mouseClicked(Point p) {
     }
 
+    // 버튼 만들어 목록에 넣음
     protected Button button(Rectangle bounds, String name, Runnable action) {
         Button b = new Button(bounds, name, action);
         buttons.add(b);
@@ -106,11 +114,13 @@ public abstract class Screen extends JComponent {
         sound = button(bounds, "sound_on", app.settings()::toggleMuted);
     }
 
+    // 마우스 아래 버튼 표시
     private void hover(Point p) {
         for (Button b : buttons) b.hover = b.visible && b.bounds.contains(p);
         mouseMoved(p);
     }
 
+    // 뗀 자리 버튼 실행, 버튼이 아니면 mouseClicked
     private void release(Point p) {
         for (Button b : buttons) {
             boolean clicked = b.clicked();
@@ -136,6 +146,7 @@ public abstract class Screen extends JComponent {
         return new Rectangle((int) (ox + r.x * s), (int) (oy + r.y * s), (int) (r.width * s), (int) (r.height * s));
     }
 
+    // 마우스 위치 → 캔버스 좌표
     private Point toCanvas(MouseEvent e) {
         double s = scale();
         int x = (int) ((e.getX() - (getWidth() - canvasW * s) / 2) / s);
@@ -143,6 +154,7 @@ public abstract class Screen extends JComponent {
         return new Point(x, y);
     }
 
+    // 캔버스를 창 크기에 맞게 키워 그림
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
@@ -156,6 +168,8 @@ public abstract class Screen extends JComponent {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // 로비 틀 → 화면 → 버튼
         if (lobby) drawLobby(g);
         draw(g);
         for (Button b : buttons) {

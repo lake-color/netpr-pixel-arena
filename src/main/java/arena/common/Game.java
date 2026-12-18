@@ -30,10 +30,12 @@ public final class Game {
 
         public static final List<Action> CARDS = List.of(CARD_1, CARD_2, CARD_3);
 
+        // 이 행동의 비트
         public int bit() {
             return 1 << ordinal();
         }
 
+        // keys 에 이 행동이 눌려 있나
         public boolean in(int keys) {
             return (keys & bit()) != 0;
         }
@@ -48,6 +50,7 @@ public final class Game {
         return slot == 0 ? 1 : -1;
     }
 
+    // 월드 좌표 → 내 화면 좌표 (슬롯 1 은 뒤집음)
     public static double viewX(int me, double x) {
         return me == 0 ? x : FIELD_W - x;
     }
@@ -76,6 +79,7 @@ public final class Game {
     public record Snapshot(int timeLeftMs, int freezeLeftMs, List<PlayerView> players,
                            List<ProjectileView> projectiles, List<EffectView> effects, List<CutinView> cutins)
             implements Serializable {
+        // 그 슬롯 플레이어, 숨어서 빠졌으면 null
         public PlayerView player(int slot) {
             for (PlayerView p : players) {
                 if (p.slot() == slot) return p;

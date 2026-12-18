@@ -15,6 +15,7 @@ public final class GameData {
 
     // 기술 하나: 파일의 "<앞말><id>.<키>=값" 을 필요할 때 바로 읽음 (예: card.fireball.damage=12)
     public record Skill(String id, Properties file, String prefix) {
+        // 키의 글자 값, 없으면 null
         public String text(String key) {
             return file.getProperty(prefix + key);
         }
@@ -60,6 +61,7 @@ public final class GameData {
     private final List<String> characterIds;
     private final List<String> cardIds;
 
+    // 세 파일에서 기술·카드·캐릭터 목록 만들기
     private GameData(Properties skillFile, Properties cardFile, Properties characterFile) {
         for (String id : list(skillFile, "skills")) skills.put(id, new Skill(id, skillFile, "skill." + id + "."));
         cardIds = list(cardFile, "cards");
@@ -68,6 +70,7 @@ public final class GameData {
         for (String id : characterIds) characters.put(id, character(characterFile, id));
     }
 
+    // 데이터 파일 세 개를 읽어 만듦
     public static GameData load() {
         return new GameData(read("character_skills"), read("cards"), read("characters"));
     }
@@ -77,6 +80,7 @@ public final class GameData {
         return List.of(p.getProperty(key).split(","));
     }
 
+    // 캐릭터 한 명 읽기
     private static Character character(Properties p, String id) {
         String k = "character." + id + ".";
         int maxHp = Integer.parseInt(p.getProperty(k + "maxHp"));
@@ -85,6 +89,7 @@ public final class GameData {
                 p.getProperty(k + "basicAttack"), p.getProperty(k + "ultimate"));
     }
 
+    // data/<name>.properties 읽기
     private static Properties read(String name) {
         Properties p = new Properties();
         try (InputStream in = GameData.class.getResourceAsStream("/data/" + name + ".properties")) {

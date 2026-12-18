@@ -38,6 +38,7 @@ public final class CardScreen extends Screen {
         return i < SLOTS ? app.settings().deck().get(i) : app.data().cardIds().get(i - SLOTS);
     }
 
+    // 마우스 아래 카드
     @Override
     protected void mouseMoved(Point p) {
         hovered = -1;
@@ -46,6 +47,7 @@ public final class CardScreen extends Screen {
         }
     }
 
+    // 카드 두 번 눌러 바꾸기
     @Override
     protected void mouseClicked(Point p) {
         boolean bothInList = picked >= SLOTS && hovered >= SLOTS; // 목록끼리는 바꿀 게 없으니 고른 것만 옮김
@@ -71,6 +73,7 @@ public final class CardScreen extends Screen {
         app.settings().saveDeck();
     }
 
+    // 덱·목록 카드 + 아래 설명
     @Override
     protected void draw(Graphics2D g) {
         Draw.image(g, "ui/main/cards.png", PANEL);
@@ -85,6 +88,8 @@ public final class CardScreen extends Screen {
             else if (i == hovered) Draw.image(g, "ui/main/" + kind + "_hover.png", r);
             if (deck) drawKey(g, i, r);
         }
+
+        // 아래 설명 (올린 카드, 없으면 고른 카드)
         int shown = hovered >= 0 ? hovered : picked;
         if (shown < 0) {
             Draw.text(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.color("sub"), Draw.LEFT);

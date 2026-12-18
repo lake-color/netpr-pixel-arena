@@ -56,6 +56,7 @@ public abstract class Fighter {
     private int keys;
     private int tapped; // 틱 사이에 눌렀다 뗀 키
 
+    // 기술 칸 만들기, 시작 자리·체력
     protected Fighter(int slot, GameData data, Net.Loadout loadout) {
         this.slot = slot;
         this.info = data.character(loadout.characterId());
@@ -82,7 +83,7 @@ public abstract class Fighter {
     protected void statusEnded(Status s, Battle b) {
     }
 
-    // 늘 떠 있는 이펙트(페르세포네 밤·왕좌, 나자르 실, 류헌 날아가는 비도)
+    // 늘 떠 있는 이펙트 (밤·왕좌, 실, 날아가는 비도)
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
     }
 
@@ -120,6 +121,7 @@ public abstract class Fighter {
         shield = amount;
     }
 
+    // 상태 효과 걸기
     public void apply(Status s, double ms, double value) {
         Applied now = statuses.get(s);
         if (s == Status.ROOT && now != null && now.left > ms) return; // 속박은 긴 쪽
@@ -135,6 +137,7 @@ public abstract class Fighter {
         return statuses.containsKey(s);
     }
 
+    // 상태 효과 값, 안 걸렸으면 0
     public double value(Status s) {
         Applied a = statuses.get(s);
         return a == null ? 0 : a.value;
@@ -144,11 +147,13 @@ public abstract class Fighter {
         return has(Status.HIDDEN);
     }
 
+    // 받은 키 (틱 사이에 눌렀다 뗀 키도 기억)
     void input(int newKeys) {
         tapped |= newKeys & ~keys;
         keys = newKeys;
     }
 
+    // 이번 틱에 눌렀나
     private boolean pressed(Action a) {
         return a.in(keys | tapped);
     }
@@ -177,6 +182,7 @@ public abstract class Fighter {
         tapped = 0;
     }
 
+    // 상태 효과 시간 줄이기, 끝나면 statusEnded
     void tickStatuses(double dtMs, Battle b) {
         for (Status s : List.copyOf(statuses.keySet())) {
             Applied a = statuses.get(s);
@@ -187,10 +193,12 @@ public abstract class Fighter {
         }
     }
 
+    // 속박·왕좌 중엔 못 움직임
     private boolean canMove() {
         return !has(Status.ROOT) && !has(Status.CHANNELING);
     }
 
+    // 누르는 방향으로 이동 (가속·둔화 반영)
     private void move(double dt) {
         Battle.Point dir = direction();
         if (dir == null || !canMove()) return;
@@ -245,6 +253,7 @@ public abstract class Fighter {
         return 0;
     }
 
+    // 기본 공격 시전 시간이 다 되면 basicAttack
     private void tickCast(double dtMs, Battle b) {
         if (castLeft < 0) return;
         castLeft -= dtMs;
@@ -253,6 +262,7 @@ public abstract class Fighter {
         if (hp > 0) basicAttack(b);
     }
 
+    // 카드 사용 (쿨타임이 찼고 쓸 수 있으면)
     private void tryCard(Slot card, Battle b) {
         if (hp <= 0 || card.left > 0 || !Cards.use(this, card.skill, b)) return;
         startCooldown(card, card.skill.cooldownMs());
@@ -292,6 +302,7 @@ public abstract class Fighter {
         hp = Math.max(0, hp - (amount - absorbed));
     }
 
+    // 클라이언트에 보낼 내 모습
     Game.PlayerView view() {
         List<String> ids = new ArrayList<>();
         List<Integer> left = new ArrayList<>();
@@ -319,6 +330,7 @@ public abstract class Fighter {
         statusEffect(out, Status.BARRIER, EffectKind.BARRIER, slot);
     }
 
+    // 걸린 상태 하나를 이펙트로
     private void statusEffect(List<Game.EffectView> out, Status s, EffectKind kind, int owner) {
         Applied a = statuses.get(s);
         if (a == null) return;

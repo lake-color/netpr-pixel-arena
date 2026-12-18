@@ -30,6 +30,8 @@ public final class Effects {
             f.snap = s;
             f.now = now;
         }
+
+        // 이펙트마다 주인 그림 클래스로
         for (Game.EffectView v : s.effects()) {
             if (v.kind().ground != ground) continue;
             Fx.Effect e = new Fx.Effect(v.kind(), v.owner(), Game.viewX(me, v.x()), Game.viewY(me, v.y()),

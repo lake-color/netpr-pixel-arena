@@ -53,11 +53,13 @@ public final class BattleScreen extends Screen {
         return System.currentTimeMillis() - startedAt;
     }
 
+    // 서버 상태 받음
     public void onState(Game.Snapshot s) {
         field.onState(s, now());
         state = s;
     }
 
+    // 서버 사건: 동작·소리
     public void onEvent(Net.Event e) {
         field.onEvent(e, now());
         boolean mine = e.slot() == me;
@@ -77,6 +79,7 @@ public final class BattleScreen extends Screen {
         if (knockedOut()) field.shake(endAt, 9);
     }
 
+    // 누가 쓰러져서 끝났나
     private boolean knockedOut() {
         return result.hpLeft().stream().anyMatch(hp -> hp <= 0);
     }
@@ -86,6 +89,7 @@ public final class BattleScreen extends Screen {
         return knockedOut() ? 3500 : 1000;
     }
 
+    // 승리·패배·무승부 글자
     private String outcomeText() {
         return switch (result.outcome(me)) {
             case "win" -> "승리";
@@ -94,6 +98,7 @@ public final class BattleScreen extends Screen {
         };
     }
 
+    // 매 프레임: 동작 시계 → 끝났으면 결과 화면으로, 아니면 소리·키 보내기·ESC 기권
     @Override
     public void frame() {
         long now = now();
@@ -147,6 +152,7 @@ public final class BattleScreen extends Screen {
         });
     }
 
+    // 전장 → 아래 HUD → 덮는 연출 (상태가 오기 전엔 기다림 글자)
     @Override
     protected void draw(Graphics2D g) {
         if (state == null) {
@@ -155,12 +161,16 @@ public final class BattleScreen extends Screen {
         }
         long now = now();
         field.draw(g, state, now);
+
+        // 아래 HUD
         Game.PlayerView mine = state.player(me);
         Graphics2D bottom = (Graphics2D) g.create();
         bottom.translate(0, ARENA_H);
         double myTrail = field.hpTrail(me, Hud.ratio(mine.hp(), mine.maxHp()), now);
         hud.draw(bottom, mine, state.timeLeftMs(), myTrail);
         bottom.dispose();
+
+        // 덮는 연출: 붉은 가장자리 → 컷인 → 상대 체력바 → 시작·끝
         Overlay.redEdge(g, mine, field.hurt(now), now);
         if (!state.cutins().isEmpty()) overlay.ultimate(g, state);
         if (overlay.introStep(now) == 5) {

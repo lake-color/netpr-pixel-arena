@@ -90,6 +90,8 @@ public final class PersephoneFx extends Fx {
         double scale = e.size() / 24;
         int w = (int) Math.round(img.getWidth() * scale);
         int h = (int) Math.round(img.getHeight() * scale);
+
+        // 덩굴 띠를 길이만큼 이어 붙이고 위아래 선
         Graphics2D c = Draw.withAlpha(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
         c.translate((e.x() + e.x2()) / 2, (e.y() + e.y2()) / 2);
         c.rotate(Math.atan2(e.y2() - e.y(), e.x2() - e.x()));

@@ -33,6 +33,7 @@ public final class Battle {
             this.done = done;
         }
 
+        // 지금 진행도를 넣은 이펙트
         Game.EffectView now() {
             float t = (float) (1 - left / total);
             return new Game.EffectView(look.kind(), look.owner(), look.x(), look.y(), look.x2(), look.y2(), look.size(), t);
@@ -78,6 +79,7 @@ public final class Battle {
         fighters = new Fighter[]{create(data, 0, a), create(data, 1, b)};
     }
 
+    // 캐릭터 id → 캐릭터 클래스
     private static Fighter create(GameData data, int slot, Net.Loadout l) {
         return switch (l.characterId()) {
             case "nova" -> new Nova(slot, data, l);
@@ -108,6 +110,7 @@ public final class Battle {
         return (int) Math.max(0, Game.MATCH_MS - elapsed);
     }
 
+    // 한 틱 진행 (궁극기 정지 중이면 정지 처리만)
     public void tick(double dtMs) {
         if (finished()) return;
         if (freezeLeft > 0) {
@@ -115,14 +118,20 @@ public final class Battle {
             return;
         }
         elapsed += dtMs;
+
+        // 캐릭터 행동, 상태 효과 시간
         for (Fighter f : fighters) f.act(dtMs, this);
         for (Fighter f : fighters) f.tickStatuses(dtMs, this);
+
+        // 시간이 다 된 지연 처리 실행
         for (Timer t : List.copyOf(timers)) {
             t.left -= dtMs;
             if (t.left > 0) continue;
             timers.remove(t);
             if (t.done != null) t.done.run();
         }
+
+        // 투사체 이동·적중, 승패 판정
         projectiles.removeIf(p -> !p.tick(dtMs / 1000, this));
         checkFinish();
     }
@@ -135,6 +144,7 @@ public final class Battle {
         if (freezeLeft <= 0) cutins.clear();
     }
 
+    // 승패 판정: 쓰러짐 → 시간 종료
     private void checkFinish() {
         boolean down0 = fighters[0].hp() <= 0;
         boolean down1 = fighters[1].hp() <= 0;
@@ -156,6 +166,7 @@ public final class Battle {
         winner = 1 - loser;
     }
 
+    // 기술 사용 사건, 궁극기면 정지 + 컷인
     public void skillUsed(Fighter f, Skill s, boolean ultimate) {
         events.add(new Event(new Net.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
                 f.hidden()));
@@ -177,6 +188,7 @@ public final class Battle {
         timers.add(new Timer(look, ms, then));
     }
 
+    // ms 뒤 then (안 보이는 지연 처리)
     public void later(double ms, Runnable then) {
         warn(null, 0, 0, 0, 0, 0, 0, ms, then);
     }
@@ -201,6 +213,7 @@ public final class Battle {
         return new Point(x, half.top() + random.nextDouble() * half.height());
     }
 
+    // 상대 진영 y 범위
     public Half enemyHalf(Fighter f) {
         double middle = Game.FIELD_H / 2.0;
         return f.slot == 0 ? new Half(0, middle) : new Half(middle, Game.FIELD_H);
@@ -232,6 +245,7 @@ public final class Battle {
         return out;
     }
 
+    // 이번 틱 사건 비우기 (두 사람에게 다 보낸 뒤)
     public void clearEvents() {
         events.clear();
     }
@@ -251,6 +265,8 @@ public final class Battle {
         for (Timer t : timers) {
             if (t.look != null) effects.add(t.now());
         }
+
+        // 투사체, 컷인
         List<Game.ProjectileView> shots = new ArrayList<>();
         for (Projectile p : projectiles) shots.add(p.view());
         List<Game.CutinView> cuts = new ArrayList<>();
@@ -258,6 +274,7 @@ public final class Battle {
         return new Game.Snapshot(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts);
     }
 
+    // 남은 체력 [슬롯 0, 슬롯 1]
     public List<Integer> hpLeft() {
         return List.of(fighters[0].hp(), fighters[1].hp());
     }

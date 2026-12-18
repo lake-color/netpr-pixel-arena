@@ -29,6 +29,7 @@ public final class MatchScreen extends Screen {
         else app.joinQueue();
     }
 
+    // 서버가 알려 준 대기 상태
     public void onQueue(boolean waiting) {
         queuedAt = waiting ? System.currentTimeMillis() : -1;
     }
@@ -38,6 +39,7 @@ public final class MatchScreen extends Screen {
         return queuedAt >= 0;
     }
 
+    // 얼굴 눌러 캐릭터 고르기
     @Override
     protected void mouseClicked(Point p) {
         if (queued()) return;
@@ -47,6 +49,7 @@ public final class MatchScreen extends Screen {
         }
     }
 
+    // 대기 중이면 버튼을 취소로, 화살표 끔
     @Override
     public void frame() {
         super.frame();
@@ -55,6 +58,7 @@ public final class MatchScreen extends Screen {
         next.enabled = !queued();
     }
 
+    // 캐릭터 판 + 대기 시간
     @Override
     protected void draw(Graphics2D g) {
         Draw.image(g, "ui/main/match_" + app.settings().character() + ".png", PANEL);

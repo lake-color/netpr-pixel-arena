@@ -44,6 +44,7 @@ final class Overlay {
         this.data = data;
     }
 
+    // READY 가 뜨는 시각
     private long readyAt() {
         return start.introMs() - 4L * COUNT_MS;
     }
@@ -63,6 +64,7 @@ final class Overlay {
         bands(g, snap.cutins(), leaving, false);
     }
 
+    // 시작 연출: 매칭 완료! → 두 사람 띠 → READY·3·2·1 → FIGHT!
     void intro(Graphics2D g, long t) {
         int introMs = start.introMs();
         if (t > introMs + 700) return;
@@ -73,6 +75,8 @@ final class Overlay {
             bakedText(g, "fight", W / 2.0, TITLE_Y, scale, alpha);
             return;
         }
+
+        // FIGHT! 전: 어두운 바탕 + 매칭 완료! → 두 사람 띠
         double leaving = t > readyAt() ? Math.min(1, (t - readyAt()) / 400.0) : 0; // READY 부터 띠가 빠짐
         g.setColor(Assets.color("black", 150 * Math.max(0.35, 1 - leaving) / 255.0));
         g.fillRect(0, 0, W, H);
@@ -82,6 +86,8 @@ final class Overlay {
             return;
         }
         if (leaving < 1) versus(g, sinceVersus, leaving);
+
+        // READY·3·2·1
         int step = introStep(t);
         if (step == 0) return;
         long sinceStep = (t - readyAt()) % COUNT_MS;
@@ -187,6 +193,8 @@ final class Overlay {
         double entering = 1 - Draw.easeOut(c.ageMs(), SLIDE_IN_MS); // 1 → 0
         double slide = side * 520 * (leaving - entering); // 520 = 화면 밖까지 밀어낼 거리
         String dir = "characters/" + c.characterId() + "/cutin/";
+
+        // 띠 바탕 + 집중선
         Graphics2D b = bandSpace(g, cy, angle, slide);
         b.clip(new Rectangle2D.Double(-BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick));
         Draw.fit(b, dir + "band.png", -BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick);

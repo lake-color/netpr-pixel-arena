@@ -53,6 +53,7 @@ public final class Ryuheon extends Fighter {
         super(slot, data, loadout);
     }
 
+    // from 에서 dir 방향으로 벽까지 거리
     private static double wallDistance(double from, double dir, double size) {
         if (dir > 0) return (size - from) / dir;
         if (dir < 0) return -from / dir;
@@ -116,6 +117,7 @@ public final class Ryuheon extends Fighter {
         b.effect(EffectKind.RYUHEON_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 300);
     }
 
+    // 궁극기: durationMs 동안 은신
     @Override
     protected void ultimate(Battle b) {
         apply(Status.HIDDEN, ultSkill().get("durationMs"), 0);

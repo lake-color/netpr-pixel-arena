@@ -48,6 +48,7 @@ public final class App {
     private String toast = "";
     private long toastUntil;
 
+    // 화면들 만들고 창 열기, 매 프레임 frame·repaint
     private App(int player) {
         keys = new Keys(player);
         title = new TitleScreen(this);
@@ -151,10 +152,12 @@ public final class App {
         }
     }
 
+    // 키 설정 창
     public void openKeys() {
         keyPanel.open(current);
     }
 
+    // 화면 → 서버 요청 (매칭·방)
     public void joinQueue() {
         if (keysOk()) net.send(new Net.QueueJoin(settings.loadout()));
     }
@@ -204,12 +207,14 @@ public final class App {
         show("result", result);
     }
 
+    // 결과 화면 → 로비 매칭 탭
     public void backToLobby() {
         root.remove(result);
         result = null;
         showTab(1);
     }
 
+    // 서버 메시지 → 화면 (EDT 에서 불림)
     private void receive(Net.Msg msg) {
         switch (msg) {
             case Net.Welcome w -> {

@@ -38,16 +38,17 @@ public final class Connection {
         if (!closed && !outbox.offer(msg)) close(); // outbox에 제공 및 조건검사, 문제 있을시 종료처리
     }
 
+    // 연결 닫기 (보내는 스레드도 끝냄)
     public void close() {
         closed = true;
-        writer.interrupt(); // 대기열을 기다리던 보내는 스레드도 끝냄
+        writer.interrupt();
         try {
             socket.close();
         } catch (IOException ignored) {
-            // 닫다가 난 오류는 무시
         }
     }
 
+    // 상대 주소 (서버 로그용)
     public String remote() {
         return String.valueOf(socket.getRemoteSocketAddress());
     }
@@ -66,6 +67,7 @@ public final class Connection {
         onClose.run();
     }
 
+    // 대기열에서 꺼내 보내기 (끊기면 닫음)
     private void writeLoop() {
         try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(socket.getOutputStream()))) {
             out.flush();

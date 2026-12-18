@@ -30,6 +30,7 @@ public final class ResultScreen extends Screen {
     private final int[] maxHp = new int[2];
     private final long shownAt = System.currentTimeMillis();
 
+    // 나·상대 순서로 이름·캐릭터·체력 정리
     public ResultScreen(App app, Net.MatchStart start, Net.Result result) {
         super(app, -1);
         int me = start.slot();
@@ -45,6 +46,7 @@ public final class ResultScreen extends Screen {
         Assets.play(outcome);
     }
 
+    // 결과 그림 + 남은 체력 판 (아래에서 올라오며 나타남)
     @Override
     protected void draw(Graphics2D g) {
         Draw.image(g, "ui/result_" + outcome + ".png", 0, 0, W, H);
@@ -109,6 +111,8 @@ public final class ResultScreen extends Screen {
         if (down) color = Assets.color("warn");
         double cx = right - maxW - g.getFontMetrics(Assets.font(30, true)).stringWidth(shown) / 2.0 - 3;
         Draw.outlinedText(g, shown, cx, y + 55, 30, color, Assets.color(outcome + "_dark"), 5.5f);
+
+        // 체력 막대
         int barY = y + ROW_H - 25;
         int barW = (int) Math.round((right - barX) * hp[i] / (double) maxHp[i] * fill);
         g.setPaint(new GradientPaint(0, barY, Assets.color(outcome + "_light"), 0, barY + 12, Assets.color(outcome + "_mid")));

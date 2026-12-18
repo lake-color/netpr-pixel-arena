@@ -56,6 +56,8 @@ final class RyuheonFx extends Fx {
             drawCentered(g, cell(e, DIR + name + ".png", Math.min(5, (int) (t * 6))), e.x(), e.y(), size, 1);
             return;
         }
+
+        // 수리검: 돌며 사라짐
         BufferedImage shuriken = cell(e, DIR + "ult_shuriken.png", (int) (now / 60 % 4));
         Graphics2D c = Draw.withAlpha(g, t < 0.75f ? 1 : (1 - t) / 0.25f);
         c.translate(e.x(), e.y());

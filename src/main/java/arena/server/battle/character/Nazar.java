@@ -42,6 +42,7 @@ public final class Nazar extends Fighter {
         t.apply(Status.VULNERABLE, s.get("vulnerableMs"), s.get("vulnerablePercent") / 100);
     }
 
+    // 궁극기: durationMs 동안 실 연결
     @Override
     protected void ultimate(Battle b) {
         linked = true;

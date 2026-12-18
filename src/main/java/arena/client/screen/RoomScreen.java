@@ -44,6 +44,7 @@ public final class RoomScreen extends Screen {
         add(nameField);
     }
 
+    // 방 만들기 버튼: 처음엔 이름 칸 열기, 다시 누르면 만들기
     private void create() {
         if (!nameField.isVisible()) {
             nameField.setText(app.settings().nickname() + "의 방");
@@ -56,16 +57,19 @@ public final class RoomScreen extends Screen {
         app.createRoom(nameField.getText());
     }
 
+    // 창 크기에 맞춰 이름 칸 자리·글꼴
     @Override
     public void doLayout() {
         placeField(nameField, new Rectangle(24, 820, 480, 38));
     }
 
+    // 방 목록 받음 (고른 방이 없어졌으면 선택 해제)
     public void onRoomList(List<Net.RoomSummary> list) {
         rooms = list;
         if (list.stream().noneMatch(r -> r.id() == selectedId)) selectedId = -1;
     }
 
+    // 방 상태 받음 (null = 방에서 나옴)
     public void onRoomState(Net.RoomState state) {
         inside = state;
     }
@@ -79,6 +83,7 @@ public final class RoomScreen extends Screen {
         return inside != null && inside.players().stream().anyMatch(p -> p.nickname().equals(app.settings().nickname()) && p.ready());
     }
 
+    // 목록에서 방 고르기
     @Override
     protected void mouseClicked(Point p) {
         if (inside != null) return;
@@ -87,6 +92,7 @@ public final class RoomScreen extends Screen {
         if (onRow) selectedId = rooms.get(row).id();
     }
 
+    // 목록·방 안에 따라 버튼 보이기
     @Override
     public void frame() {
         super.frame();
@@ -101,6 +107,7 @@ public final class RoomScreen extends Screen {
         ready.name = ready() ? "ready_cancel" : "ready";
     }
 
+    // 방 목록 (방 안이면 drawInside)
     @Override
     protected void draw(Graphics2D g) {
         Draw.image(g, inside == null ? "ui/main/rooms.png" : "ui/main/room.png", PANEL);

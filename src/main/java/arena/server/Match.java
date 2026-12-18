@@ -24,6 +24,7 @@ final class Match {
         b.match = this;
     }
 
+    // 시작 메시지 보내고 경기 스레드 시작
     void start() {
         List<String> names = List.of(players[0].nickname, players[1].nickname);
         List<String> chars = List.of(players[0].loadout.characterId(), players[1].loadout.characterId());
@@ -38,20 +39,25 @@ final class Match {
         return players[0] == p ? 0 : 1;
     }
 
+    // 키 입력 전달
     synchronized void input(Lobby.Player p, int keys) {
         battle.input(slot(p), keys);
     }
 
+    // 기권·끊김: 상대 승
     synchronized void forfeit(Lobby.Player p, String why) {
         if (battle.finished()) return;
         reason = p.nickname + " " + why; // "닉네임 기권", "닉네임 연결 끊김"
         battle.forfeit(slot(p));
     }
 
+    // 경기 스레드: 시작 연출 동안 기다린 뒤 60Hz 로 tick, 끝나면 결과
     private void run() {
         synchronized (this) { // 시작 연출 동안 보일 첫 상태
             for (int i = 0; i < 2; i++) players[i].conn.send(new Net.State(battle.snapshot(i)));
         }
+
+        // 틱 반복 (시작 연출 동안은 기다리기만)
         long step = 1_000_000_000L / Game.TICK_RATE;
         long next = System.nanoTime() + Game.INTRO_MS * 1_000_000L;
         while (true) {
@@ -74,7 +80,7 @@ final class Match {
         return battle.finished();
     }
 
-    // true = 끝남
+    // 한 틱: Battle 진행 → 사건·상태 보내기, true = 끝남
     private synchronized boolean tick() {
         battle.tick(1000.0 / Game.TICK_RATE);
         for (int i = 0; i < 2; i++) {
@@ -86,6 +92,7 @@ final class Match {
         return battle.finished();
     }
 
+    // 끝난 까닭 글자
     private String finishReason() {
         List<Integer> hp = battle.hpLeft();
         if (hp.get(0) <= 0 && hp.get(1) <= 0) return "동시에 쓰러짐";
@@ -93,6 +100,7 @@ final class Match {
         return "시간 종료";
     }
 
+    // 결과 보내고 로비에 알림
     private void end() {
         int w = battle.winner();
         Net.Result result = new Net.Result(w, reason, battle.hpLeft());

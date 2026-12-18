@@ -109,6 +109,7 @@ final class Field {
         m.attackAt = clock - (long) (lead - remain);
     }
 
+    // 피해 숫자, 내가 맞았으면 흔들림·붉은 가장자리
     private void damaged(Game.PlayerView p, int damage, long now) {
         boolean onMe = p.slot() == me;
         numbers.add(new DamageNumber(Game.viewX(me, p.x()), Game.viewY(me, p.y()) - 6, damage, onMe, now));
@@ -136,6 +137,7 @@ final class Field {
         flashes.add(new Flash(Game.viewX(me, e.x()), Game.viewY(me, e.y()), big, e.slot() == me, now));
     }
 
+    // 화면 흔들기 시작
     void shake(long now, double power) {
         shakeAt = now;
         shakePower = power;
@@ -164,6 +166,8 @@ final class Field {
             double power = shakePower * (1 - sinceShake / (double) SHAKE_MS);
             c.translate(Math.sin(sinceShake * 0.9) * power, Math.cos(sinceShake * 1.3) * power * 0.6);
         }
+
+        // 배경, 그 위에 전장
         c.drawImage(Assets.image("arenas/" + start.arena() + ".png"), 0, 0, BattleScreen.W, BattleScreen.ARENA_H, null);
         c.translate(60, 36); // 배경 가운데의 전장(264×552)
         effects.draw(c, state, true, clock);
@@ -214,6 +218,8 @@ final class Field {
         int left = (int) Math.round(x - Sprites.CELL / 2.0);
         int top = (int) Math.round(y + Game.BODY_HALF_H - Sprites.FOOT_Y);
         PersephoneFx.throne(g, state.effects(), p.slot(), x, top);
+
+        // 캐릭터 그림 (숨으면 반투명, 맞으면 붉은 실루엣, 노바 오라)
         Composite normal = g.getComposite();
         if (p.hidden()) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
         g.drawImage(Sprites.frame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), false), left, top, null);

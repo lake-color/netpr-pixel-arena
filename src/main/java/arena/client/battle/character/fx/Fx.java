@@ -26,6 +26,7 @@ abstract class Fx {
         this.me = me;
     }
 
+    // 이펙트 하나 그리기 (종류는 e.kind)
     abstract void draw(Graphics2D g, Effect e);
 
     // "a/b.png" → "a/b_blue.png"
@@ -54,6 +55,7 @@ abstract class Fx {
         return byProgress(frames, e.progress(), frames.length);
     }
 
+    // 진행도 → 칸 (앞 count 칸 사이에서)
     static BufferedImage byProgress(BufferedImage[] frames, double progress, int count) {
         return frames[Math.min(frames.length - 1, (int) (progress * count))];
     }

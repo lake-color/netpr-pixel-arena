@@ -38,6 +38,7 @@ public final class Persephone extends Fighter {
         b.effect(EffectKind.PERSEPHONE_BURST, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
     }
 
+    // 궁극기: 왕좌·보호막 + 참격 예약 (대각선 slashCount 번 → 마지막 큰 참격)
     @Override
     protected void ultimate(Battle b) {
         GameData.Skill u = ultSkill();
@@ -92,9 +93,10 @@ public final class Persephone extends Fighter {
         });
     }
 
+    // 궁극기 중 밤·왕좌 이펙트
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
-        if (!has(Status.CHANNELING)) return; // 궁극기 중에만 밤·왕좌
+        if (!has(Status.CHANNELING)) return;
         Battle.Half half = b.enemyHalf(this);
         out.add(new Game.EffectView(EffectKind.PERSEPHONE_NIGHT, slot, 0, (float) half.top(), Game.FIELD_W,
                 (float) half.bottom(), 0, 0));

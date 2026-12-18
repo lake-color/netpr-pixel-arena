@@ -48,6 +48,7 @@ public final class Settings {
         prefs.put("nickname", nickname);
     }
 
+    // 캐릭터 고르고 저장
     public void selectCharacter(String id) {
         character = id;
         prefs.put("character", character);
@@ -63,6 +64,7 @@ public final class Settings {
         prefs.put("deck", String.join(",", deck));
     }
 
+    // 소리 켜기·끄기 저장
     public void toggleMuted() {
         Assets.setMuted(!Assets.muted());
         prefs.putBoolean("muted", Assets.muted());

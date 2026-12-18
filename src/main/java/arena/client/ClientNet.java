@@ -30,6 +30,7 @@ public final class ClientNet {
         return conn != null;
     }
 
+    // 보내기 (접속 전·끊긴 뒤엔 무시)
     public void send(Net.Msg msg) {
         if (conn != null) conn.send(msg);
     }
