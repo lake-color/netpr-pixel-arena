@@ -88,10 +88,13 @@ public final class Lobby {
         }
     }
 
-    // 닉네임 정하기, 문제 있으면 오류
+    // 닉네임 정하기: 필수, 12자까지, 접속 중 중복 불가. 문제 있으면 오류
     private void hello(Player p, String name) {
         String nick = name == null ? "" : name.strip();
-        String error = nicknameError(p, nick);
+        String error = null;
+        if (nick.isEmpty()) error = "닉네임을 입력해 주세요.";
+        else if (nick.length() > MAX_NICKNAME) error = "닉네임은 " + MAX_NICKNAME + "자까지 쓸 수 있습니다.";
+        else if (online.stream().anyMatch(o -> o != p && nick.equals(o.nickname))) error = "이미 접속 중인 닉네임입니다.";
         if (error != null) {
             p.conn.send(new Net.Error(error));
             return;
@@ -100,14 +103,6 @@ public final class Lobby {
         p.nickname = nick;
         p.conn.send(new Net.Welcome(nick));
         Server.log("접속 " + nick + " " + p.conn.remote());
-    }
-
-    // 닉네임: 필수, 12자까지, 접속 중 중복 불가. 문제 없으면 null
-    private String nicknameError(Player p, String nick) {
-        if (nick.isEmpty()) return "닉네임을 입력해 주세요.";
-        if (nick.length() > MAX_NICKNAME) return "닉네임은 " + MAX_NICKNAME + "자까지 쓸 수 있습니다.";
-        if (online.stream().anyMatch(o -> o != p && nick.equals(o.nickname))) return "이미 접속 중인 닉네임입니다.";
-        return null;
     }
 
     // 놀고 있고(대기열·방·경기 아님) 설정이 맞으면 true, 아니면 오류를 보내고 false
