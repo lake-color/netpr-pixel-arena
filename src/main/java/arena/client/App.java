@@ -28,6 +28,7 @@ import javax.swing.Timer;
 // - 화면 → 서버 요청, 서버 메시지 → 화면
 public final class App {
     private final GameData data = GameData.load();
+    private static ServerSocket firstWindowPort; // 1P 창이 꺼질 때까지 쥐고 있음 (놓으면 GC 가 닫아 다음 창도 1P 가 됨)
     private final Settings settings = new Settings(data);
     private final ClientNet net = new ClientNet();
 
@@ -76,7 +77,7 @@ public final class App {
     // 한 PC 에서 창 두 개로 시험할 때: 먼저 뜬 창이 포트 7778 을 잡고 1P 가 됨 (1P,2P 키 배치가 다름)
     private static boolean isFirstWindow() {
         try {
-            new ServerSocket(7778, 1, InetAddress.getLoopbackAddress());
+            firstWindowPort = new ServerSocket(7778, 1, InetAddress.getLoopbackAddress());
             return true;
         } catch (IOException taken) {
             return false;

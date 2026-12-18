@@ -79,6 +79,7 @@ public final class Keys {
     private final int[] boundKeys; // 행동 순서대로 키
     private final Set<Integer> held = new HashSet<>();
     private volatile IntConsumer capture; // 키 설정 창이 다음 키를 기다림
+    private WinUser.LowLevelKeyboardProc proc; // 훅 콜백 (필드로 쥐어야 GC 에 안 지워짐)
 
     public Keys(int player) {
         this.player = player;
@@ -163,7 +164,7 @@ public final class Keys {
     private void startHook() {
         Thread t = new Thread(() -> {
             WinDef.HMODULE module = Kernel32.INSTANCE.GetModuleHandle(null);
-            WinUser.LowLevelKeyboardProc proc = (code, wParam, info) -> {
+            proc = (code, wParam, info) -> {
                 if (code >= 0) {
                     int msg = wParam.intValue();
                     boolean down = msg == WinUser.WM_KEYDOWN || msg == WinUser.WM_SYSKEYDOWN;
