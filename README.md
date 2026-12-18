@@ -36,7 +36,7 @@ Java 21이 필요하다. 서버를 먼저 켜고, 클라이언트를 두 개 켠
 
 ```text
 src/main/java/arena/
-  common/   서버·클라이언트 공용: 규칙 상수(Game), 메시지(Net), TCP 연결(Connection), 데이터 읽기(GameData)
+  common/   서버·클라이언트 공용: 규칙 상수(Game), 메시지(Net), 이펙트 종류(EffectKind), TCP 연결(Connection), 데이터 읽기(GameData)
   server/   Server(시작·로그), Lobby(닉네임·매칭·방), Match(경기 한 판 60Hz)
     battle/ 전투 판정: Battle, Fighter, Cards(카드 12장 동작), Projectile, Hitbox, character/(캐릭터 5종)
   client/   App(화면 전환·서버 메시지), Settings(내 설정 저장), ClientNet(송수신), Keys(키 설정·읽기)

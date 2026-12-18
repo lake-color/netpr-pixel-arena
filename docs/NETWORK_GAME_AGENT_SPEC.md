@@ -137,8 +137,8 @@
 - `assets/characters/<id>/`: `motion/`(동작 그림 줄 `<면>_<동작>.png`, 붉은 실루엣 `<면>_<동작>_silhouette.png`, 칸마다 시간 `motion.properties`, 64px 칸, 발바닥 y 60), `fx/`(이펙트), `cutin/`(컷인 띠·기울인 그림), `icon_basic.png`·`icon_ult.png`(HUD 기본 공격·궁극기 칸), `illust.png`.
 - `assets/skills/`: 카드 아이콘(`icon/`)·투사체(`projectile/`)·이펙트(`fx/`).
 - 주인 색 테두리 그림은 이름 뒤에 `_blue`(내 것)·`_red`(상대 것)를 붙인다. 예: `fx/aim_blue.png`.
-- `assets/ui/`: 화면 판·버튼·카드·HUD·연출 글자(구운 그림).
-- `assets/arenas/`: 전장 5곳(384 × 624), 경기마다 서버가 무작위로 고른다.
+- `assets/ui/`: 화면 판·버튼·카드·HUD·연출 글자·키 설정 창 버튼(구운 그림).
+- `assets/arenas/`: 전장 5곳(그림은 2배 768 × 1248, 화면에는 384 × 624), 경기마다 서버가 무작위로 고른다.
 - `assets/sounds/`: 효과음 wav. 화면 색은 `data/colors.properties`.
 
 ## 8. 하지 않는 것
