@@ -23,7 +23,7 @@ public final class MatchScreen extends Screen {
         queue = button(new Rectangle(124, 840, 280, 50), "queue_start", this::toggleQueue);
     }
 
-    // 매칭 처리
+    // 매칭 버튼: 대기 중이면 취소, 아니면 시작
     private void toggleQueue() {
         if (queued()) app.leaveQueue();
         else app.joinQueue();

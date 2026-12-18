@@ -26,7 +26,7 @@ public final class TitleScreen extends Screen {
         error = text;
     }
 
-    // 창 크기에 따라 화면 수정
+    // 창 크기에 맞춰 닉네임 칸 자리·글꼴
     @Override
     public void doLayout() {
         placeField(field, new Rectangle(202, 632, 174, 35));

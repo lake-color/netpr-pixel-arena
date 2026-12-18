@@ -82,7 +82,7 @@ public abstract class Fighter {
     protected void statusEnded(Status s, Battle b) {
     }
 
-    // 늘 떠 있는 이펙트(역장, 밤, 실 …)
+    // 늘 떠 있는 이펙트(페르세포네 밤·왕좌, 나자르 실, 류헌 날아가는 비도)
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
     }
 

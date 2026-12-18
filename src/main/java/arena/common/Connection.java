@@ -44,7 +44,7 @@ public final class Connection {
         try {
             socket.close();
         } catch (IOException ignored) {
-            // 이미 닫힘
+            // 닫다가 난 오류는 무시
         }
     }
 
