@@ -8,7 +8,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-// 경기 하나: 시작 연출 동안 기다린 뒤 60Hz 로 Battle 을 돌리고 상태·사건·결과를 보냄
+// 경기 하나: 시작 연출 동안 기다린 뒤 60Hz 로 Battle 을 돌리고 상태(사건 포함)·결과를 보냄
 final class Match {
     private final Lobby.Player[] players;
     private final Battle battle;
