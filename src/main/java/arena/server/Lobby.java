@@ -14,6 +14,7 @@ import java.util.Set;
 // - 밖에서 부르는 receive·disconnect·finished 는 synchronized(받는 스레드·경기 스레드가 여럿)
 public final class Lobby {
     private static final int MAX_NICKNAME = 12;
+    private static final int MAX_ROOM_NAME = 12;
 
     // 접속한 사람 하나
     static final class Player {
@@ -143,6 +144,7 @@ public final class Lobby {
     private void createRoom(Player p, String name, Net.Loadout l) {
         if (!check(p, l)) return;
         String title = name == null || name.isBlank() ? p.nickname + "의 방" : name.strip();
+        if (title.codePointCount(0, title.length()) > MAX_ROOM_NAME) title = title.substring(0, title.offsetByCodePoints(0, MAX_ROOM_NAME)); // 12자 넘으면 자름(이모지는 안 쪼갬)
         Room r = new Room(nextRoomId++, title);
         rooms.put(r.id, r);
         enter(p, r, l);

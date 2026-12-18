@@ -50,6 +50,7 @@ public final class CardScreen extends Screen {
     // 카드 두 번 눌러 바꾸기
     @Override
     protected void mouseClicked(Point p) {
+        if (app.busy()) return; // 대기열·방에서는 덱 못 바꿈
         boolean bothInList = picked >= SLOTS && hovered >= SLOTS; // 목록끼리는 바꿀 게 없으니 고른 것만 옮김
         if (hovered < 0 || hovered == picked) {
             picked = -1; // 빈 곳이나 같은 카드: 취소

@@ -42,20 +42,20 @@ public final class MatchScreen extends Screen {
     // 얼굴 눌러 캐릭터 고르기
     @Override
     protected void mouseClicked(Point p) {
-        if (queued()) return;
+        if (app.busy()) return; // 대기열·방에서는 캐릭터 못 바꿈
         List<String> ids = app.data().characterIds();
         for (int i = 0; i < ids.size(); i++) {
             if (p.distance(178 + i * 44, 663) <= 19) app.settings().selectCharacter(ids.get(i)); // 얼굴 동그라미(반지름 19)
         }
     }
 
-    // 대기 중이면 버튼을 취소로, 화살표 끔
+    // 대기 중이면 버튼을 취소로, 대기·방 안이면 화살표 끔
     @Override
     public void frame() {
         super.frame();
         queue.name = queued() ? "queue_cancel" : "queue_start";
-        prev.enabled = !queued();
-        next.enabled = !queued();
+        prev.enabled = !app.busy();
+        next.enabled = !app.busy();
     }
 
     // 캐릭터 판 + 대기 시간

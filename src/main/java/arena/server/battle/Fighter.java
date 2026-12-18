@@ -198,6 +198,11 @@ public abstract class Fighter {
         return !has(Status.ROOT) && !has(Status.CHANNELING);
     }
 
+    // 은신·왕좌 중엔 기본 공격 멈춤
+    private boolean basicPaused() {
+        return hidden() || has(Status.CHANNELING);
+    }
+
     // 누르는 방향으로 이동 (가속·둔화 반영)
     private void move(double dt) {
         Battle.Point dir = direction();
@@ -240,8 +245,7 @@ public abstract class Fighter {
 
     // 쿨타임이 차면 공격 동작 시작(사건·쿨타임은 이때), castMs 뒤 실제 공격
     private void tryBasic(Battle b) {
-        boolean busy = castLeft >= 0 || hidden() || has(Status.CHANNELING);
-        if (hp <= 0 || basic.left > 0 || busy) return;
+        if (hp <= 0 || basic.left > 0 || castLeft >= 0 || basicPaused()) return;
         startCooldown(basic, basic.skill.cooldownMs() * (1 - basicCooldownCut()));
         b.skillUsed(this, basic.skill, false);
         castLeft = basic.skill.get("castMs");
@@ -259,7 +263,7 @@ public abstract class Fighter {
         castLeft -= dtMs;
         if (castLeft > 0) return;
         castLeft = -1;
-        if (hp > 0) basicAttack(b);
+        if (hp > 0 && !basicPaused()) basicAttack(b); // 시전 중 은신·왕좌가 되면 그 공격은 안 나감
     }
 
     // 카드 사용 (쿨타임이 찼고 쓸 수 있으면)
