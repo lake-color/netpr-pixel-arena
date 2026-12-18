@@ -248,11 +248,13 @@ public final class App {
 
     // 연결 종료 처리
     private void disconnected() {
-        net.close();
+        net.forget();
         matchScreen.onQueue(false);
         roomScreen.onRoomState(null);
         if (battle != null) root.remove(battle);
+        if (result != null) root.remove(result);
         battle = null;
+        result = null;
         title.showError("서버와 연결이 끊겼습니다.");
         show("title", title);
     }

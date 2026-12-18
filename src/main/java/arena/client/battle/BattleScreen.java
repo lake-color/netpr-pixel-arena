@@ -103,7 +103,7 @@ public final class BattleScreen extends Screen {
             return;
         }
         playCountdown(now);
-        sendKeys();
+        sendKeys(now);
         boolean esc = keys.isHeld(Keys.ESC);
         if (esc && !escHeld && !askingSurrender) askSurrender();
         escHeld = esc;
@@ -128,9 +128,8 @@ public final class BattleScreen extends Screen {
     }
 
     // 누른 키가 바뀌면 바로, 그대로여도 0.1초마다 다시 보냄
-    private void sendKeys() {
+    private void sendKeys(long now) {
         int pressed = askingSurrender ? 0 : keys.pressedActions();
-        long now = now();
         if (pressed == sentKeys && now - sentAt <= 100) return;
         sentKeys = pressed;
         sentAt = now;

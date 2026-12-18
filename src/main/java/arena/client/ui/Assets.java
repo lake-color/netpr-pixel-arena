@@ -79,7 +79,7 @@ public final class Assets {
             clip.open(AudioSystem.getAudioInputStream(new File("assets/sounds/" + name + ".wav")));
             if (volume < 1 && clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
                 FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN); // 데시벨
-                gain.setValue(Math.max(gain.getMinimum(), (float) (20 * Math.log10(volume))));
+                gain.setValue((float) (20 * Math.log10(volume)));
             }
             clip.addLineListener(e -> {
                 if (e.getType() == LineEvent.Type.STOP) clip.close(); // 다 울리면 닫음

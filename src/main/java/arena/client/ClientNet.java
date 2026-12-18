@@ -34,8 +34,8 @@ public final class ClientNet {
         if (conn != null) conn.send(msg);
     }
 
-    public void close() {
-        conn.close();
+    // 끊긴 뒤: 소켓은 Connection 이 이미 닫았으니 잊기만 (다음 start 에서 새로 접속)
+    public void forget() {
         conn = null;
     }
 }

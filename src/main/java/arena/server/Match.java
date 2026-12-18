@@ -94,10 +94,10 @@ final class Match {
     }
 
     private void end() {
-        Net.Result result = new Net.Result(battle.winner(), reason, battle.hpLeft());
+        int w = battle.winner();
+        Net.Result result = new Net.Result(w, reason, battle.hpLeft());
         for (Lobby.Player p : players) p.conn.send(result);
         onEnd.accept(players[0], players[1]);
-        int w = battle.winner();
         Server.log("경기 끝 " + (w < 0 ? "무승부" : players[w].nickname + " 승") + " (" + reason + ") 체력 " + battle.hpLeft());
     }
 }

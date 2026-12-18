@@ -47,7 +47,6 @@ public final class ResultScreen extends Screen {
 
     @Override
     protected void draw(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         Draw.image(g, "ui/result_" + outcome + ".png", 0, 0, W, H);
         long t = System.currentTimeMillis() - shownAt;
         double in = Draw.easeOut(t, 320);

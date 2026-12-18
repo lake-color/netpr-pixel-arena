@@ -179,7 +179,6 @@ public abstract class Fighter {
 
     void tickStatuses(double dtMs, Battle b) {
         for (Status s : List.copyOf(statuses.keySet())) {
-            if (s == Status.CHANNELING) continue; // 왕좌는 페르세포네가 직접 끔
             Applied a = statuses.get(s);
             a.left -= dtMs;
             if (a.left > 0) continue;

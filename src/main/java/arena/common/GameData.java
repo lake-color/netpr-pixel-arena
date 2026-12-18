@@ -25,10 +25,6 @@ public final class GameData {
             return value == null ? 0 : Double.parseDouble(value);
         }
 
-        public String name() {
-            return text("name");
-        }
-
         public String description() {
             return text("description");
         }

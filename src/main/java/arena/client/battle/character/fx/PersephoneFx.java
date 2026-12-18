@@ -26,8 +26,8 @@ public final class PersephoneFx extends Fx {
                 Point2D finger = ownerPoint(e, 43, 26, 12, 30);
                 roseBeam(g, finger.getX(), finger.getY(), finger.getX(), e.y2(), 1 - t * t);
             }
-            case PERSEPHONE_BURST -> drawTwice(g, frame(e, DIR + "burst.png", 1), e.x(), e.y(), holdThenFade(e, 1, 0.6, 0));
-            case PERSEPHONE_ROOT -> drawTwice(g, frame(e, DIR + "root.png", 1), e.x(), e.y() + 4, holdThenFade(e, 1, 0.85, 0));
+            case PERSEPHONE_BURST -> drawTwice(g, cell(e, DIR + "burst.png", 0), e.x(), e.y(), holdThenFade(e, 1, 0.6, 0));
+            case PERSEPHONE_ROOT -> drawTwice(g, cell(e, DIR + "root.png", 0), e.x(), e.y() + 4, holdThenFade(e, 1, 0.85, 0));
             case PERSEPHONE_NIGHT -> night(g, e);
             case PERSEPHONE_SLASH_WARN -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.3 + 0.6 * t, true);
             case PERSEPHONE_SLASH -> slash(g, e);

@@ -14,11 +14,12 @@ import java.util.function.Consumer;
 // - 받을 때는 필터를 사용해 이 게임 패키지와 기본 자료형만 허용
 public final class Connection {
     private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter(
-            "arena.common.**;java.lang.*;java.util.*;java.lang.Enum;!*");
+            "arena.common.**;java.lang.*;java.util.*;!*");
 
     private final Socket socket;
     private final LinkedBlockingQueue<Net.Msg> outbox = new LinkedBlockingQueue<>(256); // 상대가 못 받아 256개 쌓이면 끊음
     private volatile boolean closed;
+    private Thread writer;
 
     public Connection(Socket socket) {
         this.socket = socket;
@@ -27,7 +28,7 @@ public final class Connection {
     // onMessage 는 받는 스레드에서 불림, onClose 는 한 번만
     public void start(Consumer<Net.Msg> onMessage, Runnable onClose) {
         Thread reader = new Thread(() -> readLoop(onMessage, onClose), "net-read");
-        Thread writer = new Thread(this::writeLoop, "net-write");
+        writer = new Thread(this::writeLoop, "net-write");
 
         reader.setDaemon(true); reader.start();
         writer.setDaemon(true); writer.start();
@@ -39,6 +40,7 @@ public final class Connection {
 
     public void close() {
         closed = true;
+        writer.interrupt(); // 대기열을 기다리던 보내는 스레드도 끝냄
         try {
             socket.close();
         } catch (IOException ignored) {

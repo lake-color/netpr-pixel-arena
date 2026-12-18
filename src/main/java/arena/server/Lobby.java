@@ -4,12 +4,14 @@ import arena.common.Connection;
 import arena.common.GameData;
 import arena.common.Net;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 // 경기 밖 전부: 닉네임, 빠른 매칭 대기열, 방
-// - 모든 메서드는 synchronized(받는 스레드가 여럿)
+// - 밖에서 부르는 receive·disconnect·finished 는 synchronized(받는 스레드·경기 스레드가 여럿)
 public final class Lobby {
     private static final int MAX_NICKNAME = 12;
 
@@ -30,7 +32,7 @@ public final class Lobby {
         final int id;
         final String name;
         final List<Player> players = new ArrayList<>(); // 0 = 방장
-        final List<Boolean> ready = new ArrayList<>();
+        final Set<Player> ready = new HashSet<>(); // 준비한 사람
 
         Room(int id, String name) {
             this.id = id;
@@ -39,10 +41,7 @@ public final class Lobby {
 
         Net.RoomState state() {
             List<Net.RoomPlayer> list = new ArrayList<>();
-            for (int i = 0; i < players.size(); i++) {
-                Player p = players.get(i);
-                list.add(new Net.RoomPlayer(p.nickname, p.loadout.characterId(), ready.get(i)));
-            }
+            for (Player p : players) list.add(new Net.RoomPlayer(p.nickname, p.loadout.characterId(), ready.contains(p)));
             return new Net.RoomState(id, name, list);
         }
     }
@@ -158,16 +157,16 @@ public final class Lobby {
         p.loadout = l;
         p.room = r;
         r.players.add(p);
-        r.ready.add(false);
         broadcast(r);
     }
 
     private void ready(Player p, boolean on) {
         Room r = p.room;
         if (r == null) return;
-        r.ready.set(r.players.indexOf(p), on);
+        if (on) r.ready.add(p);
+        else r.ready.remove(p);
         broadcast(r);
-        if (r.players.size() < 2 || r.ready.contains(false)) return;
+        if (r.ready.size() < 2) return; // 둘 다 준비하면 시작
         rooms.remove(r.id);
         for (Player q : r.players) {
             q.room = null;
@@ -180,9 +179,8 @@ public final class Lobby {
     private void leaveRoom(Player p) {
         Room r = p.room;
         if (r == null) return;
-        int i = r.players.indexOf(p);
-        r.players.remove(i);
-        r.ready.remove(i);
+        r.players.remove(p);
+        r.ready.remove(p);
         p.room = null;
         p.conn.send(new Net.Room(null));
         if (r.players.isEmpty()) rooms.remove(r.id);

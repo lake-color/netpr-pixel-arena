@@ -23,7 +23,7 @@ final class RyuheonFx extends Fx {
         switch (e.kind()) {
             case RYUHEON_LINE -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.35 + 0.45 * t, false);
             case RYUHEON_STRIKE, RYUHEON_SHURIKEN -> ultimateCell(g, e);
-            case RYUHEON_STUCK -> drawRotated(g, frame(e, DIR + "dagger_stuck.png", 1), e.x(), e.y(), 64, dx, dy, 1);
+            case RYUHEON_STUCK -> drawRotated(g, cell(e, DIR + "dagger_stuck.png", 0), e.x(), e.y(), 64, dx, dy, 1);
             case RYUHEON_SLASH -> drawRotated(g, frame(e, DIR + "slash.png", 4), e.x(), e.y(), 64, dx, dy, 1);
             case RYUHEON_HIT -> drawCentered(g, frame(e, DIR + "hit.png", 4), e.x(), e.y(), 48, 1);
             case RYUHEON_RETURN -> { // 남은 피격선 + 돌아오는 비도 (벽 → 던진 자리)

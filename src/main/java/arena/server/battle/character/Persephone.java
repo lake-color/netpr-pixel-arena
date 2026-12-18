@@ -41,7 +41,7 @@ public final class Persephone extends Fighter {
     @Override
     protected void ultimate(Battle b) {
         GameData.Skill u = ultSkill();
-        apply(Status.CHANNELING, 1, 0);
+        apply(Status.CHANNELING, Double.POSITIVE_INFINITY, 0); // 끝은 finalSlash 에서 직접 끔
         setShield((int) u.get("shield"));
         double first = u.get("firstSlashDelayMs");
         int count = (int) u.get("slashCount");

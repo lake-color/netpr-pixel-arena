@@ -47,7 +47,7 @@ public final class Sprites {
     // 칸마다 머무는 시간이 달라서 앞 칸 시간을 빼 가며 찾음
     private static int frameIndex(String character, String sheet, long ms, boolean loop) {
         int[] d = durations(character, sheet);
-        long t = loop ? ms % length(character, sheet) : Math.min(ms, length(character, sheet) - 1);
+        long t = loop ? ms % length(character, sheet) : ms;
         int i = 0;
         while (i < d.length - 1 && t >= d[i]) {
             t -= d[i];

@@ -130,7 +130,10 @@ public final class KeyPanel extends JPanel {
     // 키 이름·충돌·잠금 다시 표시
     public void refresh() {
         boolean locked = app.busy();
-        if (locked && waiting != null) cancelCapture();
+        if (locked) { // 잠기면 기다리던 키 입력 취소
+            keys.captureNextKey(null);
+            waiting = null;
+        }
         buttons.forEach(b -> b.setEnabled(!locked));
         lockNote.setText(locked ? "매칭 대기 또는 방에 있는 동안에는 바꿀 수 없습니다." : " ");
         for (Action a : ORDER) {
