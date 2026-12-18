@@ -87,14 +87,14 @@ public final class CardScreen extends Screen {
         }
         int shown = hovered >= 0 ? hovered : picked;
         if (shown < 0) {
-            Draw.text(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.SUB, Draw.LEFT);
+            Draw.text(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.color("sub"), Draw.LEFT);
             return;
         }
         String id = cardAt(shown);
         Draw.image(g, "ui/cards/detail/" + id + ".png", 22, 847, 484, 22);
         String[] lines = app.data().skill(id).description().split("\n");
-        Draw.text(g, lines[0], 26, 886, Assets.font(13, false), Assets.TEXT, Draw.LEFT);
-        if (lines.length > 1) Draw.text(g, lines[1], 26, 909, Assets.font(12, false), Assets.SUB, Draw.LEFT);
+        Draw.text(g, lines[0], 26, 886, Assets.font(13, false), Assets.color("text"), Draw.LEFT);
+        if (lines.length > 1) Draw.text(g, lines[1], 26, 909, Assets.font(12, false), Assets.color("sub"), Draw.LEFT);
     }
 
     // 덱 칸 아래 "스킬 n [키]" 글자
@@ -104,7 +104,7 @@ public final class CardScreen extends Screen {
         int labelW = g.getFontMetrics(Assets.font(11, false)).stringWidth(label);
         int chipW = g.getFontMetrics(Assets.font(12, true)).stringWidth(key) + 10;
         double x = r.getCenterX() - (labelW + 6 + chipW) / 2.0;
-        Draw.text(g, label, x, 277, Assets.font(11, false), Assets.SUB, Draw.LEFT);
-        Draw.chip(g, key, x + labelW + 6 + chipW / 2.0, 272, Assets.font(12, true), Assets.TEXT, Assets.KEY_BG, Assets.KEY_EDGE);
+        Draw.text(g, label, x, 277, Assets.font(11, false), Assets.color("sub"), Draw.LEFT);
+        Draw.chip(g, key, x + labelW + 6 + chipW / 2.0, 272, Assets.font(12, true), Assets.color("text"), Assets.color("key_bg"), Assets.color("key_edge"));
     }
 }

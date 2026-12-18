@@ -59,7 +59,6 @@ final class RyuheonFx extends Fx {
             return;
         }
         BufferedImage shuriken = cell(e, DIR + "ult_shuriken.png", (int) (now / 60 % 4));
-        if (shuriken == null) return;
         Graphics2D c = Draw.withAlpha(g, t < 0.75f ? 1 : (1 - t) / 0.25f);
         c.translate(e.x(), e.y());
         c.rotate(Math.toRadians(cell * 30) + t * Math.PI * 3); // 칸마다 다른 각도에서 1.5바퀴

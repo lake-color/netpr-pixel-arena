@@ -33,7 +33,7 @@ abstract class Fx {
 
     // "a/b.png" → "a/b_blue.png"
     static String teamPath(String path, String team) {
-        return path == null ? null : path.replace(".png", "_" + team + ".png");
+        return path.replace(".png", "_" + team + ".png");
     }
 
     // 주인 색 이름 (colors.properties): 내 것 mine, 상대 것 enemy
@@ -58,14 +58,13 @@ abstract class Fx {
     }
 
     static BufferedImage byProgress(BufferedImage[] frames, double progress, int count) {
-        if (frames.length == 0) return null;
         return frames[Math.max(0, Math.min(frames.length - 1, (int) (progress * count)))];
     }
 
     // 그림 줄을 80ms 마다 한 칸씩 계속 반복
     BufferedImage looping(String path) {
         BufferedImage[] frames = Sprites.cells(path, 0);
-        return frames.length == 0 ? null : frames[(int) (Math.floorMod(now, 80L * frames.length) / 80)];
+        return frames[(int) (Math.floorMod(now, 80L * frames.length) / 80)];
     }
 
     // 주인 캐릭터 그림(64×64) 안의 한 점(총구·손끝)을 전장 좌표로, 뒷모습·정면 좌표가 다름
@@ -92,7 +91,6 @@ abstract class Fx {
 
     // 그림 위쪽이 (dx, dy) 방향을 보게 돌려서 (0, 0 이면 안 돌림)
     static void drawRotated(Graphics2D g, BufferedImage img, double cx, double cy, double size, double dx, double dy, double alpha) {
-        if (img == null) return;
         Graphics2D c = Draw.withAlpha(g, alpha);
         c.translate(cx, cy);
         if (dx != 0 || dy != 0) c.rotate(Math.atan2(dy, dx) + Math.PI / 2);
@@ -109,7 +107,7 @@ abstract class Fx {
     // 그림을 두 점 사이 길이로 늘려 돌림 (빔·실), thickness = 굵기
     static void stretch(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2, int thickness, double alpha) {
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) return;
+        if (len < 1) return;
         Graphics2D c = Draw.withAlpha(g, alpha);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));

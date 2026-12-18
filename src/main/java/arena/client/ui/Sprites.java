@@ -22,11 +22,10 @@ public final class Sprites {
     private Sprites() {
     }
 
-    // 그림 줄을 size 칸으로 나눔 (size 0 = 높이만큼 정사각형), 그림이 없으면 빈 배열
+    // 그림 줄을 size 칸으로 나눔 (size 0 = 높이만큼 정사각형)
     public static BufferedImage[] cells(String path, int size) {
         return CELLS.computeIfAbsent(path + "@" + size, k -> {
             BufferedImage strip = Assets.image(path);
-            if (strip == null) return new BufferedImage[0];
             int s = size == 0 ? strip.getHeight() : size;
             BufferedImage[] out = new BufferedImage[Math.max(1, strip.getWidth() / s)];
             for (int i = 0; i < out.length; i++) {
@@ -36,10 +35,10 @@ public final class Sprites {
         });
     }
 
-    // i 번째 칸 (넘치면 끝 칸), 그림이 없으면 null
+    // i 번째 칸 (넘치면 끝 칸)
     public static BufferedImage cell(String path, int size, int i) {
         BufferedImage[] f = cells(path, size);
-        return f.length == 0 ? null : f[Math.max(0, Math.min(f.length - 1, i))];
+        return f[Math.max(0, Math.min(f.length - 1, i))];
     }
 
     // 동작 그림에서 ms 지난 칸 (loop 아니면 끝 칸에 멈춤), silhouette = 붉은 실루엣

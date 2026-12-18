@@ -198,17 +198,15 @@ final class Overlay {
         b.dispose();
         // 캐릭터 그림: 120ms 마다 다음 장, 마지막 장에서 멈춤. 띠 240px 기준 1.5배로 미리 기울여 구워 둠
         BufferedImage img = keyframe(dir + art + "_", firstFrameOnly ? 0 : c.ageMs() / 120);
-        if (img != null) {
-            double scale = thick / 240 / 1.5;
-            double rad = Math.toRadians(angle);
-            Graphics2D d = (Graphics2D) g.create();
-            d.clip(BAND_AREA);
-            d.translate(W / 2.0 + Math.cos(rad) * slide, cy + Math.sin(rad) * slide);
-            d.scale(scale, scale);
-            d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            d.drawImage(img, -img.getWidth() / 2, -img.getHeight() / 2, null);
-            d.dispose();
-        }
+        double scale = thick / 240 / 1.5;
+        double rad = Math.toRadians(angle);
+        Graphics2D d = (Graphics2D) g.create();
+        d.clip(BAND_AREA);
+        d.translate(W / 2.0 + Math.cos(rad) * slide, cy + Math.sin(rad) * slide);
+        d.scale(scale, scale);
+        d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        d.drawImage(img, -img.getWidth() / 2, -img.getHeight() / 2, null);
+        d.dispose();
         b = bandSpace(g, cy, angle, slide); // 흰 선은 띠 밖으로 살짝 번지게 띠 자르기 없이
         b.setColor(Assets.color("white"));
         b.fillRect((int) (-BAND_LENGTH / 2), (int) (-thick / 2), (int) BAND_LENGTH, 3);
@@ -240,7 +238,6 @@ final class Overlay {
     // 집중선 3겹(그림 한 장에 세로로 3줄): 겹마다 다른 속도로 흐르고 끝에서 이어짐
     private static void speedLines(Graphics2D g, double travel, double thick) {
         BufferedImage lines = Assets.image("ui/battle/speed_lines.png");
-        if (lines == null) return;
         double[] speeds = {0.8, 1.1, 1.4}; // px/ms
         int rowH = lines.getHeight() / speeds.length;
         for (int i = 0; i < speeds.length; i++) {
@@ -254,7 +251,7 @@ final class Overlay {
     // 구운 글자(ui/battle/<name>.png): 그림이 3배 크기라 scale 1 = 1/3 로 그림, (cx, cy) = 가운데
     private static void bakedText(Graphics2D g, String name, double cx, double cy, double scale, double alpha) {
         BufferedImage img = Assets.image("ui/battle/" + name + ".png");
-        if (img == null || scale <= 0 || alpha <= 0) return;
+        if (scale <= 0 || alpha <= 0) return;
         double w = img.getWidth() / 3.0 * scale;
         double h = img.getHeight() / 3.0 * scale;
         Graphics2D c = Draw.withAlpha(g, alpha);

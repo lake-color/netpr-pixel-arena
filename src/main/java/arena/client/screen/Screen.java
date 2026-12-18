@@ -168,18 +168,18 @@ public abstract class Screen extends JComponent {
     private void drawLobby(Graphics2D g) {
         Draw.image(g, "ui/main/bg.png", 0, 0, W, H);
         Draw.image(g, "ui/main/face/" + app.settings().character() + ".png", 22, 21, 40, 40);
-        Draw.text(g, app.settings().nickname(), 72, 47, Assets.font(16, true), Assets.GOLD, Draw.LEFT);
-        Draw.text(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.GOLD, Draw.CENTER);
+        Draw.text(g, app.settings().nickname(), 72, 47, Assets.font(16, true), Assets.color("gold"), Draw.LEFT);
+        Draw.text(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.color("gold"), Draw.CENTER);
     }
 
     // 캔버스 위에 얹는 글자 입력 칸 (어두운 바탕, 테두리 한 줄), 자리는 자식의 doLayout 에서 toWindow 로
     protected static JTextField textField() {
         JTextField f = new JTextField();
         f.setOpaque(true);
-        f.setBackground(Assets.FIELD_BG);
-        f.setForeground(Assets.TEXT);
-        f.setCaretColor(Assets.TEXT);
-        f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Assets.FIELD_EDGE),
+        f.setBackground(Assets.color("field_bg"));
+        f.setForeground(Assets.color("text"));
+        f.setCaretColor(Assets.color("text"));
+        f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Assets.color("field_edge")),
                 BorderFactory.createEmptyBorder(0, 8, 0, 8)));
         return f;
     }

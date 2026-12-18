@@ -24,8 +24,7 @@ public final class Draw {
     }
 
     public static void image(Graphics2D g, String path, int x, int y, int w, int h) {
-        BufferedImage img = Assets.image(path);
-        if (img != null) g.drawImage(img, x, y, w, h, null);
+        g.drawImage(Assets.image(path), x, y, w, h, null);
     }
 
     public static void image(Graphics2D g, String path, Rectangle r) {
@@ -34,7 +33,6 @@ public final class Draw {
 
     // 칸 안에 비율을 지켜 가운데로
     public static void fit(Graphics2D g, BufferedImage img, double x, double y, double w, double h) {
-        if (img == null) return;
         double scale = Math.min(w / img.getWidth(), h / img.getHeight());
         double dw = img.getWidth() * scale;
         double dh = img.getHeight() * scale;

@@ -38,6 +38,6 @@ public final class TitleScreen extends Screen {
     protected void draw(Graphics2D g) {
         Draw.image(g, "ui/title_bg.png", -14, 0, 557, H); // 원본 940×1672 비율 그대로 화면 높이에 맞춤 (양옆 조금 잘림)
         Draw.image(g, "ui/title_panel.png", 99, 614, 330, 241);
-        if (!error.isEmpty()) Draw.text(g, error, W / 2.0, 822, Assets.font(12, false), Assets.GOLD, Draw.CENTER);
+        if (!error.isEmpty()) Draw.text(g, error, W / 2.0, 822, Assets.font(12, false), Assets.color("gold"), Draw.CENTER);
     }
 }

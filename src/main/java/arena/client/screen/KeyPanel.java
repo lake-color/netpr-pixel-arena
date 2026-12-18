@@ -92,7 +92,7 @@ public final class KeyPanel extends JPanel {
         Action a = ORDER[i];
         k.gridwidth = 1;
         k.insets = new Insets(3, 4, 3, 4);
-        JLabel name = label(LABELS[i], true, 14, Assets.TEXT);
+        JLabel name = label(LABELS[i], true, 14, Assets.color("text"));
         name.setPreferredSize(new Dimension(64, 30));
         k.gridx = 0;
         k.weightx = 0;
@@ -139,7 +139,7 @@ public final class KeyPanel extends JPanel {
             if (a == waiting) continue; // "키를 누르세요" 그대로
             JLabel cap = caps.get(a);
             cap.setText(keys.keyName(a));
-            cap.setForeground(keys.duplicated(a) ? Assets.color("warn") : Assets.TEXT);
+            cap.setForeground(keys.duplicated(a) ? Assets.color("warn") : Assets.color("text"));
         }
         boolean clash = keys.anyDuplicated();
         status.setForeground(clash ? Assets.color("warn") : Assets.color("muted"));

@@ -129,7 +129,7 @@ final class Hud {
 
     // 칸 테두리 색: 궁극기 금색, 기본 공격 전용 색, 카드는 카드 색
     private Color accent(String id, boolean ult, boolean basic) {
-        if (ult) return Assets.GOLD;
+        if (ult) return Assets.color("gold");
         if (basic) return Assets.color("basic_skill");
         return new Color(data.skill(id).color());
     }
@@ -141,7 +141,7 @@ final class Hud {
         int w = Math.max(13, textW + 6);
         g.setColor(Assets.color("key_back", 220 / 255.0));
         g.fillRect(x, y, w, 12);
-        g.setColor(ult ? Assets.GOLD : Assets.color("key_text"));
+        g.setColor(ult ? Assets.color("gold") : Assets.color("key_text"));
         g.drawString(key, x + (w - textW) / 2, y + 9);
     }
 
@@ -153,7 +153,7 @@ final class Hud {
         int barH = 8;
         Draw.fit(g, "ui/battle/foe_bar.png", bx - 7, 3, bw + 14, 28);
         g.setFont(Assets.font(9, true));
-        g.setColor(Assets.TEXT);
+        g.setColor(Assets.color("text"));
         g.drawString(name, bx, 14);
         g.setColor(Assets.color("muted"));
         String hp = foe == null ? "???" : foe.hp() + " / " + foe.maxHp();

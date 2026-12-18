@@ -19,18 +19,6 @@ import javax.sound.sampled.LineEvent;
 
 // 그림·소리·색·글꼴 한 곳(그림은 assets/ 에서 한 번 읽고 기억)
 public final class Assets {
-    public static final Color TEXT;
-    public static final Color SUB;
-    public static final Color GOLD;
-    public static final Color GREEN;
-    public static final Color GREEN_BG;
-    public static final Color GREEN_EDGE;
-    public static final Color CHIP_BG;
-    public static final Color CHIP_EDGE;
-    public static final Color KEY_BG;
-    public static final Color KEY_EDGE;
-    public static final Color FIELD_BG;
-    public static final Color FIELD_EDGE;
     private static final Properties COLORS = new Properties();
     private static final Map<String, BufferedImage> IMAGES = new HashMap<>();
     private static boolean muted;
@@ -41,18 +29,6 @@ public final class Assets {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        TEXT = color("text");
-        SUB = color("sub");
-        GOLD = color("gold");
-        GREEN = color("green");
-        GREEN_BG = color("green_bg");
-        GREEN_EDGE = color("green_edge");
-        CHIP_BG = color("chip_bg");
-        CHIP_EDGE = color("chip_edge");
-        KEY_BG = color("key_bg");
-        KEY_EDGE = color("key_edge");
-        FIELD_BG = color("field_bg");
-        FIELD_EDGE = color("field_edge");
     }
 
     private Assets() {
@@ -68,7 +44,7 @@ public final class Assets {
         return color(name, 1);
     }
 
-    // 없으면 null(그리는 쪽에서 건너뜀)
+    // 없으면 null (버튼 상태 그림·컷인 장 수를 알아볼 때 씀)
     public static synchronized BufferedImage image(String path) {
         return IMAGES.computeIfAbsent(path, k -> {
             try {

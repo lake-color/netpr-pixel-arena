@@ -88,7 +88,7 @@ public final class ResultScreen extends Screen {
             BufferedImage img = Sprites.cell("ui/result/ko_stamp_frames.png", 0, frame);
             double cx = x + 11 + face / 2.0;
             double cy = y + 11 + face / 2.0;
-            if (img != null) g.drawImage(img, (int) Math.round(cx - 80), (int) Math.round(cy - 80), 160, 160, null);
+            g.drawImage(img, (int) Math.round(cx - 80), (int) Math.round(cy - 80), 160, 160, null);
         }
     }
 

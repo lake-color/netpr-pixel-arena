@@ -61,6 +61,6 @@ public final class MatchScreen extends Screen {
         if (!queued()) return;
         long s = (System.currentTimeMillis() - queuedAt) / 1000;
         String text = String.format("상대를 찾는 중... %02d:%02d", s / 60, s % 60);
-        Draw.text(g, text, W / 2.0, 912, Assets.font(13, false), Assets.SUB, Draw.CENTER);
+        Draw.text(g, text, W / 2.0, 912, Assets.font(13, false), Assets.color("sub"), Draw.CENTER);
     }
 }

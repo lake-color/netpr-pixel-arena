@@ -34,7 +34,6 @@ public final class NovaFx extends Fx {
     public static void aura(Graphics2D g, long now, boolean mine, int left, int top) {
         String path = DIR + (mine ? "aura.png" : "aura_front.png");
         BufferedImage aura = Sprites.cell(path, Sprites.CELL, (int) (now / 120 % 2));
-        if (aura == null) return;
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
         g.drawImage(aura, left, top, null);
     }

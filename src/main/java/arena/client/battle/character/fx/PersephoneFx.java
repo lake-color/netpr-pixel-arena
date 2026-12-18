@@ -49,7 +49,7 @@ public final class PersephoneFx extends Fx {
     private static void roseBeam(Graphics2D g, double x1, double y1, double x2, double y2, float alpha) {
         BufferedImage img = Assets.image(DIR + "beam.png");
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (img == null || len < 1) return;
+        if (len < 1) return;
         int h = 96;
         int tipW = 17; // 가는 끝 (그림 x 1~11)
         int bloomW = 23; // 꽃 (그림 x 49~63)
@@ -90,7 +90,7 @@ public final class PersephoneFx extends Fx {
         if (t < 0.2f) stage = 1;
         BufferedImage img = Assets.image(DIR + "slash_" + stage + ".png");
         double len = Math.hypot(e.x2() - e.x(), e.y2() - e.y());
-        if (img == null || len < 1) return;
+        if (len < 1) return;
         double scale = e.size() / 24;
         int w = (int) Math.round(img.getWidth() * scale);
         int h = (int) Math.round(img.getHeight() * scale);
@@ -110,7 +110,6 @@ public final class PersephoneFx extends Fx {
     // 마지막 큰 참격: 구운 18장 (한 장 = 전장 폭 × 220)
     private void finalSlash(Graphics2D g, Effect e) {
         BufferedImage strip = Assets.image(teamPath(DIR + "final.png", e.team()));
-        if (strip == null) return;
         int w = strip.getWidth() / 18;
         int index = Math.min(17, (int) (e.progress() * 18));
         double cy = (e.y() + e.y2()) / 2;
@@ -121,7 +120,7 @@ public final class PersephoneFx extends Fx {
     public static void throne(Graphics2D g, List<Game.EffectView> effects, int slot, double cx, int top) {
         boolean on = effects.stream().anyMatch(v -> v.kind() == EffectKind.PERSEPHONE_THRONE && v.owner() == slot);
         BufferedImage img = Sprites.cell(DIR + "throne.png", Sprites.CELL, 0);
-        if (!on || img == null) return;
+        if (!on) return;
         int size = 80;
         g.drawImage(img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
     }
