@@ -75,15 +75,7 @@ public final class Game {
     public record CutinView(int slot, String characterId, int ageMs) implements Serializable {
     }
 
-    public record Snapshot(int timeLeftMs, int freezeLeftMs, List<PlayerView> players,
-                           List<ProjectileView> projectiles, List<EffectView> effects, List<CutinView> cutins)
-            implements Serializable {
-        // 그 슬롯 플레이어, 숨어서 빠졌으면 null
-        public PlayerView player(int slot) {
-            for (PlayerView p : players) {
-                if (p.slot() == slot) return p;
-            }
-            return null;
-        }
+    // 한 틱에 일어난 일 하나: 기술 사용·맞음·쓰러짐 (클라이언트는 동작·소리·맞은 자리 원)
+    public record Event(EventType type, int slot, String skillId, float x, float y) implements Serializable {
     }
 }

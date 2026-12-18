@@ -2,6 +2,7 @@ package arena.client.battle.character.fx;
 
 import arena.common.Game;
 import arena.common.GameData;
+import arena.common.Net;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Map;
@@ -23,7 +24,7 @@ public final class Effects {
     }
 
     // ground = 바닥(캐릭터 아래) 이펙트만, 아니면 캐릭터 위 이펙트만. now = 동작 시계
-    public void draw(Graphics2D g, Game.Snapshot s, boolean ground, long now) {
+    public void draw(Graphics2D g, Net.State s, boolean ground, long now) {
         card.snap = s;
         card.now = now;
         for (Fx f : characters.values()) {

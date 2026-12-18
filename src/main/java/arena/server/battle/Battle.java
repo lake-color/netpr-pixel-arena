@@ -34,7 +34,7 @@ public final class Battle {
         }
     }
 
-    private record Event(Net.Event msg, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
+    private record Event(Game.Event event, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
     }
 
     public final Random random;
@@ -86,6 +86,7 @@ public final class Battle {
 
     // 한 틱 진행 (궁극기 정지 중이면 정지 처리만)
     public void tick(double dtMs) {
+        events.clear(); // 지난 틱 사건은 이미 보냄
         if (finished()) return;
         if (freezeLeft > 0) {
             tickFrozen(dtMs);
@@ -134,7 +135,7 @@ public final class Battle {
 
     // 기술 사용 사건, 궁극기면 정지 + 컷인
     public void skillUsed(Fighter f, Skill s, boolean ultimate) {
-        events.add(new Event(new Net.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
+        events.add(new Event(new Game.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
                 f.hidden()));
         if (!ultimate) return;
         freezeLeft = Game.ULT_FREEZE_MS; // 둘 다 쓰면 다시 채움
@@ -188,7 +189,7 @@ public final class Battle {
         if (dealt <= 0) return;
         to.takeDamage(dealt);
         Game.EventType type = to.hp() <= 0 ? Game.EventType.DEFEATED : Game.EventType.HIT;
-        events.add(new Event(new Net.Event(type, to.slot, skillId, (float) x, (float) y), false));
+        events.add(new Event(new Game.Event(type, to.slot, skillId, (float) x, (float) y), false));
     }
 
     // 상대 위치. 숨었으면 상대 진영 안 무작위
@@ -223,22 +224,9 @@ public final class Battle {
         }
     }
 
-    // 이번 틱 사건(숨은 쪽 기술은 본인에게만), 보낸 뒤 비움
-    public List<Net.Event> takeEvents(int viewer) {
-        List<Net.Event> out = new ArrayList<>();
-        for (Event e : events) {
-            if (!e.secret() || e.msg().slot() == viewer) out.add(e.msg());
-        }
-        return out;
-    }
-
-    // 이번 틱 사건 비우기 (두 사람에게 다 보낸 뒤)
-    public void clearEvents() {
-        events.clear();
-    }
-
-    // viewer 화면: 숨은 상대는 빠짐
-    public Game.Snapshot snapshot(int viewer) {
+    // viewer 에게 보낼 이번 틱 상태: 숨은 상대와 그 기술 사건은 빠짐
+    public Net.State state(int viewer) {
+        // 플레이어(숨은 상대 빼고), 이펙트
         List<Game.PlayerView> players = new ArrayList<>();
         List<Game.EffectView> effects = new ArrayList<>();
         for (Fighter f : fighters) {
@@ -258,7 +246,13 @@ public final class Battle {
         for (Projectile p : projectiles) shots.add(p.view());
         List<Game.CutinView> cuts = new ArrayList<>();
         for (Cutin c : cutins) cuts.add(new Game.CutinView(c.slot(), fighters[c.slot()].info.id(), frozenMs - c.at()));
-        return new Game.Snapshot(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts);
+
+        // 이번 틱 사건 (숨은 쪽 기술은 본인에게만)
+        List<Game.Event> seen = new ArrayList<>();
+        for (Event e : events) {
+            if (!e.secret() || e.event().slot() == viewer) seen.add(e.event());
+        }
+        return new Net.State(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts, seen);
     }
 
     // 남은 체력 [슬롯 0, 슬롯 1]

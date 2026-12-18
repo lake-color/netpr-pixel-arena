@@ -84,7 +84,7 @@ final class Field {
     }
 
     // 움직임 기록 + 체력·보호막이 줄었으면 피해 숫자, 내가 맞았으면 흔들림 + 붉은 가장자리
-    void onState(Game.Snapshot s, long now) {
+    void onState(Net.State s, long now) {
         for (Game.PlayerView p : s.players()) {
             Motion m = motions[p.slot()];
             trackMovement(m, Game.viewX(me, p.x()), Game.viewY(me, p.y()));
@@ -121,7 +121,7 @@ final class Field {
 
     // 공격·피격·쓰러짐 동작 시작 + 맞은 자리 원
     // (노바 기본 공격은 격발 순간에 맞춰야 해서 syncNovaAttack 에서 시작)
-    void onEvent(Net.Event e, long now) {
+    void onEvent(Game.Event e, long now) {
         Motion m = motions[e.slot()];
         switch (e.type()) {
             case SKILL_USED -> {
@@ -158,7 +158,7 @@ final class Field {
     }
 
     // 전장 그리기 (맞으면 화면 흔들림)
-    void draw(Graphics2D g, Game.Snapshot state, long now) {
+    void draw(Graphics2D g, Net.State state, long now) {
         Graphics2D c = (Graphics2D) g.create();
         c.clipRect(0, 0, BattleScreen.W, BattleScreen.ARENA_H);
         long sinceShake = now - shakeAt;
@@ -210,7 +210,7 @@ final class Field {
 
     // 캐릭터: 내 것 = 뒷모습, 상대 = 정면
     // 왕좌 → 캐릭터(숨으면 반투명) → 붉은 실루엣 → 노바 오라 → 닉네임(·상대 체력바)
-    private void fighter(Graphics2D g, Game.Snapshot state, Game.PlayerView p) {
+    private void fighter(Graphics2D g, Net.State state, Game.PlayerView p) {
         boolean mine = p.slot() == me;
         double x = Game.viewX(me, p.x());
         double y = Game.viewY(me, p.y());

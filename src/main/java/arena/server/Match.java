@@ -54,7 +54,7 @@ final class Match {
     // 경기 스레드: 시작 연출 동안 기다린 뒤 60Hz 로 tick, 끝나면 결과
     private void run() {
         synchronized (this) { // 시작 연출 동안 보일 첫 상태
-            for (int i = 0; i < 2; i++) players[i].conn.send(new Net.State(battle.snapshot(i)));
+            for (int i = 0; i < 2; i++) players[i].conn.send(battle.state(i));
         }
 
         // 틱 반복 (시작 연출 동안은 기다리기만)
@@ -80,14 +80,10 @@ final class Match {
         return battle.finished();
     }
 
-    // 한 틱: Battle 진행 → 사건·상태 보내기, true = 끝남
+    // 한 틱: Battle 진행 → 두 사람에게 각자 볼 상태 보내기, true = 끝남
     private synchronized boolean tick() {
         battle.tick(1000.0 / Game.TICK_RATE);
-        for (int i = 0; i < 2; i++) {
-            for (Net.Event e : battle.takeEvents(i)) players[i].conn.send(e);
-            players[i].conn.send(new Net.State(battle.snapshot(i)));
-        }
-        battle.clearEvents();
+        for (int i = 0; i < 2; i++) players[i].conn.send(battle.state(i));
         if (battle.finished() && reason == null) reason = finishReason();
         return battle.finished();
     }

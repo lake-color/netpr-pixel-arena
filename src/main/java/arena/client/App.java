@@ -245,8 +245,7 @@ public final class App {
                 show("battle", battle);
                 Assets.play("match_start");
             }
-            case Net.State s -> battle.onState(s.snapshot());
-            case Net.Event e -> battle.onEvent(e);
+            case Net.State s -> battle.onState(s);
             case Net.Result r -> battle.onResult(r);
             default -> {
                 // 나머지는 클라이언트가 보내는 메시지

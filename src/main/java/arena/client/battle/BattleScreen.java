@@ -27,7 +27,7 @@ public final class BattleScreen extends Screen {
     private final Hud hud;
     private final Overlay overlay;
     private final long startedAt = System.currentTimeMillis();
-    private Game.Snapshot state;
+    private Net.State state;
     private int sentKeys = -1;
     private long sentAt;
     private boolean escHeld;
@@ -53,14 +53,15 @@ public final class BattleScreen extends Screen {
         return System.currentTimeMillis() - startedAt;
     }
 
-    // 서버 상태 받음
-    public void onState(Game.Snapshot s) {
+    // 서버 상태 받음: 이번 틱 사건(동작·소리) 먼저, 그다음 화면 상태
+    public void onState(Net.State s) {
+        for (Game.Event e : s.events()) onEvent(e);
         field.onState(s, now());
         state = s;
     }
 
     // 서버 사건: 동작·소리
-    public void onEvent(Net.Event e) {
+    private void onEvent(Game.Event e) {
         field.onEvent(e, now());
         boolean mine = e.slot() == me;
         switch (e.type()) {

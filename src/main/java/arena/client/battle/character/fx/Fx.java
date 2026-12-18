@@ -5,6 +5,7 @@ import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
+import arena.common.Net;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
@@ -19,7 +20,7 @@ abstract class Fx {
     }
 
     protected final int me;
-    Game.Snapshot snap; // 이번 프레임 상태 (Effects 가 매 프레임 넣음)
+    Net.State snap; // 이번 프레임 상태 (Effects 가 매 프레임 넣음)
     long now; // 동작 시계 (궁극기 정지 중엔 멈춤)
 
     Fx(int me) {

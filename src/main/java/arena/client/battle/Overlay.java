@@ -57,7 +57,7 @@ final class Overlay {
     }
 
     // 궁극기 컷인: 어두운 바탕 + 띠, 정지가 끝나기 220ms 전부터 빠져나감
-    void ultimate(Graphics2D g, Game.Snapshot snap) {
+    void ultimate(Graphics2D g, Net.State snap) {
         double leaving = Math.max(0, 1 - snap.freezeLeftMs() / 220.0);
         g.setColor(Assets.color("black", 120 * (1 - leaving) / 255.0));
         g.fillRect(0, 0, W, H);

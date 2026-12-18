@@ -147,6 +147,35 @@ public abstract class Fighter {
         return has(Status.HIDDEN);
     }
 
+    // 상태 효과 시간 줄이기, 끝나면 statusEnded
+    void tickStatuses(double dtMs, Battle b) {
+        for (Status s : List.copyOf(statuses.keySet())) {
+            Applied a = statuses.get(s);
+            a.left -= dtMs;
+            if (a.left > 0) continue;
+            statuses.remove(s);
+            statusEnded(s, b);
+        }
+    }
+
+    // 내게 걸린 효과 표시(숨었으면 상대에겐 안 보냄)
+    void addStatusEffects(List<Game.EffectView> out, int viewer) {
+        if (hidden() && viewer != slot) return;
+        statusEffect(out, Status.ROOT, EffectKind.PERSEPHONE_ROOT, 1 - slot);
+        statusEffect(out, Status.VULNERABLE, EffectKind.NAZAR_MARK, 1 - slot);
+        statusEffect(out, Status.SLOW, EffectKind.SLOWED, 1 - slot);
+        statusEffect(out, Status.HASTE, EffectKind.HASTE, slot);
+        statusEffect(out, Status.BARRIER, EffectKind.BARRIER, slot);
+    }
+
+    // 걸린 상태 하나를 이펙트로
+    private void statusEffect(List<Game.EffectView> out, Status s, EffectKind kind, int owner) {
+        Applied a = statuses.get(s);
+        if (a == null) return;
+        float progress = (float) (1 - a.left / a.total);
+        out.add(new Game.EffectView(kind, owner, (float) x, (float) y, (float) x, (float) y, 0, progress));
+    }
+
     // 받은 키 (틱 사이에 눌렀다 뗀 키도 기억)
     void input(int newKeys) {
         tapped |= newKeys & ~keys;
@@ -180,17 +209,6 @@ public abstract class Fighter {
             b.skillUsed(this, ult.skill, true);
         }
         tapped = 0;
-    }
-
-    // 상태 효과 시간 줄이기, 끝나면 statusEnded
-    void tickStatuses(double dtMs, Battle b) {
-        for (Status s : List.copyOf(statuses.keySet())) {
-            Applied a = statuses.get(s);
-            a.left -= dtMs;
-            if (a.left > 0) continue;
-            statuses.remove(s);
-            statusEnded(s, b);
-        }
     }
 
     // 속박·왕좌 중엔 못 움직임
@@ -322,23 +340,5 @@ public abstract class Fighter {
         int shown = shield + (int) value(Status.BARRIER);
         return new Game.PlayerView(slot, info.id(), (float) x, (float) y, hp, info.maxHp(), shown, ids, left, total,
                 has(Status.EMPOWERED), hidden());
-    }
-
-    // 내게 걸린 효과 표시(숨었으면 상대에겐 안 보냄)
-    void addStatusEffects(List<Game.EffectView> out, int viewer) {
-        if (hidden() && viewer != slot) return;
-        statusEffect(out, Status.ROOT, EffectKind.PERSEPHONE_ROOT, 1 - slot);
-        statusEffect(out, Status.VULNERABLE, EffectKind.NAZAR_MARK, 1 - slot);
-        statusEffect(out, Status.SLOW, EffectKind.SLOWED, 1 - slot);
-        statusEffect(out, Status.HASTE, EffectKind.HASTE, slot);
-        statusEffect(out, Status.BARRIER, EffectKind.BARRIER, slot);
-    }
-
-    // 걸린 상태 하나를 이펙트로
-    private void statusEffect(List<Game.EffectView> out, Status s, EffectKind kind, int owner) {
-        Applied a = statuses.get(s);
-        if (a == null) return;
-        float progress = (float) (1 - a.left / a.total);
-        out.add(new Game.EffectView(kind, owner, (float) x, (float) y, (float) x, (float) y, 0, progress));
     }
 }

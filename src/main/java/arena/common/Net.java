@@ -74,10 +74,17 @@ public final class Net {
             implements Msg {
     }
 
-    public record State(Game.Snapshot snapshot) implements Msg {
-    }
-
-    public record Event(Game.EventType type, int slot, String skillId, float x, float y) implements Msg {
+    // 한 틱의 전장 (보는 사람마다 따로, 숨은 상대는 players 에 없음): Battle 이 만들고 Match 가 그대로 보냄
+    public record State(int timeLeftMs, int freezeLeftMs, List<Game.PlayerView> players,
+                        List<Game.ProjectileView> projectiles, List<Game.EffectView> effects,
+                        List<Game.CutinView> cutins, List<Game.Event> events) implements Msg {
+        // 그 슬롯 플레이어, 숨어서 빠졌으면 null
+        public Game.PlayerView player(int slot) {
+            for (Game.PlayerView p : players) {
+                if (p.slot() == slot) return p;
+            }
+            return null;
+        }
     }
 
     // winner = -1 이면 무승부
