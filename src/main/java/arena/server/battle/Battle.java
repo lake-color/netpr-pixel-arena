@@ -54,13 +54,13 @@ public final class Battle {
     }
 
     // 캐릭터 id → 캐릭터 클래스
-    private static Fighter create(GameData data, int slot, Net.Loadout l) {
+    private Fighter create(GameData data, int slot, Net.Loadout l) {
         return switch (l.characterId()) {
-            case "nova" -> new Nova(slot, data, l);
-            case "ryuheon" -> new Ryuheon(slot, data, l);
-            case "oscar_crucia" -> new Oscar(slot, data, l);
-            case "persephone" -> new Persephone(slot, data, l);
-            default -> new Nazar(slot, data, l);
+            case "nova" -> new Nova(this, slot, data, l);
+            case "ryuheon" -> new Ryuheon(this, slot, data, l);
+            case "oscar_crucia" -> new Oscar(this, slot, data, l);
+            case "persephone" -> new Persephone(this, slot, data, l);
+            default -> new Nazar(this, slot, data, l);
         };
     }
 
@@ -95,8 +95,8 @@ public final class Battle {
         elapsed += dtMs;
 
         // 캐릭터 행동, 상태 효과 시간
-        for (Fighter f : fighters) f.act(dtMs, this);
-        for (Fighter f : fighters) f.tickStatuses(dtMs, this);
+        for (Fighter f : fighters) f.act(dtMs);
+        for (Fighter f : fighters) f.tickStatuses(dtMs);
 
         // 시간이 다 된 지연 처리 실행
         for (Timer t : List.copyOf(timers)) {
@@ -107,7 +107,7 @@ public final class Battle {
         }
 
         // 투사체 이동·적중, 승패 판정
-        projectiles.removeIf(p -> !p.tick(dtMs / 1000, this));
+        projectiles.removeIf(p -> !p.tick(dtMs / 1000));
         checkFinish();
     }
 
@@ -115,7 +115,7 @@ public final class Battle {
     private void tickFrozen(double dtMs) {
         freezeLeft -= dtMs;
         frozenMs += (int) dtMs;
-        for (Fighter f : fighters) f.tryUltimate(this);
+        for (Fighter f : fighters) f.tryUltimate();
         if (freezeLeft <= 0) cutins.clear();
     }
 
@@ -185,7 +185,7 @@ public final class Battle {
     public void damage(Fighter from, Fighter to, String skillId, int amount, double x, double y) {
         if (to.hp() <= 0) return;
         int dealt = (int) Math.round(amount * (1 + to.value(Status.VULNERABLE)));
-        dealt = to.incoming(from, skillId, dealt, this);
+        dealt = to.incoming(from, skillId, dealt);
         if (dealt <= 0) return;
         to.takeDamage(dealt);
         Game.EventType type = to.hp() <= 0 ? Game.EventType.DEFEATED : Game.EventType.HIT;
@@ -212,16 +212,9 @@ public final class Battle {
         return f.slot == 0 ? 0 : Game.FIELD_H;
     }
 
-    // 카드 투사체: 정면으로 count 발 부채꼴 (count 없으면 1발)
-    void fireProjectiles(Fighter f, Skill s) {
-        int count = Math.max(1, (int) s.get("count"));
-        double spread = Math.toRadians(s.get("spreadDegrees"));
-        for (int i = 0; i < count; i++) {
-            double a = count == 1 ? 0 : -spread / 2 + spread * i / (count - 1);
-            double dx = Math.sin(a) * Game.sign(f.slot);
-            double dy = Math.cos(a) * f.forward();
-            projectiles.add(new Projectile(f, s, f.x(), f.y() + dy * Game.BODY_HALF_H, dx * s.get("speed"), dy * s.get("speed")));
-        }
+    // 카드 투사체 하나 띄우기 (Cards 가 부름)
+    void addProjectile(Projectile p) {
+        projectiles.add(p);
     }
 
     // viewer 에게 보낼 이번 틱 상태: 숨은 상대와 그 기술 사건은 빠짐
@@ -234,7 +227,7 @@ public final class Battle {
             players.add(f.view());
         }
         for (Fighter f : fighters) {
-            f.addEffects(effects, viewer, this);
+            f.addEffects(effects, viewer);
             f.addStatusEffects(effects, viewer);
         }
         for (Timer t : timers) {

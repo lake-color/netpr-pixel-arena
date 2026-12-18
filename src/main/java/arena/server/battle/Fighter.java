@@ -43,6 +43,7 @@ public abstract class Fighter {
     }
 
     public final int slot;
+    protected final Battle battle; // 내가 싸우는 전장 (피해·이펙트·지연 처리·상대 찾기)
     public final GameData.Character info;
     private final Slot basic;
     private final List<Slot> cards = new ArrayList<>();
@@ -57,7 +58,8 @@ public abstract class Fighter {
     private int tapped; // 틱 사이에 눌렀다 뗀 키
 
     // 기술 칸 만들기, 시작 자리·체력
-    protected Fighter(int slot, GameData data, Net.Loadout loadout) {
+    protected Fighter(Battle battle, int slot, GameData data, Net.Loadout loadout) {
+        this.battle = battle;
         this.slot = slot;
         this.info = data.character(loadout.characterId());
         basic = new Slot(data.skill(info.basic()));
@@ -70,21 +72,21 @@ public abstract class Fighter {
     }
 
     // 기본 공격(쿨타임마다 자동, castMs 가 있으면 그만큼 뒤에 불림)
-    protected abstract void basicAttack(Battle b);
+    protected abstract void basicAttack();
 
-    protected abstract void ultimate(Battle b);
+    protected abstract void ultimate();
 
     // 받는 피해 바꾸기(나자르 실)
-    protected int incoming(Fighter attacker, String skillId, int amount, Battle b) {
+    protected int incoming(Fighter attacker, String skillId, int amount) {
         return amount;
     }
 
     // 상태 효과 지속시간이 끝남 (류헌 은신 종료)
-    protected void statusEnded(Status s, Battle b) {
+    protected void statusEnded(Status s) {
     }
 
     // 늘 떠 있는 이펙트 (밤·왕좌, 실, 날아가는 비도)
-    protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
+    protected void addEffects(List<Game.EffectView> out, int viewer) {
     }
 
     public double x() {
@@ -148,13 +150,13 @@ public abstract class Fighter {
     }
 
     // 상태 효과 시간 줄이기, 끝나면 statusEnded
-    void tickStatuses(double dtMs, Battle b) {
+    void tickStatuses(double dtMs) {
         for (Status s : List.copyOf(statuses.keySet())) {
             Applied a = statuses.get(s);
             a.left -= dtMs;
             if (a.left > 0) continue;
             statuses.remove(s);
-            statusEnded(s, b);
+            statusEnded(s);
         }
     }
 
@@ -188,25 +190,25 @@ public abstract class Fighter {
     }
 
     // 이동 → 쿨타임 → 기본 공격 → 카드 → 궁극기
-    void act(double dtMs, Battle b) {
+    void act(double dtMs) {
         move(dtMs / 1000);
         basic.left = Math.max(0, basic.left - dtMs);
         ult.left = Math.max(0, ult.left - dtMs);
         for (Slot c : cards) c.left = Math.max(0, c.left - dtMs);
-        tickCast(dtMs, b);
-        tryBasic(b);
+        tickCast(dtMs);
+        tryBasic();
         for (int i = 0; i < cards.size(); i++) {
-            if (pressed(Action.CARDS.get(i))) tryCard(cards.get(i), b);
+            if (pressed(Action.CARDS.get(i))) tryCard(cards.get(i));
         }
-        tryUltimate(b);
+        tryUltimate();
     }
 
     // 궁극기(정지 중에도 Battle 이 이것만 부름) + 이번 틱 누른 키 비우기
-    void tryUltimate(Battle b) {
+    void tryUltimate() {
         if (pressed(Action.ULTIMATE) && hp > 0 && ult.left <= 0) {
-            ultimate(b);
+            ultimate();
             startCooldown(ult, ult.skill.cooldownMs());
-            b.skillUsed(this, ult.skill, true);
+            battle.skillUsed(this, ult.skill, true);
         }
         tapped = 0;
     }
@@ -262,12 +264,12 @@ public abstract class Fighter {
     }
 
     // 쿨타임이 차면 공격 동작 시작(사건·쿨타임은 이때), castMs 뒤 실제 공격
-    private void tryBasic(Battle b) {
+    private void tryBasic() {
         if (hp <= 0 || basic.left > 0 || castLeft >= 0 || basicPaused()) return;
         startCooldown(basic, basic.skill.cooldownMs() * (1 - basicCooldownCut()));
-        b.skillUsed(this, basic.skill, false);
+        battle.skillUsed(this, basic.skill, false);
         castLeft = basic.skill.get("castMs");
-        tickCast(0, b);
+        tickCast(0);
     }
 
     // 노바 궁극기: 기본 공격 쿨타임 감소
@@ -276,37 +278,37 @@ public abstract class Fighter {
     }
 
     // 기본 공격 시전 시간이 다 되면 basicAttack
-    private void tickCast(double dtMs, Battle b) {
+    private void tickCast(double dtMs) {
         if (castLeft < 0) return;
         castLeft -= dtMs;
         if (castLeft > 0) return;
         castLeft = -1;
-        if (hp > 0 && !basicPaused()) basicAttack(b); // 시전 중 은신·왕좌가 되면 그 공격은 안 나감
+        if (hp > 0 && !basicPaused()) basicAttack(); // 시전 중 은신·왕좌가 되면 그 공격은 안 나감
     }
 
     // 카드 사용 (쿨타임이 찼고 쓸 수 있으면)
-    private void tryCard(Slot card, Battle b) {
-        if (hp <= 0 || card.left > 0 || !Cards.use(this, card.skill, b)) return;
+    private void tryCard(Slot card) {
+        if (hp <= 0 || card.left > 0 || !Cards.use(this, card.skill)) return;
         startCooldown(card, card.skill.cooldownMs());
-        b.skillUsed(this, card.skill, false);
+        battle.skillUsed(this, card.skill, false);
     }
 
     // 회복 (최대 체력까지), 이펙트에 실제로 찬 양을 보냄
-    void heal(int amount, Battle b) {
+    void heal(int amount) {
         int before = hp;
         hp = Math.min(info.maxHp(), hp + amount);
-        b.effect(EffectKind.HEAL, slot, x, y, x, y, hp - before, 700);
+        battle.effect(EffectKind.HEAL, slot, x, y, x, y, hp - before, 700);
     }
 
     // 누르는 방향으로 순간이동 (안 누르면 뒤로), 못 움직이는 중이면 false
-    boolean blink(double distance, Battle b) {
+    boolean blink(double distance) {
         if (!canMove()) return false;
         Battle.Point dir = direction();
         if (dir == null) dir = new Battle.Point(0, -forward());
         double fromX = x;
         double fromY = y;
         push(dir.x() * distance, dir.y() * distance);
-        b.effect(EffectKind.BLINK, slot, fromX, fromY, x, y, 0, 300);
+        battle.effect(EffectKind.BLINK, slot, fromX, fromY, x, y, 0, 300);
         return true;
     }
 

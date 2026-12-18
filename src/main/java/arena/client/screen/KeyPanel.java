@@ -32,7 +32,7 @@ import javax.swing.SwingUtilities;
 
 // 키 설정 창(로비 위쪽 '키 설정' 버튼, 따로 뜨는 창)
 // - 이동 4줄 · 기술 4줄: 이름 + 키캡 + '변경'(누른 뒤 다음 키, Esc = 취소)
-// - 겹치는 키는 빨강, 매칭·방 안에서는 못 바꿈
+// - 겹치는 키는 빨강, 매칭 대기·방·경기 중에는 못 바꿈
 public final class KeyPanel extends JPanel {
     private static final Action[] ORDER = {Action.UP, Action.LEFT, Action.DOWN, Action.RIGHT,
             Action.CARD_1, Action.CARD_2, Action.CARD_3, Action.ULTIMATE};
@@ -46,6 +46,7 @@ public final class KeyPanel extends JPanel {
     private final JLabel lockNote = label(" ", false, 12, Assets.color("warn"));
     private Action waiting;
     private JDialog dialog;
+    private boolean locked; // 마지막으로 표시한 잠금 상태
 
     // 키 줄 8개 + 초기화 버튼 + 안내 글자
     public KeyPanel(App app) {
@@ -131,9 +132,14 @@ public final class KeyPanel extends JPanel {
         dialog.toFront();
     }
 
+    // 매 프레임(App 이 부름): 대기열·방·경기에 들어가거나 나와서 잠금이 바뀌면 다시 표시
+    public void frame() {
+        if (app.busy() != locked) refresh();
+    }
+
     // 키 이름·충돌·잠금 다시 표시
-    public void refresh() {
-        boolean locked = app.busy();
+    private void refresh() {
+        locked = app.busy();
         if (locked) { // 잠기면 기다리던 키 입력 취소
             keys.captureNextKey(null);
             waiting = null;

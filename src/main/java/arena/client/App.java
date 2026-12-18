@@ -66,6 +66,7 @@ public final class App {
         new Timer(16, e -> { // 약 60fps
             current.frame();
             current.repaint();
+            keyPanel.frame();
         }).start();
     }
 
@@ -187,9 +188,13 @@ public final class App {
         net.send(new Net.RoomLeave());
     }
 
-    // 대전 화면이 보내는 것(키 입력, 기권)
-    public void send(Net.Msg msg) {
-        net.send(msg);
+    // 대전 화면 → 서버 (키 입력, 기권)
+    public void sendKeys(int pressed) {
+        net.send(new Net.Input(pressed));
+    }
+
+    public void surrender() {
+        net.send(new Net.Surrender());
     }
 
     // 같은 키를 두 행동에 쓰면 매칭·입장 막음
@@ -203,7 +208,6 @@ public final class App {
     public void showResult(Net.MatchStart start, Net.Result r) {
         root.remove(battle);
         battle = null;
-        keyPanel.refresh();
         result = new ResultScreen(this, start, r);
         root.add(result, "result");
         show("result", result);
@@ -229,18 +233,15 @@ public final class App {
             }
             case Net.Queued q -> {
                 matchScreen.onQueue(q.waiting());
-                keyPanel.refresh();
             }
             case Net.RoomList r -> roomScreen.onRoomList(r.rooms());
             case Net.Room r -> {
                 roomScreen.onRoomState(r.room());
-                keyPanel.refresh();
                 if (r.room() == null) refreshRooms();
             }
             case Net.MatchStart m -> {
                 matchScreen.onQueue(false);
                 battle = new BattleScreen(this, m);
-                keyPanel.refresh();
                 root.add(battle, "battle");
                 show("battle", battle);
                 Assets.play("match_start");
@@ -262,7 +263,6 @@ public final class App {
         if (result != null) root.remove(result);
         battle = null;
         result = null;
-        keyPanel.refresh();
         title.showError("서버와 연결이 끊겼습니다.");
         show("title", title);
     }

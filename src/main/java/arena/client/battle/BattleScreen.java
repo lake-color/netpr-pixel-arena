@@ -139,7 +139,7 @@ public final class BattleScreen extends Screen {
         if (pressed == sentKeys && now - sentAt <= 100) return;
         sentKeys = pressed;
         sentAt = now;
-        app.send(new Net.Input(pressed));
+        app.sendKeys(pressed);
     }
 
     // ESC = 기권 확인 창
@@ -149,7 +149,7 @@ public final class BattleScreen extends Screen {
             int answer = JOptionPane.showConfirmDialog(this, "기권하면 패배로 기록됩니다. 경기를 나갈까요?", "기권",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
             askingSurrender = false;
-            if (answer == JOptionPane.OK_OPTION && result == null) app.send(new Net.Surrender());
+            if (answer == JOptionPane.OK_OPTION && result == null) app.surrender();
         });
     }
 

@@ -10,8 +10,8 @@ final class Projectile {
     final Skill skill;
     double x;
     double y;
-    private double vx; // 초당 이동량 (추적 구체는 매 틱 바뀜)
-    private double vy;
+    double vx; // 초당 이동량 (추적 구체는 매 틱 바뀜)
+    double vy;
     private double traveled; // 지금까지 날아간 거리 (사거리 판단)
 
     Projectile(Fighter owner, Skill skill, double x, double y, double vx, double vy) {
@@ -24,21 +24,21 @@ final class Projectile {
     }
 
     // false = 소멸
-    boolean tick(double dt, Battle b) {
-        Fighter target = b.opponent(owner);
+    boolean tick(double dt) {
+        Fighter target = owner.battle.opponent(owner);
         if (skill.id().equals("homing_orb") && !target.hidden()) turnToward(target, dt); // 추적 구체
         x += vx * dt; y += vy * dt; traveled += Math.hypot(vx, vy) * dt;
 
         // 적중 및 소멸 처리
         if (Hitbox.circle(x, y, skill.get("radius"), target)) {
-            Cards.hit(this, target, b);
+            Cards.hit(this, target);
             return false;
         }
         boolean out = x < 0 || x > Game.FIELD_W || y < 0 || y > Game.FIELD_H;
         if (!out && traveled < skill.get("range")) return true;
         x = Hitbox.clamp(x, 0, Game.FIELD_W);
         y = Hitbox.clamp(y, 0, Game.FIELD_H);
-        Cards.miss(this, b);
+        Cards.miss(this);
         return false;
     }
 
@@ -52,12 +52,6 @@ final class Projectile {
         double a = now + Hitbox.clamp(diff, -max, max);
         vx = Math.cos(a) * speed;
         vy = Math.sin(a) * speed;
-    }
-
-    // 날아가던 방향으로 distance 만큼 밀어냄
-    void knockback(Fighter t, double distance) {
-        double len = Math.hypot(vx, vy);
-        t.push(vx / len * distance, vy / len * distance);
     }
 
     // 클라이언트에 보내는 모습
