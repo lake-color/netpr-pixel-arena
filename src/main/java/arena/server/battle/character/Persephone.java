@@ -19,11 +19,16 @@ public final class Persephone extends Fighter {
         super(slot, data, loadout);
     }
 
+    // 손끝에서 정면 벽까지 beam 호출 (예고 없이 바로)
     @Override
     protected void basicAttack(Battle b) {
+        double bx = handX(basicSkill().get("beamOffsetX"));
+        beam(bx, b.enemyWall(this), b);
+    }
+
+    // 기본공격 동작: 레이저 한 줄, 맞으면 속박
+    private void beam(double bx, double wall, Battle b) {
         GameData.Skill s = basicSkill();
-        double bx = handX(s.get("beamOffsetX"));
-        double wall = b.enemyWall(this);
         double half = s.get("beamWidth") / 2;
         b.effect(EffectKind.PERSEPHONE_BEAM, slot, bx, y(), bx, wall, s.get("beamWidth"), 250);
         Fighter t = b.opponent(this);

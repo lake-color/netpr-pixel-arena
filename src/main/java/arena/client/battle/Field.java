@@ -1,8 +1,12 @@
 package arena.client.battle;
 
+import arena.client.battle.character.fx.Effects;
+import arena.client.battle.character.fx.NovaFx;
+import arena.client.battle.character.fx.PersephoneFx;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
+import arena.common.EffectKind;
 import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
@@ -53,6 +57,7 @@ final class Field {
 
     private final int me;
     private final Net.MatchStart start;
+    private final GameData data;
     private final Effects effects;
     private final Motion[] motions = {new Motion(), new Motion()};
     private final List<Flash> flashes = new ArrayList<>();
@@ -66,11 +71,8 @@ final class Field {
     Field(Net.MatchStart start, GameData data) {
         this.me = start.slot();
         this.start = start;
-        this.effects = new Effects(me, data, this);
-    }
-
-    long clock() {
-        return clock;
+        this.data = data;
+        this.effects = new Effects(me, data);
     }
 
     // 매 프레임: 동작 시계 진행, 다 보여 준 원·숫자 지우기
@@ -82,8 +84,6 @@ final class Field {
         numbers.removeIf(n -> now - n.at() > NUMBER_MS);
     }
 
-    // ===== 서버 → 전장 =====
-
     // 체력 + 보호막이 줄었으면 피해 숫자, 내가 맞았으면 흔들림 + 붉은 가장자리
     void onState(Game.Snapshot s, long now) {
         for (Game.PlayerView p : s.players()) {
@@ -92,6 +92,21 @@ final class Field {
             if (m.lastHealth >= 0 && health < m.lastHealth) damaged(p, m.lastHealth - health, now);
             m.lastHealth = health;
         }
+        for (Game.EffectView v : s.effects()) {
+            if (v.kind() == EffectKind.NOVA_AIM) syncNovaAttack(v);
+        }
+    }
+
+    // 노바 공격 동작: 조준선 남은 시간 = 동작 시작부터 발사 칸까지 걸리는 시간이 되면 시작
+    private void syncNovaAttack(Game.EffectView aim) {
+        Motion m = motions[aim.owner()];
+        String sheet = (aim.owner() == me ? "back_" : "front_") + "attack";
+        double lead = Sprites.fireLeadMs("nova", sheet);
+        double remain = (1 - aim.progress()) * data.skill("nova_basic").get("aimDelayMs");
+        String key = aim.x() + "," + aim.y();
+        if (remain > lead || key.equals(m.syncedAim)) return; // 아직 이르거나 이미 맞춘 조준선
+        m.syncedAim = key;
+        m.attackAt = clock - (long) (lead - remain);
     }
 
     private void damaged(Game.PlayerView p, int damage, long now) {
@@ -104,7 +119,7 @@ final class Field {
     }
 
     // 공격·피격·쓰러짐 동작 시작 + 맞은 자리 원
-    // (노바 기본 공격은 격발 순간에 맞춰야 해서 Effects 가 syncNovaAttack 으로 시작)
+    // (노바 기본 공격은 격발 순간에 맞춰야 해서 syncNovaAttack 에서 시작)
     void onEvent(Net.Event e, long now) {
         Motion m = motions[e.slot()];
         switch (e.type()) {
@@ -119,13 +134,6 @@ final class Field {
         }
         boolean big = e.type() == Game.EventType.DEFEATED;
         flashes.add(new Flash(Game.viewX(me, e.x()), Game.viewY(me, e.y()), big, e.slot() == me, now));
-    }
-
-    void syncNovaAttack(int slot, String aimKey, long at) {
-        Motion m = motions[slot];
-        if (aimKey.equals(m.syncedAim)) return;
-        m.syncedAim = aimKey;
-        m.attackAt = at;
     }
 
     void shake(long now, double power) {
@@ -147,9 +155,7 @@ final class Field {
         return m.hpTrail;
     }
 
-    // ===== 그리기 =====
-
-    // 전장 배경부터(흔들림 적용), g = 대전 캔버스 좌표
+    // 전장 그리기 (맞으면 화면 흔들림)
     void draw(Graphics2D g, Game.Snapshot state, long now) {
         Graphics2D c = (Graphics2D) g.create();
         c.clipRect(0, 0, BattleScreen.W, BattleScreen.ARENA_H);
@@ -160,10 +166,10 @@ final class Field {
         }
         c.drawImage(Assets.image("arenas/" + start.arena() + ".png"), 0, 0, BattleScreen.W, BattleScreen.ARENA_H, null);
         c.translate(60, 36); // 배경 가운데의 전장(264×552)
-        effects.draw(c, state, true);
+        effects.draw(c, state, true, clock);
         for (Game.ProjectileView p : state.projectiles()) effects.projectile(c, p);
         for (Game.PlayerView p : state.players()) fighter(c, state, p); // 숨은 상대는 목록에 없음
-        effects.draw(c, state, false);
+        effects.draw(c, state, false, clock);
         flashes(c, now);
         damageNumbers(c, now);
         c.dispose();
@@ -192,8 +198,8 @@ final class Field {
             Color fill = Assets.color(color);
             int size = (int) Math.round((big ? 17 : 13) * pop);
             double x = n.x() + (n.onMe() ? -8 : 8) * t;
-            Graphics2D c = Screen.withAlpha(g, (1 - t) * 1.6);
-            Screen.outlinedText(c, String.valueOf(n.amount()), x, n.y() - 26 * t, size, fill, Assets.color("dmg_edge"), 3f);
+            Graphics2D c = Draw.withAlpha(g, (1 - t) * 1.6);
+            Draw.outlinedText(c, String.valueOf(n.amount()), x, n.y() - 26 * t, size, fill, Assets.color("dmg_edge"), 3f);
             c.dispose();
         }
     }
@@ -207,7 +213,7 @@ final class Field {
         Pose pose = pose(p, x, y, mine);
         int left = (int) Math.round(x - Sprites.CELL / 2.0);
         int top = (int) Math.round(y + Game.BODY_HALF_H - Sprites.FOOT_Y);
-        Effects.throne(g, state.effects(), p.slot(), x, top);
+        PersephoneFx.throne(g, state.effects(), p.slot(), x, top);
         Composite normal = g.getComposite();
         if (p.hidden()) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
         g.drawImage(Sprites.frame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), false), left, top, null);
@@ -216,14 +222,14 @@ final class Field {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.75f * (1 - sinceHit / (float) RED_MS)));
             g.drawImage(Sprites.frame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), true), left, top, null);
         }
-        if (p.empowered()) Effects.novaAura(g, clock, mine, left, top);
+        if (p.empowered()) NovaFx.aura(g, clock, mine, left, top);
         g.setComposite(normal);
         nameAndHp(g, p, x, y - 31, mine); // 머리 위
     }
 
     // 닉네임, 상대면 그 아래 작은 체력바(+ 보호막)
     private void nameAndHp(Graphics2D g, Game.PlayerView p, double x, double headY, boolean mine) {
-        Screen.shadowText(g, start.nicknames().get(p.slot()), (int) x, (int) (headY - 9), Assets.color("white"), 11, 0.5);
+        Draw.shadowText(g, start.nicknames().get(p.slot()), (int) x, (int) (headY - 9), Assets.color("white"), 11, 0.5);
         if (mine) return;
         int w = 80;
         int left = (int) (x - w / 2.0);

@@ -3,11 +3,12 @@ package arena.client.battle;
 import arena.client.App;
 import arena.client.Keys;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.screen.Screen;
+import arena.client.ui.Draw;
 import arena.common.Game;
-import arena.common.GameData;
 import arena.common.Net;
 import java.awt.Graphics2D;
+import java.io.File;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -20,7 +21,6 @@ public final class BattleScreen extends Screen {
     static final int ARENA_H = 624;
     private static final long END_FADE_MS = 800; // 결과 화면 전에 어두워지는 시간
 
-    private final App app;
     private final Net.MatchStart start;
     private final int me;
     private final Keys keys;
@@ -39,9 +39,8 @@ public final class BattleScreen extends Screen {
     private long endAt;
 
     public BattleScreen(App app, Net.MatchStart start) {
-        super(W, H);
+        super(app, -1, W, H);
         pixelArt = true;
-        this.app = app;
         this.start = start;
         this.me = start.slot();
         this.keys = app.keys();
@@ -54,8 +53,6 @@ public final class BattleScreen extends Screen {
     private long now() {
         return System.currentTimeMillis() - startedAt;
     }
-
-    // ===== 서버 → 화면 =====
 
     public void onState(Game.Snapshot s) {
         field.onState(s, now());
@@ -75,12 +72,10 @@ public final class BattleScreen extends Screen {
         }
     }
 
-    // 카드만 소리: 투사체 = cast, 나머지 = 종류 이름(meteor, blink …)
+    // 카드만 소리: 카드 이름 소리 파일(meteor, blink …)이 있으면 그것, 없으면 cast (투사체 카드)
     private String cardSound(String skillId) {
-        GameData data = app.data();
-        if (!data.cardIds().contains(skillId)) return null;
-        GameData.Kind kind = data.skill(skillId).kind();
-        return kind == GameData.Kind.PROJECTILE ? "cast" : kind.name().toLowerCase();
+        if (!app.data().cardIds().contains(skillId)) return null;
+        return new File("assets/sounds/" + skillId + ".wav").exists() ? skillId : "cast";
     }
 
     // 경기 끝: 입력 멈춤 → 마지막 장면 잠시 → 어두워짐 → 결과 화면
@@ -111,8 +106,6 @@ public final class BattleScreen extends Screen {
             default -> "무승부";
         };
     }
-
-    // ===== 매 프레임 =====
 
     @Override
     public void frame() {
@@ -168,12 +161,10 @@ public final class BattleScreen extends Screen {
         });
     }
 
-    // ===== 그리기 =====
-
     @Override
     protected void draw(Graphics2D g) {
         if (state == null) {
-            shadowText(g, "서버 상태를 기다리는 중...", W / 2, H / 2, Assets.color("white"), 16, 0.5);
+            Draw.shadowText(g, "서버 상태를 기다리는 중...", W / 2, H / 2, Assets.color("white"), 16, 0.5);
             return;
         }
         long now = now();

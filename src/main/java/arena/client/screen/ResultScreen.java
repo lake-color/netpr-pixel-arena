@@ -2,7 +2,7 @@ package arena.client.screen;
 
 import arena.client.App;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
 import arena.common.Net;
 import java.awt.Color;
@@ -33,6 +33,7 @@ public final class ResultScreen extends Screen {
     private final long shownAt = System.currentTimeMillis();
 
     public ResultScreen(App app, Net.MatchStart start, Net.Result result) {
+        super(app, -1);
         int me = start.slot();
         if (result.winner() < 0) {
             outcome = "draw";
@@ -58,15 +59,15 @@ public final class ResultScreen extends Screen {
     @Override
     protected void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        image(g, "ui/result_" + outcome + ".png", 0, 0, W, H);
+        Draw.image(g, "ui/result_" + outcome + ".png", 0, 0, W, H);
         long t = System.currentTimeMillis() - shownAt;
         Graphics2D c = (Graphics2D) g.create();
         c.scale(SCALE, SCALE);
-        double in = easeOut(t, 320);
-        double fill = easeOut(t - 260, 840); // 판이 올라오기 시작하고 0.26초 뒤부터 체력이 차오름
-        Graphics2D p = withAlpha(c, in);
+        double in = Draw.easeOut(t, 320);
+        double fill = Draw.easeOut(t - 260, 840); // 판이 올라오기 시작하고 0.26초 뒤부터 체력이 차오름
+        Graphics2D p = Draw.withAlpha(c, in);
         p.translate(0, (1 - in) * 24);
-        fit(p, "ui/result/head_" + outcome + ".png", PANEL_X, PANEL_Y - 1, PANEL_W, 18); // ◆── 남은 체력 ──◆
+        Draw.fit(p, "ui/result/head_" + outcome + ".png", PANEL_X, PANEL_Y - 1, PANEL_W, 18); // ◆── 남은 체력 ──◆
         for (int i = 0; i < 2; i++) row(p, i, PANEL_Y + 24 + i * (ROW_H + 10), fill, t);
         p.dispose();
         c.dispose();
@@ -75,7 +76,7 @@ public final class ResultScreen extends Screen {
     // 한 줄: 구운 바탕 + 얼굴 + 닉네임 + 남은 체력 숫자·막대 (+ 쓰러지면 K.O. 도장)
     private void row(Graphics2D g, int i, int y, double fill, long t) {
         int x = PANEL_X;
-        fit(g, "ui/result/row/" + outcome + "_" + i + "_" + characters[i] + ".png", x - 1, y - 1, PANEL_W + 2, ROW_H + 2);
+        Draw.fit(g, "ui/result/row/" + outcome + "_" + i + "_" + characters[i] + ".png", x - 1, y - 1, PANEL_W + 2, ROW_H + 2);
         boolean down = hp[i] <= 0;
         int face = ROW_H - 16;
         face(g, i, x + 8, y + 8, face, down, t);
@@ -97,7 +98,7 @@ public final class ResultScreen extends Screen {
 
     // 얼굴: 정면 대기 동작(쓰러지면 첫 장에 멈추고 어둡게)
     private void face(Graphics2D g, int i, int x, int y, int size, boolean down, long t) {
-        Shape frame = chamfer(x, y, size, size, 5);
+        Shape frame = Draw.chamfer(x, y, size, size, 5);
         Graphics2D f = (Graphics2D) g.create();
         f.clip(frame);
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -121,7 +122,7 @@ public final class ResultScreen extends Screen {
         if (winner == i) color = Assets.color(outcome + "_light");
         if (down) color = Assets.color("warn");
         double cx = right - maxW - g.getFontMetrics(Assets.font(22, true)).stringWidth(shown) / 2.0 - 2;
-        outlinedText(g, shown, cx, y + 40, 22, color, Assets.color(outcome + "_dark"), 4f);
+        Draw.outlinedText(g, shown, cx, y + 40, 22, color, Assets.color(outcome + "_dark"), 4f);
         int barY = y + ROW_H - 18;
         int barW = (int) Math.round((right - barX) * Math.min(1, hp[i] / (double) maxHp[i]) * fill);
         if (barW <= 0) return;

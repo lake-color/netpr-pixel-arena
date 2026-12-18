@@ -8,7 +8,7 @@ import arena.client.screen.ResultScreen;
 import arena.client.screen.RoomScreen;
 import arena.client.screen.TitleScreen;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.screen.Screen;
 import arena.common.GameData;
 import arena.common.Net;
 import java.awt.CardLayout;
@@ -108,8 +108,6 @@ public final class App {
         s.requestFocusInWindow();
     }
 
-    // ===== 화면이 읽는 값 =====
-
     public GameData data() {
         return data;
     }
@@ -136,8 +134,6 @@ public final class App {
         toast = text;
         toastUntil = System.currentTimeMillis() + 3000;
     }
-
-    // ===== 화면 → 서버 요청 =====
 
     // 서버에 접속
     public void start(String name) {
@@ -220,8 +216,6 @@ public final class App {
         result = null;
         showTab(1);
     }
-
-    // ===== 서버 → 화면 =====
 
     private void receive(Net.Msg msg) {
         switch (msg) {

@@ -114,8 +114,6 @@ public final class Lobby {
         return error == null;
     }
 
-    // ----- 빠른 매칭: 먼저 온 둘을 묶음 -----
-
     private void joinQueue(Player p, Net.Loadout l) {
         if (!check(p, l)) return;
         p.loadout = l;
@@ -128,8 +126,6 @@ public final class Lobby {
     private void leaveQueue(Player p) {
         if (queue.remove(p)) p.conn.send(new Net.Queued(false));
     }
-
-    // ----- 방: 정원 2, 둘 다 준비하면 시작, 방장이 나가면 남은 사람이 방장 -----
 
     private Net.RoomList roomList() {
         List<Net.RoomSummary> list = new ArrayList<>();
@@ -205,8 +201,6 @@ public final class Lobby {
     private void broadcast(Room r) {
         for (Player q : r.players) q.conn.send(new Net.Room(r.state()));
     }
-
-    // ----- 경기 -----
 
     private void start(Player a, Player b) {
         queue.remove(a);

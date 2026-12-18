@@ -48,7 +48,7 @@ public final class Game {
         return cell == 1 || cell == 3 || cell == 8;
     }
 
-    // 화면 쪽에서 1 = 앞(상대 쪽), 슬롯 1은 월드에서 반대
+    // 슬롯 0 = 1, 슬롯 1 = -1: 슬롯 1 은 화면이 뒤집혀 있어서 방향 값에 곱해 씀
     public static int sign(int slot) {
         return slot == 0 ? 1 : -1;
     }
@@ -60,8 +60,6 @@ public final class Game {
     public static double viewY(int me, double y) {
         return me == 0 ? y : FIELD_H - y;
     }
-
-    // ----- 매 틱 화면 상태 -----
 
     public record PlayerView(int slot, String characterId, float x, float y, int hp, int maxHp, int shield,
                              List<String> skills, List<Integer> cooldownLeft, List<Integer> cooldownTotal,

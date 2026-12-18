@@ -68,8 +68,6 @@ public abstract class Fighter {
         hp = info.maxHp();
     }
 
-    // ===== 캐릭터마다 =====
-
     // 기본 공격(쿨타임마다 자동, castMs 가 있으면 그만큼 뒤에 불림)
     protected abstract void basicAttack(Battle b);
 
@@ -80,15 +78,13 @@ public abstract class Fighter {
         return amount;
     }
 
-    // 상태가 시간이 다 돼 끝남(류헌 숨음 끝)
+    // 상태 효과 지속시간이 끝남 (류헌 은신 종료)
     protected void statusEnded(Status s, Battle b) {
     }
 
     // 늘 떠 있는 이펙트(역장, 밤, 실 …)
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
     }
-
-    // ===== 상태 =====
 
     public double x() {
         return x;
@@ -115,7 +111,7 @@ public abstract class Fighter {
         return x + Game.sign(slot) * dx;
     }
 
-    // 1 = 상대 쪽으로 가는 y 방향
+    // 상대 쪽으로 가는 y 방향 (+1 또는 -1)
     public int forward() {
         return -Game.sign(slot);
     }
@@ -147,8 +143,6 @@ public abstract class Fighter {
     public boolean hidden() {
         return has(Status.HIDDEN);
     }
-
-    // ===== 매 틱 =====
 
     void input(int newKeys) {
         tapped |= newKeys & ~keys;
@@ -185,7 +179,7 @@ public abstract class Fighter {
 
     void tickStatuses(double dtMs, Battle b) {
         for (Status s : List.copyOf(statuses.keySet())) {
-            if (s == Status.CHANNELING) continue; // 기술이 직접 끔
+            if (s == Status.CHANNELING) continue; // 왕좌는 페르세포네가 직접 끔
             Applied a = statuses.get(s);
             a.left -= dtMs;
             if (a.left > 0) continue;
@@ -261,35 +255,20 @@ public abstract class Fighter {
     }
 
     private void tryCard(Slot card, Battle b) {
-        if (hp <= 0 || card.left > 0 || !useCard(card.skill, b)) return;
+        if (hp <= 0 || card.left > 0 || !Cards.use(this, card.skill, b)) return;
         startCooldown(card, card.skill.cooldownMs());
         b.skillUsed(this, card.skill, false);
     }
 
-    // 카드 효과, false = 못 씀(쿨타임 안 돎)
-    private boolean useCard(Skill s, Battle b) {
-        switch (s.kind()) {
-            case PROJECTILE -> b.fireProjectiles(this, s);
-            case METEOR -> b.dropMeteor(this, s);
-            case BLINK -> {
-                return blink(s.get("range"), b);
-            }
-            case BARRIER -> apply(Status.BARRIER, s.get("durationMs"), s.get("shield"));
-            case HASTE -> apply(Status.HASTE, s.get("durationMs"), s.get("speedPercent") / 100);
-            case HEAL -> {
-                int before = hp;
-                hp = Math.min(info.maxHp(), hp + (int) s.get("heal"));
-                b.effect(EffectKind.HEAL, slot, x, y, x, y, hp - before, 700);
-            }
-            default -> {
-                return false;
-            }
-        }
-        return true;
+    // 회복 (최대 체력까지), 이펙트에 실제로 찬 양을 보냄
+    void heal(int amount, Battle b) {
+        int before = hp;
+        hp = Math.min(info.maxHp(), hp + amount);
+        b.effect(EffectKind.HEAL, slot, x, y, x, y, hp - before, 700);
     }
 
-    // 누르는 방향으로 순간이동(안 누르면 뒤로)
-    private boolean blink(double distance, Battle b) {
+    // 누르는 방향으로 순간이동 (안 누르면 뒤로), 못 움직이는 중이면 false
+    boolean blink(double distance, Battle b) {
         if (!canMove()) return false;
         Battle.Point dir = direction();
         if (dir == null) dir = new Battle.Point(0, -forward());
@@ -313,8 +292,6 @@ public abstract class Fighter {
         shield -= absorbed;
         hp = Math.max(0, hp - (amount - absorbed));
     }
-
-    // ===== 화면 정보 =====
 
     Game.PlayerView view() {
         List<String> ids = new ArrayList<>();

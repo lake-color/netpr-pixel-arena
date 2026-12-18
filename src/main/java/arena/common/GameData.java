@@ -4,27 +4,47 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-// data/*.properties 읽기: 캐릭터, 캐릭터 기술, 카드(카드도 기술 하나)
+// data/*.properties 읽기: 캐릭터, 캐릭터 기술, 카드 (카드도 기술 하나)
 public final class GameData {
 
-    // 카드 쓰는 방식(kind 없으면 PROJECTILE)
-    public enum Kind {
-        PROJECTILE, METEOR, BLINK, BARRIER, HEAL, HASTE, CHARACTER
-    }
+    // 기술 하나: 파일의 "<앞말><id>.<키>=값" 을 필요할 때 바로 읽음 (예: card.fireball.damage=12)
+    public record Skill(String id, Properties file, String prefix) {
+        public String text(String key) {
+            return file.getProperty(prefix + key);
+        }
 
-    // 기술 하나. 숫자 키는 전부 params(damage, cooldownMs, speed, radius …)
-    public record Skill(String id, String name, String description, String icon, String projectile, Kind kind,
-                        int color, Map<String, Double> params) {
+        // 숫자 값, 없으면 0
         public double get(String key) {
-            return params.getOrDefault(key, 0.0);
+            String value = text(key);
+            return value == null ? 0 : Double.parseDouble(value);
+        }
+
+        public String name() {
+            return text("name");
+        }
+
+        public String description() {
+            return text("description");
+        }
+
+        public String icon() {
+            return text("icon");
+        }
+
+        public String projectile() {
+            return text("projectile");
+        }
+
+        // #RRGGBB, 없으면 0
+        public int color() {
+            String c = text("color");
+            return c == null ? 0 : Integer.parseInt(c.substring(1), 16);
         }
 
         public int damage() {
@@ -41,26 +61,25 @@ public final class GameData {
     }
 
     private final Map<String, Skill> skills = new HashMap<>();
-    private final Map<String, Character> characters = new LinkedHashMap<>();
-    private final List<String> cardIds = new ArrayList<>();
+    private final Map<String, Character> characters = new HashMap<>();
+    private final List<String> characterIds;
+    private final List<String> cardIds;
+
+    private GameData(Properties skillFile, Properties cardFile, Properties characterFile) {
+        for (String id : list(skillFile, "skills")) skills.put(id, new Skill(id, skillFile, "skill." + id + "."));
+        cardIds = list(cardFile, "cards");
+        for (String id : cardIds) skills.put(id, new Skill(id, cardFile, "card." + id + "."));
+        characterIds = list(characterFile, "characters");
+        for (String id : characterIds) characters.put(id, character(characterFile, id));
+    }
 
     public static GameData load() {
-        GameData d = new GameData();
-        Properties skillFile = read("character_skills");
-        for (String id : skillFile.getProperty("skills").split(",")) {
-            d.skills.put(id, skill(skillFile, "skill.", id, Kind.CHARACTER));
-        }
-        Properties cardFile = read("cards");
-        for (String id : cardFile.getProperty("cards").split(",")) {
-            Kind kind = Kind.valueOf(cardFile.getProperty("card." + id + ".kind", "projectile").toUpperCase());
-            d.skills.put(id, skill(cardFile, "card.", id, kind));
-            d.cardIds.add(id);
-        }
-        Properties characterFile = read("characters");
-        for (String id : characterFile.getProperty("characters").split(",")) {
-            d.characters.put(id, character(characterFile, id));
-        }
-        return d;
+        return new GameData(read("character_skills"), read("cards"), read("characters"));
+    }
+
+    // "a,b,c" 한 줄 → 목록
+    private static List<String> list(Properties p, String key) {
+        return List.of(p.getProperty(key).split(","));
     }
 
     private static Character character(Properties p, String id) {
@@ -69,21 +88,6 @@ public final class GameData {
         double moveSpeed = Double.parseDouble(p.getProperty(k + "moveSpeed"));
         return new Character(id, p.getProperty(k + "name"), p.getProperty(k + "description"), maxHp, moveSpeed,
                 p.getProperty(k + "basicAttack"), p.getProperty(k + "ultimate"));
-    }
-
-    private static Skill skill(Properties p, String prefix, String id, Kind kind) {
-        String k = prefix + id + ".";
-        Map<String, Double> params = new HashMap<>();
-        for (String key : p.stringPropertyNames()) {
-            String value = p.getProperty(key);
-            boolean number = value.matches("-?\\d+(\\.\\d+)?"); // 글자 값(name, icon …)은 건너뜀
-            if (key.startsWith(k) && number) params.put(key.substring(k.length()), Double.parseDouble(value));
-        }
-        String description = p.getProperty(k + "description", "").replace("\\n", "\n"); // 파일에 적은 \n = 줄 바꿈
-        String color = p.getProperty(k + "color"); // #RRGGBB, 없으면 0
-        int rgb = color == null ? 0 : Integer.parseInt(color.substring(1), 16);
-        return new Skill(id, p.getProperty(k + "name"), description, p.getProperty(k + "icon"), p.getProperty(k + "projectile"),
-                kind, rgb, params);
     }
 
     private static Properties read(String name) {
@@ -107,7 +111,7 @@ public final class GameData {
     }
 
     public List<String> characterIds() {
-        return List.copyOf(characters.keySet());
+        return characterIds;
     }
 
     public List<String> cardIds() {

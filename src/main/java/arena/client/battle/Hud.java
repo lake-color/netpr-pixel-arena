@@ -2,7 +2,7 @@ package arena.client.battle;
 
 import arena.client.Keys;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.ui.Draw;
 import arena.common.Game.Action;
 import arena.common.Game;
 import arena.common.GameData;
@@ -14,7 +14,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.geom.Arc2D;
 
-// 아래 HUD(96px, HUD 좌표)와 위 상대 체력바. 틀은 구운 그림, 바뀌는 것만 그림
+// 아래 HUD(높이 96)와 위 상대 체력바: 틀은 구운 그림, 바뀌는 것만 그림
 // - 기술 칸 순서: 카드 1~3, 궁극기, 기본 공격(AUTO)
 final class Hud {
     private static final int HEIGHT = 96;
@@ -43,7 +43,7 @@ final class Hud {
         hpBar(g, me, PAD, hpW, trail);
         g.drawImage(Assets.image("ui/battle/hud_top.png"), 0, 0, width, HEIGHT, null);
         String hpText = me.hp() + " / " + me.maxHp() + (me.shield() > 0 ? "  +" + me.shield() : "");
-        Screen.shadowText(g, hpText, PAD + hpW / 2, HP_Y + HP_H - 5, Assets.color("white"), 12, 0.5);
+        Draw.shadowText(g, hpText, PAD + hpW / 2, HP_Y + HP_H - 5, Assets.color("white"), 12, 0.5);
         int boxY = HP_Y + HP_H + 9;
         int boxH = HEIGHT - boxY - 7;
         int boxW = (width - PAD * 2 - 6 * 4) / 5;
@@ -59,18 +59,18 @@ final class Hud {
         }
         Color color = seconds <= 30 ? Assets.color("warn") : Assets.color("white");
         String text = String.format("%d:%02d", seconds / 60, seconds % 60);
-        Screen.shadowText(g, text, BattleScreen.W - PAD - TIME_W / 2, HP_Y + HP_H - 3, color, size, 0.5);
+        Draw.shadowText(g, text, BattleScreen.W - PAD - TIME_W / 2, HP_Y + HP_H - 3, color, size, 0.5);
     }
 
     // 깎인 자리 → 체력(초록 → 노랑 → 빨강) → 10 단위 눈금 → 보호막(흰 막대)
     private static void hpBar(Graphics2D g0, Game.PlayerView me, int x, int w, double trail) {
         double ratio = ratio(me.hp(), me.maxHp());
         Graphics2D g = (Graphics2D) g0.create();
-        g.clip(Screen.chamfer(x, HP_Y, w, HP_H, 4));
+        g.clip(Draw.chamfer(x, HP_Y, w, HP_H, 4));
         g.setColor(Assets.color("hp_trail"));
         g.fillRect(x, HP_Y, (int) (w * Math.max(trail, ratio)), HP_H);
         Color c = Assets.color(hpColor(ratio));
-        Color top = Screen.mix(c, Color.WHITE, 0.25); // 위쪽은 흰색 쪽으로 1/4 밝게
+        Color top = Draw.mix(c, Color.WHITE, 0.25); // 위쪽은 흰색 쪽으로 1/4 밝게
         g.setPaint(new GradientPaint(0, HP_Y, top, 0, HP_Y + HP_H, c.darker()));
         g.fillRect(x, HP_Y, (int) (w * ratio), HP_H);
         g.setColor(Assets.color("white", 55 / 255.0));
@@ -102,11 +102,11 @@ final class Hud {
         int left = me.cooldownLeft().get(i);
         int total = Math.max(1, me.cooldownTotal().get(i));
         boolean ready = left == 0;
-        Polygon shape = Screen.chamfer(x, y, w, h, 5);
+        Polygon shape = Draw.chamfer(x, y, w, h, 5);
         Graphics2D art = (Graphics2D) g.create();
         art.clip(shape);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
-        Screen.fit(art, data.skill(id).icon(), x + 2, y + 2, w - 4, h - 15);
+        Draw.fit(art, data.skill(id).icon(), x + 2, y + 2, w - 4, h - 15);
         art.dispose();
         if (!ready) { // 남은 비율만큼 12시부터 덮은 그림자
             Graphics2D c = (Graphics2D) g.create();
@@ -116,13 +116,13 @@ final class Hud {
             c.fill(new Arc2D.Double(x - w * 0.2, y - h * 0.2, w * 1.4, h * 1.4, 90, degrees, Arc2D.PIE));
             c.dispose();
             String s = left >= 10_000 ? String.valueOf(left / 1000) : String.format("%.1f", left / 1000.0);
-            Screen.shadowText(g, s, x + w / 2, y + h / 2 + 6, Assets.color("white"), 16, 0.5);
+            Draw.shadowText(g, s, x + w / 2, y + h / 2 + 6, Assets.color("white"), 16, 0.5);
         } else {
-            Screen.fit(g, "ui/battle/skill_name/" + id + ".png", x + 1, y + h - 13, w - 2, 12);
+            Draw.fit(g, "ui/battle/skill_name/" + id + ".png", x + 1, y + h - 13, w - 2, 12);
         }
         g.setColor(ready ? accent(id, ult, basic) : Assets.color("cooling"));
         g.setStroke(new BasicStroke(ready ? 1.5f : 1f));
-        g.draw(Screen.chamfer(x, y, w - 1, h - 1, 5));
+        g.draw(Draw.chamfer(x, y, w - 1, h - 1, 5));
         g.setStroke(new BasicStroke(1f));
         keyTag(g, basic ? "AUTO" : keys.shortName(KEYS[i]), x + 2, y + 2, ult);
     }
@@ -151,7 +151,7 @@ final class Hud {
         int bx = (BattleScreen.W - bw) / 2;
         int barY = 17;
         int barH = 8;
-        Screen.fit(g, "ui/battle/foe_bar.png", bx - 7, 3, bw + 14, 28);
+        Draw.fit(g, "ui/battle/foe_bar.png", bx - 7, 3, bw + 14, 28);
         g.setFont(Assets.font(9, true));
         g.setColor(Assets.TEXT);
         g.drawString(name, bx, 14);

@@ -16,17 +16,16 @@ public final class Nova extends Fighter {
         super(slot, data, loadout);
     }
 
+    // 상대 자리에 조준선 표시, aimDelayMs 뒤 fire 호출
     @Override
     protected void basicAttack(Battle b) {
         Battle.Point aim = b.targetPoint(this);
-        double radius = basicSkill().get("radius") * (1 + ultPercent("basicRadiusPercent")); // 궁극기 지속시간 범위 강화
-
-        // 경고 표시 이펙트 및 시간 지연후 fire 호출
+        double radius = basicSkill().get("radius") * (1 + ultPercent("basicRadiusPercent")); // 궁극기 중이면 범위 강화
         b.warn(EffectKind.NOVA_AIM, slot, aim.x(), aim.y(), aim.x(), aim.y(), radius, basicSkill().get("aimDelayMs"),
                 () -> fire(aim, radius, b));
     }
 
-    // 기본공격 동작
+    // 기본공격 동작: 총구에서 조준선까지 레이저 + 원 범위 피해
     private void fire(Battle.Point aim, double radius, Battle b) {
         if (hp() <= 0) return;
         double gunY = y() + forward() * Game.BODY_HALF_H;

@@ -2,13 +2,15 @@ package arena.client.screen;
 
 import arena.client.App;
 import arena.client.ui.Assets;
+import arena.client.ui.Button;
+import arena.client.ui.Draw;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.List;
 
 // 캐릭터 고르기 + 빠른 매칭: 판 그림(일러스트·얼굴·막대·기술 이름이 구워짐) + ◀ ▶ + 얼굴 누르기 + 매칭 버튼
-public final class MatchScreen extends LobbyScreen {
+public final class MatchScreen extends Screen {
     private final Button prev;
     private final Button next;
     private final Button queue;
@@ -54,15 +56,11 @@ public final class MatchScreen extends LobbyScreen {
     }
 
     @Override
-    protected String panel() {
-        return "ui/main/match_" + app.settings().character() + ".png";
-    }
-
-    @Override
-    protected void drawPanel(Graphics2D g) {
+    protected void draw(Graphics2D g) {
+        Draw.image(g, "ui/main/match_" + app.settings().character() + ".png", PANEL);
         if (!queued()) return;
         long s = (System.currentTimeMillis() - queuedAt) / 1000;
         String text = String.format("상대를 찾는 중... %02d:%02d", s / 60, s % 60);
-        text(g, text, W / 2.0, 912, Assets.font(13, false), Assets.SUB, CENTER);
+        Draw.text(g, text, W / 2.0, 912, Assets.font(13, false), Assets.SUB, Draw.CENTER);
     }
 }

@@ -16,6 +16,7 @@ public final class Oscar extends Fighter {
         super(slot, data, loadout);
     }
 
+    // 정면 벽까지 한 줄 + 벽에서 양쪽 45도로 꺾인 두 줄, 줄마다 beam 호출
     @Override
     protected void basicAttack(Battle b) {
         double sx = handX(basicSkill().get("muzzleX"));
@@ -28,7 +29,7 @@ public final class Oscar extends Fighter {
         }
     }
 
-    // 기본공격
+    // 기본공격 동작: 레이저 한 줄
     private void beam(double x1, double y1, double x2, double y2, Battle b) {
         GameData.Skill s = basicSkill();
         double w = s.get("beamWidth");

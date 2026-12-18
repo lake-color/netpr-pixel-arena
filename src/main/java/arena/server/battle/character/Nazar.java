@@ -19,24 +19,27 @@ public final class Nazar extends Fighter {
         super(slot, data, loadout);
     }
 
+    // 상대 자리에 예고 표시, delayMs 뒤 strike 호출
     @Override
     protected void basicAttack(Battle b) {
-        GameData.Skill s = basicSkill();
         Battle.Point p = b.targetPoint(this);
         double wall = b.enemyWall(this);
-        double w = s.get("tentacleWidth");
+        double w = basicSkill().get("tentacleWidth");
+        b.warn(EffectKind.NAZAR_TENTACLE_WARN, slot, p.x(), wall, p.x(), p.y(), w, basicSkill().get("delayMs"),
+                () -> strike(p, wall, w, b));
+    }
 
-        // 기본공격 동작
-        b.warn(EffectKind.NAZAR_TENTACLE_WARN, slot, p.x(), wall, p.x(), p.y(), w, s.get("delayMs"), () -> {
-            if (hp() <= 0) return;
-            b.effect(EffectKind.NAZAR_TENTACLE, slot, p.x(), wall, p.x(), p.y(), w, 350); // 촉수 이펙트
-            Fighter t = b.opponent(this);
+    // 기본공격 동작: 상대 벽부터 고정한 자리까지 촉수
+    private void strike(Battle.Point p, double wall, double w, Battle b) {
+        if (hp() <= 0) return;
+        GameData.Skill s = basicSkill();
+        b.effect(EffectKind.NAZAR_TENTACLE, slot, p.x(), wall, p.x(), p.y(), w, 350);
+        Fighter t = b.opponent(this);
 
-            // 적중 판정 및 처리, 상태이상 적용
-            if (!Hitbox.rect(p.x() - w / 2, wall, p.x() + w / 2, p.y(), t)) return;
-            b.damage(this, t, s.id(), s.damage(), t.x(), t.y());
-            t.apply(Status.VULNERABLE, s.get("vulnerableMs"), s.get("vulnerablePercent") / 100);
-        });
+        // 적중 판정 및 처리, 상태이상 적용
+        if (!Hitbox.rect(p.x() - w / 2, wall, p.x() + w / 2, p.y(), t)) return;
+        b.damage(this, t, s.id(), s.damage(), t.x(), t.y());
+        t.apply(Status.VULNERABLE, s.get("vulnerableMs"), s.get("vulnerablePercent") / 100);
     }
 
     @Override

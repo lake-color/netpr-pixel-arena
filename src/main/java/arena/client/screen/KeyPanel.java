@@ -3,7 +3,7 @@ package arena.client.screen;
 import arena.client.App;
 import arena.client.Keys;
 import arena.client.ui.Assets;
-import arena.client.ui.Screen;
+import arena.client.ui.Draw;
 import arena.common.Game.Action;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -166,8 +166,6 @@ public final class KeyPanel extends JPanel {
         refresh();
     }
 
-    // ===== 위젯 =====
-
     private static JLabel label(String s, boolean bold, int size, Color color) {
         JLabel l = new JLabel(s);
         l.setFont(Assets.font(size, bold));
@@ -207,11 +205,11 @@ public final class KeyPanel extends JPanel {
                 int h = getHeight() - 4;
                 Color fg = getForeground();
                 g.setColor(Assets.color("black", 120 / 255.0));
-                g.fill(Screen.chamfer(0, 4, w, h - 1, 4));
+                g.fill(Draw.chamfer(0, 4, w, h - 1, 4));
                 g.setColor(Assets.color("key_row"));
-                g.fill(Screen.chamfer(0, 1, w, h - 2, 4));
-                g.setColor(Screen.mix(fg, Assets.color("bg"), 0.35));
-                g.draw(Screen.chamfer(0, 1, w - 1, h - 3, 4));
+                g.fill(Draw.chamfer(0, 1, w, h - 2, 4));
+                g.setColor(Draw.mix(fg, Assets.color("bg"), 0.35));
+                g.draw(Draw.chamfer(0, 1, w - 1, h - 3, 4));
                 g.setColor(Assets.color("white", 30 / 255.0));
                 g.drawLine(5, 3, w - 6, 3);
                 g.setColor(fg);
@@ -242,16 +240,16 @@ public final class KeyPanel extends JPanel {
                 int sink = m.isArmed() && m.isPressed() ? 2 : 0;
                 Color face = Assets.color(sink > 0 ? "button_on" : "button");
                 Color text = Assets.TEXT;
-                if (m.isRollover() && isEnabled() && sink == 0) face = Screen.mix(face, Color.WHITE, 0.12);
+                if (m.isRollover() && isEnabled() && sink == 0) face = Draw.mix(face, Color.WHITE, 0.12);
                 if (!isEnabled()) {
-                    face = Screen.mix(face, Assets.color("panel"), 0.6);
-                    text = Screen.mix(text, Assets.color("panel"), 0.55);
+                    face = Draw.mix(face, Assets.color("panel"), 0.6);
+                    text = Draw.mix(text, Assets.color("panel"), 0.55);
                 }
                 g.setColor(Assets.color("button_edge"));
-                g.fill(Screen.chamfer(0, sink + 3, w, h - sink - 3, 5));
-                g.fill(Screen.chamfer(0, sink, w, h - sink - 3, 5));
+                g.fill(Draw.chamfer(0, sink + 3, w, h - sink - 3, 5));
+                g.fill(Draw.chamfer(0, sink, w, h - sink - 3, 5));
                 g.setColor(face);
-                g.fill(Screen.chamfer(1, sink + 1, w - 2, h - sink - 5, 4));
+                g.fill(Draw.chamfer(1, sink + 1, w - 2, h - sink - 5, 4));
                 g.setColor(Assets.color("white", 34 / 255.0));
                 g.fillRect(5, sink + 2, w - 10, 1);
                 g.setFont(getFont());

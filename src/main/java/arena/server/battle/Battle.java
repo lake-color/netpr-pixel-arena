@@ -19,7 +19,7 @@ import java.util.Random;
 // 판정 흐름: 기술이 모양(Hitbox 원·사각형·선)을 정함 → 상대 몸통과 겹치면 damage()
 public final class Battle {
 
-    // 시간이 지나면 끝나는 것: 이펙트 하나 + (있으면) 끝날 때 할 일. 예고선·조준선·잠깐 보이는 타격 그림
+    // 시간 지연 처리 하나: 보여 줄 이펙트 + 시간이 다 되면 할 일 (예고선·조준선·잠깐 보이는 타격 그림)
     private static final class Timer {
         final Game.EffectView look; // null = 안 보임
         final Runnable done;
@@ -114,8 +114,6 @@ public final class Battle {
         return (int) Math.max(0, Game.MATCH_MS - elapsed);
     }
 
-    // ===== 한 틱 =====
-
     public void tick(double dtMs) {
         if (finished()) return;
         if (freezeLeft > 0) {
@@ -164,8 +162,6 @@ public final class Battle {
         winner = 1 - loser;
     }
 
-    // ===== 캐릭터가 쓰는 도구 =====
-
     public void skillUsed(Fighter f, Skill s, boolean ultimate) {
         events.add(new Event(new Net.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
                 f.hidden()));
@@ -174,7 +170,7 @@ public final class Battle {
         cutins.add(new Cutin(f.slot));
     }
 
-    // 잠깐 보이는 그림
+    // 이펙트를 ms 동안만 보여 줌
     public void effect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size, double ms) {
         warn(kind, owner, x, y, x2, y2, size, ms, null);
     }
@@ -191,7 +187,7 @@ public final class Battle {
         warn(null, 0, 0, 0, 0, 0, 0, ms, then);
     }
 
-    // 피해: 받는 피해 증가 → 캐릭터별 바꾸기(나자르 실) → 결계·보호막·체력. 0 이하면 맞은 표시도 없음
+    // 피해 처리 순서: 받는 피해 증가 → 나자르 실 감소 → 결계·보호막·체력 깎기 (0 이하면 맞은 표시 없음)
     public void damage(Fighter from, Fighter to, String skillId, int amount, double x, double y) {
         if (to.hp() <= 0) return;
         int dealt = (int) Math.round(amount * (1 + to.value(Status.VULNERABLE)));
@@ -221,8 +217,8 @@ public final class Battle {
         return f.slot == 0 ? 0 : Game.FIELD_H;
     }
 
-    // 카드 투사체: 정면으로 count 발 부채꼴
-    public void fireProjectiles(Fighter f, Skill s) {
+    // 카드 투사체: 정면으로 count 발 부채꼴 (count 없으면 1발)
+    void fireProjectiles(Fighter f, Skill s) {
         int count = Math.max(1, (int) s.get("count"));
         double spread = Math.toRadians(s.get("spreadDegrees"));
         for (int i = 0; i < count; i++) {
@@ -232,19 +228,6 @@ public final class Battle {
             projectiles.add(new Projectile(f, s, f.x(), f.y() + dy * Game.BODY_HALF_H, dx * s.get("speed"), dy * s.get("speed")));
         }
     }
-
-    // 메테오: 상대 자리에 예고 → delayMs 뒤 낙하
-    public void dropMeteor(Fighter f, Skill s) {
-        Point p = targetPoint(f);
-        double r = s.get("radius");
-        warn(EffectKind.METEOR_WARN, f.slot, p.x(), p.y(), p.x(), p.y(), r, s.get("delayMs"), () -> {
-            effect(EffectKind.METEOR_IMPACT, f.slot, p.x(), p.y(), p.x(), p.y(), r, 450);
-            Fighter t = opponent(f);
-            if (Hitbox.circle(p.x(), p.y(), r, t)) damage(f, t, s.id(), s.damage(), p.x(), p.y());
-        });
-    }
-
-    // ===== 보낼 것 =====
 
     // 이번 틱 사건(숨은 쪽 기술은 본인에게만), 보낸 뒤 비움
     public List<Net.Event> takeEvents(int viewer) {

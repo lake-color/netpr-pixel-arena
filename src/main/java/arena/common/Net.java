@@ -24,7 +24,6 @@ public final class Net {
     public record RoomState(int id, String name, List<RoomPlayer> players) implements Serializable {
     }
 
-    // ----- 클라이언트 → 서버 -----
     public record Hello(String nickname) implements Msg {
     }
 
@@ -55,7 +54,6 @@ public final class Net {
     public record Surrender() implements Msg {
     }
 
-    // ----- 서버 → 클라이언트 -----
     public record Welcome(String nickname) implements Msg {
     }
 
