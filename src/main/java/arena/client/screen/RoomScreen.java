@@ -143,6 +143,6 @@ public final class RoomScreen extends Screen {
             if (p.ready()) Draw.chip(g, "준비 완료", cx, 568, Assets.font(11, false), Assets.GREEN, Assets.GREEN_BG, Assets.GREEN_EDGE);
             else Draw.chip(g, "준비 중", cx, 568, Assets.font(11, false), Assets.SUB, Assets.CHIP_BG, Assets.CHIP_EDGE);
         }
-        Draw.imageCentered(g, "ui/battle/vs.png", 264, 355, 5.3); // 대전 화면용 그림을 작게
+        Draw.image(g, "ui/battle/vs.png", 243, 341, 43, 29); // 대전 화면용 VS 그림을 작게
     }
 }

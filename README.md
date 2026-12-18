@@ -38,11 +38,12 @@ Java 21이 필요하다. 서버를 먼저 켜고, 클라이언트를 두 개 켠
 src/main/java/arena/
   common/   서버·클라이언트 공용: 규칙 상수(Game), 메시지(Net), TCP 연결(Connection), 데이터 읽기(GameData)
   server/   Server(시작·로그), Lobby(닉네임·매칭·방), Match(경기 한 판 60Hz)
-    battle/ 전투 판정: Battle, Fighter, Projectile, Hitbox, character/(캐릭터 5종)
+    battle/ 전투 판정: Battle, Fighter, Cards(카드 12장 동작), Projectile, Hitbox, character/(캐릭터 5종)
   client/   App(화면 전환·서버 메시지), Settings(내 설정 저장), ClientNet(송수신), Keys(키 설정·읽기)
-    screen/ 타이틀, 로비(카드·매칭·방), 키 설정 창, 결과
-    battle/ 대전 화면: BattleScreen(흐름), Field(전장), Effects(이펙트), Hud, Overlay(연출)
-    ui/     Screen(캔버스·버튼·그리기 도구), Assets(그림·소리·색), Sprites(그림 줄·동작)
+    screen/ Screen(모든 화면의 부모, 로비 탭 틀), 타이틀, 로비(카드·매칭·방), 키 설정 창, 결과
+    battle/ 대전 화면: BattleScreen(흐름), Field(전장), Hud, Overlay(연출)
+      character/fx/ 이펙트: 캐릭터 5종 + 카드, Effects(주인별로 나눠 줌), Fx(공통 도구)
+    ui/     도구: Assets(그림·소리·색), Button(그림 버튼), Draw(그리기), Sprites(그림 줄·동작)
 src/main/resources/data/   캐릭터·기술·카드 수치, 화면 색
 assets/                    그림·소리
 ```

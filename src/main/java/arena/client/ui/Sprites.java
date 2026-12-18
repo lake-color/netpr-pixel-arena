@@ -1,25 +1,23 @@
 package arena.client.ui;
 
 import java.awt.image.BufferedImage;
+import java.io.FileReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Properties;
 
-// 가로로 이어 붙인 그림 줄 자르기 + 캐릭터 동작 그림(motion/<면>_<동작>.png, 칸마다 시간은 motion.json)
+// 가로로 이어 붙인 그림 줄 자르기 + 캐릭터 동작 그림
+// - 동작 그림 = motion/<면>_<동작>.png (면 = back·front), 칸마다 시간 = motion/motion.properties
+// - 맞았을 때 겹치는 붉은 실루엣 = motion/<면>_<동작>_silhouette.png
 // - 캐릭터 칸 64, 발바닥 y 60
-// - 피격 붉은 실루엣 = motion/<같은 이름>_hit.png
 public final class Sprites {
     public static final int CELL = 64;
     public static final int FOOT_Y = 60;
-    private static final Map<String, Integer> DEFAULT_MS = Map.of(
-            "idle", 180, "walk_left", 120, "walk_right", 120, "attack", 80, "hit", 90, "down", 100);
     private static final Map<String, BufferedImage[]> CELLS = new HashMap<>();
-    private static final Map<String, String> JSON = new HashMap<>();
+    private static final Map<String, Properties> MOTIONS = new HashMap<>();
 
     private Sprites() {
     }
@@ -44,16 +42,16 @@ public final class Sprites {
         return f.length == 0 ? null : f[Math.max(0, Math.min(f.length - 1, i))];
     }
 
-    // 동작 그림에서 ms 지난 칸 (loop 아니면 끝 칸에 멈춤), red = 피격 실루엣
-    public static BufferedImage frame(String character, String sheet, long ms, boolean loop, boolean red) {
-        String path = "characters/" + character + "/motion/" + sheet + (red ? "_hit" : "") + ".png";
+    // 동작 그림에서 ms 지난 칸 (loop 아니면 끝 칸에 멈춤), silhouette = 붉은 실루엣
+    public static BufferedImage frame(String character, String sheet, long ms, boolean loop, boolean silhouette) {
+        String path = "characters/" + character + "/motion/" + sheet + (silhouette ? "_silhouette" : "") + ".png";
         return cell(path, CELL, frameIndex(character, sheet, ms, loop));
     }
 
     // 칸마다 머무는 시간이 달라서 앞 칸 시간을 빼 가며 찾음
     private static int frameIndex(String character, String sheet, long ms, boolean loop) {
         int[] d = durations(character, sheet);
-        long t = loop ? Math.floorMod(ms, totalMs(d)) : Math.min(ms, totalMs(d) - 1);
+        long t = loop ? ms % length(character, sheet) : Math.min(ms, length(character, sheet) - 1);
         int i = 0;
         while (i < d.length - 1 && t >= d[i]) {
             t -= d[i];
@@ -64,46 +62,31 @@ public final class Sprites {
 
     // 동작 한 번 길이(ms)
     public static int length(String character, String sheet) {
-        return totalMs(durations(character, sheet));
-    }
-
-    private static int totalMs(int[] d) {
-        int t = 0;
-        for (int v : d) t += v;
-        return Math.max(1, t);
+        return Arrays.stream(durations(character, sheet)).sum();
     }
 
     // 공격 동작 시작부터 발사 칸까지 ms (노바 조준선과 동작 맞추기)
     public static int fireLeadMs(String character, String sheet) {
-        Matcher m = Pattern.compile("\"" + sheet + "\"\\s*:\\s*\\{[^{}]*\"fire_frame\"\\s*:\\s*(\\d+)").matcher(json(character));
-        if (!m.find()) return 0;
-        int fireFrame = Integer.parseInt(m.group(1));
-        int[] d = durations(character, sheet);
-        int t = 0;
-        for (int i = 0; i < fireFrame && i < d.length; i++) t += d[i];
-        return t;
+        int fire = Integer.parseInt(motion(character).getProperty("attack.fire"));
+        return Arrays.stream(durations(character, sheet)).limit(fire).sum();
     }
 
-    // motion.json 의 durations_ms, 없거나 칸 수가 다르면 동작별 기본 시간
+    // "back_walk_left" → walk 줄의 시간들
     private static int[] durations(String character, String sheet) {
-        int count = cells("characters/" + character + "/motion/" + sheet + ".png", CELL).length;
-        Matcher m = Pattern.compile("\"" + sheet + "\"\\s*:\\s*\\{[^{}]*?\"durations_ms\"\\s*:\\s*\\[([^\\]]*)\\]").matcher(json(character));
-        if (m.find()) {
-            String[] parts = m.group(1).split(",");
-            if (parts.length == count) return Arrays.stream(parts).mapToInt(s -> Integer.parseInt(s.strip())).toArray();
-        }
-        int[] out = new int[Math.max(1, count)];
-        Arrays.fill(out, DEFAULT_MS.getOrDefault(sheet.substring(sheet.indexOf('_') + 1), 150));
-        return out;
+        String name = sheet.substring(sheet.indexOf('_') + 1);
+        if (name.startsWith("walk")) name = "walk";
+        return Arrays.stream(motion(character).getProperty(name).split(",")).mapToInt(Integer::parseInt).toArray();
     }
 
-    private static String json(String character) {
-        return JSON.computeIfAbsent(character, c -> {
-            try {
-                return Files.readString(Path.of("assets/characters", c, "motion/motion.json"));
+    private static Properties motion(String character) {
+        return MOTIONS.computeIfAbsent(character, c -> {
+            Properties p = new Properties();
+            try (FileReader in = new FileReader("assets/characters/" + c + "/motion/motion.properties", StandardCharsets.UTF_8)) {
+                p.load(in);
             } catch (IOException e) {
-                return "";
+                throw new IllegalStateException("동작 시간 파일이 없음: " + c, e);
             }
+            return p;
         });
     }
 }

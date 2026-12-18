@@ -32,15 +32,6 @@ public final class Draw {
         image(g, path, r.x, r.y, r.width, r.height);
     }
 
-    // 원래 크기의 1/density 로 (2배·3배로 구운 그림), 가운데가 (cx, cy)
-    public static void imageCentered(Graphics2D g, String path, double cx, double cy, double density) {
-        BufferedImage img = Assets.image(path);
-        if (img == null) return;
-        int w = (int) Math.round(img.getWidth() / density);
-        int h = (int) Math.round(img.getHeight() / density);
-        g.drawImage(img, (int) Math.round(cx - w / 2.0), (int) Math.round(cy - h / 2.0), w, h, null);
-    }
-
     // 칸 안에 비율을 지켜 가운데로
     public static void fit(Graphics2D g, BufferedImage img, double x, double y, double w, double h) {
         if (img == null) return;
