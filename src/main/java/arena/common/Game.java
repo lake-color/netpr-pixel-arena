@@ -27,7 +27,6 @@ public final class Game {
     // 누르는 키(비트 하나씩)
     public enum Action {
         UP, DOWN, LEFT, RIGHT, CARD_1, CARD_2, CARD_3, ULTIMATE;
-
         public static final List<Action> CARDS = List.of(CARD_1, CARD_2, CARD_3);
 
         // 이 행동의 비트

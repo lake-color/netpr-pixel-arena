@@ -19,35 +19,8 @@ import java.util.Random;
 // 판정 흐름: 기술이 모양(Hitbox 원·사각형·선)을 정함 → 상대 몸통과 겹치면 damage()
 public final class Battle {
 
-    // 시간 지연 처리 하나: 보여 줄 이펙트 + 시간이 다 되면 할 일 (예고선·조준선·잠깐 보이는 타격 그림)
-    private static final class Timer {
-        final Game.EffectView look; // null = 안 보임
-        final Runnable done;
-        final double total;
-        double left;
-
-        Timer(Game.EffectView look, double ms, Runnable done) {
-            this.look = look;
-            this.total = ms;
-            this.left = ms;
-            this.done = done;
-        }
-
-        // 지금 진행도를 넣은 이펙트
-        Game.EffectView now() {
-            float t = (float) (1 - left / total);
-            return new Game.EffectView(look.kind(), look.owner(), look.x(), look.y(), look.x2(), look.y2(), look.size(), t);
-        }
-    }
-
-    // 궁극기 컷인 하나
-    private static final class Cutin {
-        final int slot;
-        int ageMs; // 뜬 뒤 지난 ms
-
-        Cutin(int slot) {
-            this.slot = slot;
-        }
+    // 궁극기 컷인 하나: at = 뜬 순간의 frozenMs
+    private record Cutin(int slot, int at) {
     }
 
     // 전장 위 한 점(또는 방향)
@@ -71,6 +44,7 @@ public final class Battle {
     private final List<Cutin> cutins = new ArrayList<>();
     private final List<Event> events = new ArrayList<>();
     private double freezeLeft;
+    private int frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
     private double elapsed;
     private int winner = -2; // -2 = 진행 중, -1 = 무승부
 
@@ -139,26 +113,18 @@ public final class Battle {
     // 궁극기 정지: 시간·기술은 멈추고 궁극기만 쓸 수 있음
     private void tickFrozen(double dtMs) {
         freezeLeft -= dtMs;
-        for (Cutin c : cutins) c.ageMs += (int) dtMs;
+        frozenMs += (int) dtMs;
         for (Fighter f : fighters) f.tryUltimate(this);
         if (freezeLeft <= 0) cutins.clear();
     }
 
-    // 승패 판정: 쓰러짐 → 시간 종료
+    // 승패 판정: 쓰러짐 → 시간 종료(체력 많은 쪽, 같으면 무승부)
     private void checkFinish() {
-        boolean down0 = fighters[0].hp() <= 0;
-        boolean down1 = fighters[1].hp() <= 0;
-        if (down0 && down1) winner = -1;
-        else if (down0) winner = 1;
-        else if (down1) winner = 0;
-        else if (elapsed >= Game.MATCH_MS) winner = moreHp();
-    }
-
-    // 시간 종료: 체력이 많은 쪽, 같으면 무승부
-    private int moreHp() {
-        int diff = fighters[0].hp() - fighters[1].hp();
-        if (diff == 0) return -1;
-        return diff > 0 ? 0 : 1;
+        int hp0 = fighters[0].hp(), hp1 = fighters[1].hp();
+        if (hp0 <= 0 && hp1 <= 0) winner = -1;
+        else if (hp0 <= 0) winner = 1;
+        else if (hp1 <= 0) winner = 0;
+        else if (elapsed >= Game.MATCH_MS) winner = hp0 == hp1 ? -1 : hp0 > hp1 ? 0 : 1;
     }
 
     // 기권·끊김
@@ -172,7 +138,28 @@ public final class Battle {
                 f.hidden()));
         if (!ultimate) return;
         freezeLeft = Game.ULT_FREEZE_MS; // 둘 다 쓰면 다시 채움
-        cutins.add(new Cutin(f.slot));
+        cutins.add(new Cutin(f.slot, frozenMs));
+    }
+
+    // 시간 지연 처리 하나: 보여 줄 이펙트 + 시간이 다 되면 할 일 (예고선·조준선·잠깐 보이는 타격 그림)
+    private static final class Timer {
+        final Game.EffectView look; // null = 안 보임
+        final Runnable done;
+        final double total;
+        double left;
+
+        Timer(Game.EffectView look, double ms, Runnable done) {
+            this.look = look;
+            this.total = ms;
+            this.left = ms;
+            this.done = done;
+        }
+
+        // 지금 진행도를 넣은 이펙트
+        Game.EffectView now() {
+            float t = (float) (1 - left / total);
+            return new Game.EffectView(look.kind(), look.owner(), look.x(), look.y(), look.x2(), look.y2(), look.size(), t);
+        }
     }
 
     // 이펙트를 ms 동안만 보여 줌
@@ -270,7 +257,7 @@ public final class Battle {
         List<Game.ProjectileView> shots = new ArrayList<>();
         for (Projectile p : projectiles) shots.add(p.view());
         List<Game.CutinView> cuts = new ArrayList<>();
-        for (Cutin c : cutins) cuts.add(new Game.CutinView(c.slot, fighters[c.slot].info.id(), c.ageMs));
+        for (Cutin c : cutins) cuts.add(new Game.CutinView(c.slot(), fighters[c.slot()].info.id(), frozenMs - c.at()));
         return new Game.Snapshot(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts);
     }
 
