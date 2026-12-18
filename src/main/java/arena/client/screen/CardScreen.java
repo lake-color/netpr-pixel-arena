@@ -8,7 +8,6 @@ import arena.common.Game;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.util.List;
 
 // 덱 3장 + 카드 12장: 두 번 눌러 바꿈(덱↔덱 = 자리 바꿈, 덱↔목록 = 넣기), 올리거나 누른 카드 설명을 아래에
 // - 칸 번호: 0~2 덱, 3~14 목록
@@ -64,14 +63,7 @@ public final class CardScreen extends Screen {
 
     // 덱끼리 = 자리 바꿈, 덱과 목록 = 목록 카드를 그 칸에(이미 덱에 있으면 두 칸을 바꿈)
     private void swap(int a, int b) {
-        List<String> deck = app.settings().deck();
-        int slot = Math.min(a, b);
-        int other = Math.max(a, b);
-        String card = cardAt(other);
-        int from = other < SLOTS ? other : deck.indexOf(card);
-        if (from >= 0) deck.set(from, deck.get(slot));
-        deck.set(slot, card);
-        app.settings().saveDeck();
+        app.settings().putCard(Math.min(a, b), cardAt(Math.max(a, b))); // 작은 번호 = 덱 칸
     }
 
     // 덱·목록 카드 + 아래 설명

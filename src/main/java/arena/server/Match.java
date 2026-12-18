@@ -7,21 +7,18 @@ import arena.server.battle.Battle;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.BiConsumer;
 
 // 경기 하나: 시작 연출 동안 기다린 뒤 60Hz 로 Battle 을 돌리고 상태·사건·결과를 보냄
 final class Match {
     private final Lobby.Player[] players;
     private final Battle battle;
-    private final BiConsumer<Lobby.Player, Lobby.Player> onEnd;
+    private final Runnable onEnd; // 끝나면 Lobby 에 알림
     private String reason; // 끝난 까닭, null = 아직
 
-    Match(GameData data, Lobby.Player a, Lobby.Player b, BiConsumer<Lobby.Player, Lobby.Player> onEnd) {
+    Match(GameData data, Lobby.Player a, Lobby.Player b, Runnable onEnd) {
         players = new Lobby.Player[]{a, b};
         battle = new Battle(data, a.loadout, b.loadout, System.nanoTime());
         this.onEnd = onEnd;
-        a.match = this;
-        b.match = this;
     }
 
     // 시작 메시지 보내고 경기 스레드 시작
@@ -101,7 +98,7 @@ final class Match {
         int w = battle.winner();
         Net.Result result = new Net.Result(w, reason, battle.hpLeft());
         for (Lobby.Player p : players) p.conn.send(result);
-        onEnd.accept(players[0], players[1]);
+        onEnd.run();
         Server.log("경기 끝 " + (w < 0 ? "무승부" : players[w].nickname + " 승") + " (" + reason + ") 체력 " + battle.hpLeft());
     }
 }

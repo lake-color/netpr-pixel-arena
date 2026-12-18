@@ -239,8 +239,9 @@ public final class App {
                 roomScreen.onRoomState(r.room());
                 if (r.room() == null) refreshRooms();
             }
-            case Net.MatchStart m -> {
+            case Net.MatchStart m -> { // 경기 시작 = 대기열·방 끝
                 matchScreen.onQueue(false);
+                roomScreen.onRoomState(null);
                 battle = new BattleScreen(this, m);
                 root.add(battle, "battle");
                 show("battle", battle);

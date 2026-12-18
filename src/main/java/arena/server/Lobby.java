@@ -176,12 +176,9 @@ public final class Lobby {
         broadcast(r);
         if (r.ready.size() < 2) return;
 
-        // 둘 다 준비: 방 닫고 경기 시작
+        // 둘 다 준비: 방 닫고 경기 시작 (방이 끝난 것은 클라이언트가 MatchStart 로 앎)
         rooms.remove(r.id);
-        for (Player q : r.players) {
-            q.room = null;
-            q.conn.send(new Net.Room(null));
-        }
+        for (Player q : r.players) q.room = null;
         start(r.players.get(0), r.players.get(1));
         broadcastRoomList();
     }
@@ -212,9 +209,12 @@ public final class Lobby {
         for (Player q : r.players) q.conn.send(new Net.Room(r.state()));
     }
 
-    // 경기 시작
+    // 경기 시작 (match 는 여기서 채우고 finished 에서 비움)
     private void start(Player a, Player b) {
-        new Match(data, a, b, this::finished).start();
+        Match m = new Match(data, a, b, () -> finished(a, b));
+        a.match = m;
+        b.match = m;
+        m.start();
         Server.log("경기 시작 " + a.nickname + " vs " + b.nickname);
     }
 

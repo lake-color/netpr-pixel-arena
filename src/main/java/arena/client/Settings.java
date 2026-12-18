@@ -6,6 +6,7 @@ import arena.common.GameData;
 import arena.common.Net;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.prefs.Preferences;
 
@@ -37,9 +38,9 @@ public final class Settings {
         return character;
     }
 
-    // 카드 화면이 직접 고친 뒤 saveDeck 으로 저장
+    // 덱 3장 (바꾸기는 putCard 로만)
     public List<String> deck() {
-        return deck;
+        return Collections.unmodifiableList(deck);
     }
 
     // 서버가 확정해 준 닉네임
@@ -60,7 +61,11 @@ public final class Settings {
         selectCharacter(ids.get(Math.floorMod(ids.indexOf(character) + step, ids.size())));
     }
 
-    public void saveDeck() {
+    // 덱 slot 칸에 card 넣고 저장 (이미 덱에 있던 카드면 두 칸을 바꿈)
+    public void putCard(int slot, String card) {
+        int from = deck.indexOf(card);
+        if (from >= 0) deck.set(from, deck.get(slot));
+        deck.set(slot, card);
         prefs.put("deck", String.join(",", deck));
     }
 
