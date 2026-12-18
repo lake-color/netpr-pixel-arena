@@ -182,7 +182,7 @@ public final class BattleScreen extends Screen {
     private void drawEnd(Graphics2D g, long now) {
         String ribbon = knockedOut() ? outcomeText() : result.reason();
         overlay.end(g, now - endAt, outcome(), knockedOut(), ribbon);
-        double fade = Math.max(0, Math.min(1, (now - endAt - endHoldMs()) / (double) END_FADE_MS));
+        double fade = (now - endAt - endHoldMs()) / (double) END_FADE_MS;
         g.setColor(Assets.color("black", fade));
         g.fillRect(0, 0, W, H);
     }

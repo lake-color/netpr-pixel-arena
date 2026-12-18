@@ -35,7 +35,7 @@ final class Hud {
     // trail = 체력 막대 뒤 깎인 자리(비율), 마지막 30초는 시간 판이 붉은 그림
     void draw(Graphics2D g, Game.PlayerView me, int timeLeftMs, double trail) {
         int width = BattleScreen.W;
-        long seconds = Math.max(0, (long) Math.ceil(timeLeftMs / 1000.0));
+        long seconds = (long) Math.ceil(timeLeftMs / 1000.0);
         g.drawImage(Assets.image(seconds <= 30 ? "ui/battle/hud_warn.png" : "ui/battle/hud.png"), 0, 0, width, HEIGHT, null);
         clock(g, seconds, timeLeftMs);
         int hpW = width - PAD * 2 - TIME_W - 8;
@@ -99,7 +99,7 @@ final class Hud {
         boolean ult = i == 3;
         boolean basic = i == 4;
         int left = me.cooldownLeft().get(i);
-        int total = Math.max(1, me.cooldownTotal().get(i));
+        int total = me.cooldownTotal().get(i);
         boolean ready = left == 0;
         Polygon shape = Draw.chamfer(x, y, w, h, 5);
         Graphics2D art = (Graphics2D) g.create();

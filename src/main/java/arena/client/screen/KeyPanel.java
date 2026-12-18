@@ -5,7 +5,6 @@ import arena.client.Keys;
 import arena.client.ui.Assets;
 import arena.client.ui.Draw;
 import arena.common.Game.Action;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -183,7 +182,9 @@ public final class KeyPanel extends JPanel {
         JLabel l = new JLabel(" ") {
             @Override
             protected void paintComponent(Graphics g0) {
-                Graphics2D g = smooth(g0);
+                Graphics2D g = (Graphics2D) g0.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 g.setFont(getFont());
                 FontMetrics fm = g.getFontMetrics();
                 String t = getText();
@@ -224,13 +225,5 @@ public final class KeyPanel extends JPanel {
 
     private static ImageIcon icon(String name) {
         return new ImageIcon(Assets.image("ui/keys/" + name + ".png"));
-    }
-
-    private static Graphics2D smooth(Graphics g0) {
-        Graphics2D g = (Graphics2D) g0.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setStroke(new BasicStroke(1f));
-        return g;
     }
 }

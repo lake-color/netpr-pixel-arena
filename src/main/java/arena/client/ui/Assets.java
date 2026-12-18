@@ -44,7 +44,7 @@ public final class Assets {
         return color(name, 1);
     }
 
-    // 없으면 null (버튼 상태 그림·컷인 장 수를 알아볼 때 씀)
+    // 없으면 null (컷인 장 수를 알아볼 때 씀)
     public static synchronized BufferedImage image(String path) {
         return IMAGES.computeIfAbsent(path, k -> {
             try {

@@ -63,7 +63,6 @@ public final class Battle {
     private record Event(Net.Event msg, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
     }
 
-    public final GameData data;
     public final Random random;
     private final Fighter[] fighters;
     private final List<Projectile> projectiles = new ArrayList<>();
@@ -75,12 +74,11 @@ public final class Battle {
     private int winner = -2; // -2 = 진행 중, -1 = 무승부
 
     public Battle(GameData data, Net.Loadout a, Net.Loadout b, long seed) {
-        this.data = data;
         this.random = new Random(seed);
-        fighters = new Fighter[]{create(0, a), create(1, b)};
+        fighters = new Fighter[]{create(data, 0, a), create(data, 1, b)};
     }
 
-    private Fighter create(int slot, Net.Loadout l) {
+    private static Fighter create(GameData data, int slot, Net.Loadout l) {
         return switch (l.characterId()) {
             case "nova" -> new Nova(slot, data, l);
             case "ryuheon" -> new Ryuheon(slot, data, l);
@@ -88,10 +86,6 @@ public final class Battle {
             case "persephone" -> new Persephone(slot, data, l);
             default -> new Nazar(slot, data, l);
         };
-    }
-
-    public Fighter fighter(int slot) {
-        return fighters[slot];
     }
 
     public Fighter opponent(Fighter f) {

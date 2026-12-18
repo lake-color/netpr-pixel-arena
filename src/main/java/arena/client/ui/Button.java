@@ -27,10 +27,9 @@ public final class Button {
         return down && hover && visible && enabled && !on;
     }
 
-    // 지금 상태 그림, 그 상태 그림이 없으면 기본 그림
+    // 지금 상태 그림
     public String image() {
-        String path = DIR + name + state() + ".png";
-        return Assets.image(path) != null ? path : DIR + name + ".png";
+        return DIR + name + state() + ".png";
     }
 
     private String state() {

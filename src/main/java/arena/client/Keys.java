@@ -97,7 +97,7 @@ public final class Keys {
         return keyName(a).replace("넘버패드 ", "Num").replace("왼쪽 ", "").replace("오른쪽 ", "");
     }
 
-    public int keyOf(Action a) {
+    private int keyOf(Action a) {
         return boundKeys[a.ordinal()];
     }
 

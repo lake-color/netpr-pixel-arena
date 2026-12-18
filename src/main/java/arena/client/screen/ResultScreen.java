@@ -120,7 +120,7 @@ public final class ResultScreen extends Screen {
         double cx = right - maxW - g.getFontMetrics(Assets.font(30, true)).stringWidth(shown) / 2.0 - 3;
         Draw.outlinedText(g, shown, cx, y + 55, 30, color, Assets.color(outcome + "_dark"), 5.5f);
         int barY = y + ROW_H - 25;
-        int barW = (int) Math.round((right - barX) * Math.min(1, hp[i] / (double) maxHp[i]) * fill);
+        int barW = (int) Math.round((right - barX) * hp[i] / (double) maxHp[i] * fill);
         if (barW <= 0) return;
         g.setPaint(new GradientPaint(0, barY, Assets.color(outcome + "_light"), 0, barY + 12, Assets.color(outcome + "_mid")));
         g.fillRect(barX, barY, barW, 12);

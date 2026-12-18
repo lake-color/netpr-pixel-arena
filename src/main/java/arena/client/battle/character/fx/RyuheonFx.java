@@ -47,8 +47,8 @@ final class RyuheonFx extends Fx {
     private void ultimateCell(Graphics2D g, Effect e) {
         double worldX = Game.viewX(me, e.x()); // 화면 좌표를 한 번 더 뒤집으면 서버 좌표
         double worldY = Game.viewY(me, e.y());
-        int col = Math.max(0, Math.min(2, (int) (worldX / (Game.FIELD_W / 3.0))));
-        int row = Math.max(0, Math.min(2, (int) ((worldY % (Game.FIELD_H / 2.0)) / (Game.FIELD_H / 6.0))));
+        int col = (int) (worldX / (Game.FIELD_W / 3.0));
+        int row = (int) ((worldY % (Game.FIELD_H / 2.0)) / (Game.FIELD_H / 6.0));
         int cell = row * 3 + col;
         double size = e.size() * 2.4;
         float t = e.progress();

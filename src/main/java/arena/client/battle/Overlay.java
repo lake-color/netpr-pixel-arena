@@ -65,7 +65,7 @@ final class Overlay {
 
     void intro(Graphics2D g, long t) {
         int introMs = start.introMs();
-        if (introMs <= 0 || t > introMs + 700) return;
+        if (t > introMs + 700) return;
         if (t >= introMs) { // FIGHT!
             long f = t - introMs;
             double scale = 1 - 14 / 64.0 * Draw.easeOut(f, 160); // 조금 줄어듦
@@ -149,7 +149,7 @@ final class Overlay {
     // hurt = 맞은 직후 1 → 0, 체력 30% 이하면 천천히 깜빡임
     static void redEdge(Graphics2D g, Game.PlayerView mine, double hurt, long now) {
         double lowHp = 0;
-        if (mine != null && mine.hp() > 0 && mine.hp() <= mine.maxHp() * 0.3) lowHp = 0.35 + 0.25 * Math.sin(now / 260.0);
+        if (mine.hp() > 0 && mine.hp() <= mine.maxHp() * 0.3) lowHp = 0.35 + 0.25 * Math.sin(now / 260.0);
         double strength = Math.max(hurt * 0.85, lowHp);
         if (strength <= 0.01) return;
         g.setPaint(new RadialGradientPaint(W / 2f, ARENA_H / 2f, Math.max(W, ARENA_H) * 0.62f, new float[]{0.55f, 1f},
@@ -163,7 +163,7 @@ final class Overlay {
             band(g, cuts.get(0), BAND_CENTER_Y, false, leaving, firstFrameOnly);
         } else {
             double gap = 103 / Math.cos(Math.toRadians(TILT)); // 띠 둘(200px + 사이 6px)의 중심이 떨어진 거리의 절반
-            for (Game.CutinView c : cuts.subList(cuts.size() - 2, cuts.size())) {
+            for (Game.CutinView c : cuts) {
                 band(g, c, BAND_CENTER_Y + (c.slot() == me ? gap : -gap), true, leaving, firstFrameOnly);
             }
             Graphics2D line = bandSpace(g, BAND_CENTER_Y, -TILT, 0); // 두 띠 사이 흰 선

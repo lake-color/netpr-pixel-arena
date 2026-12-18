@@ -181,7 +181,7 @@ final class Field {
         for (Flash f : flashes) {
             double t = (now - f.at()) / (double) FLASH_MS;
             double r = (f.big() ? 60 : 24) * (0.4 + t);
-            g.setColor(Assets.color(f.onMe() ? "enemy" : "white", 220 * Math.max(0, 1 - t) / 255.0));
+            g.setColor(Assets.color(f.onMe() ? "enemy" : "white", 220 * (1 - t) / 255.0));
             g.draw(new Ellipse2D.Double(f.x() - r, f.y() - r, r * 2, r * 2));
         }
         g.setStroke(new BasicStroke(1f));

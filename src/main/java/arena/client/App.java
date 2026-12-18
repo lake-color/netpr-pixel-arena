@@ -197,7 +197,6 @@ public final class App {
 
     // 대전 끝 연출이 끝나면 대전 화면이 부름
     public void showResult(Net.MatchStart start, Net.Result r) {
-        if (battle == null) return;
         root.remove(battle);
         battle = null;
         result = new ResultScreen(this, start, r);

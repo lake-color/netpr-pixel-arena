@@ -39,9 +39,6 @@ final class CardFx extends Fx {
                 drawCentered(g, byProgress(frames, t, frames.length), e.x(), e.y(), Sprites.CELL, 1);
                 drawCentered(g, byProgress(frames, 1 - t, frames.length), e.x2(), e.y2(), Sprites.CELL, 1);
             }
-            default -> {
-                // 나머지 카드는 이펙트 없음
-            }
         }
     }
 }

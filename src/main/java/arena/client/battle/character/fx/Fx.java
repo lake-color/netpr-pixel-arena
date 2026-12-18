@@ -107,7 +107,6 @@ abstract class Fx {
     // 그림을 두 점 사이 길이로 늘려 돌림 (빔·실), thickness = 굵기
     static void stretch(Graphics2D g, BufferedImage img, double x1, double y1, double x2, double y2, int thickness, double alpha) {
         double len = Math.hypot(x2 - x1, y2 - y1);
-        if (len < 1) return;
         Graphics2D c = Draw.withAlpha(g, alpha);
         c.translate((x1 + x2) / 2, (y1 + y2) / 2);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
@@ -118,18 +117,17 @@ abstract class Fx {
     // 판정 띠 (류헌 피격선·페르세포네 참격 예고): 옅은 띠 + 위아래 주인 색 선 + 가운데 붉은 선 (dashed = 점선)
     static void hitLine(Graphics2D g, Effect e, double x1, double y1, double x2, double y2, double alpha, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
-        if (len < 1 || alpha <= 0) return;
-        double a = Math.min(1, alpha);
+        if (len < 1) return;
         int half = (int) Math.round(e.size() / 2);
         Graphics2D c = (Graphics2D) g.create();
         c.translate(x1, y1);
         c.rotate(Math.atan2(y2 - y1, x2 - x1));
-        c.setColor(Assets.color("band_fill", a / 3));
+        c.setColor(Assets.color("band_fill", alpha / 3));
         c.fillRect(0, -half, len, half * 2);
-        c.setColor(Assets.color(ownerColor(e), a * 2 / 3));
+        c.setColor(Assets.color(ownerColor(e), alpha * 2 / 3));
         c.fillRect(0, -half - 1, len, 1);
         c.fillRect(0, half, len, 1);
-        c.setColor(Assets.color("ko_red", a));
+        c.setColor(Assets.color("ko_red", alpha));
         if (dashed) {
             for (int x = 0; x < len; x += 8) c.fillRect(x, -1, 5, 2); // 5px 선 + 3px 틈
         } else {
