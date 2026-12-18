@@ -43,7 +43,7 @@ final class OscarFx extends Fx {
         float alpha = 1 - e.progress() * e.progress();
         double normalX = e.y2() - e.y();
         double normalY = e.x() - e.x2();
-        stretch(g, Sprites.cell(DIR + "beam_body.png", Sprites.CELL, 0), e.x(), e.y(), e.x2(), e.y2(), Sprites.CELL, alpha);
+        stretch(g, Assets.image(DIR + "beam_body.png"), e.x(), e.y(), e.x2(), e.y2(), Sprites.CELL, alpha);
         drawRotated(g, cell(e, DIR + "beam.png", 0), e.x(), e.y(), 40, normalX, normalY, alpha);
         drawRotated(g, cell(e, DIR + "beam.png", 3), e.x2(), e.y2(), 48, normalX, normalY, alpha);
     }

@@ -27,18 +27,15 @@ public final class Sprites {
         return CELLS.computeIfAbsent(path + "@" + size, k -> {
             BufferedImage strip = Assets.image(path);
             int s = size == 0 ? strip.getHeight() : size;
-            BufferedImage[] out = new BufferedImage[Math.max(1, strip.getWidth() / s)];
-            for (int i = 0; i < out.length; i++) {
-                out[i] = strip.getSubimage(i * s, 0, Math.min(s, strip.getWidth()), Math.min(s, strip.getHeight()));
-            }
+            BufferedImage[] out = new BufferedImage[strip.getWidth() / s];
+            for (int i = 0; i < out.length; i++) out[i] = strip.getSubimage(i * s, 0, s, s);
             return out;
         });
     }
 
-    // i 번째 칸 (넘치면 끝 칸)
+    // i 번째 칸
     public static BufferedImage cell(String path, int size, int i) {
-        BufferedImage[] f = cells(path, size);
-        return f[Math.max(0, Math.min(f.length - 1, i))];
+        return cells(path, size)[i];
     }
 
     // 동작 그림에서 ms 지난 칸 (loop 아니면 끝 칸에 멈춤), silhouette = 붉은 실루엣
