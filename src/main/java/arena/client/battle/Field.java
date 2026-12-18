@@ -40,7 +40,7 @@ final class Field {
         long attackAt = NEVER;
         long hitAt = NEVER;
         long downAt = NEVER;
-        String syncedAim = ""; // 노바: 이미 동작을 맞춘 조준선
+        long syncedFireAt = NEVER; // 노바: 이미 동작을 맞춘 조준선의 격발 시각
         int lastHealth = -1; // 체력 + 보호막
         double hpTrail = -1; // 체력 막대 뒤에 남는 깎인 자리(비율)
         long hpTrailHoldUntil;
@@ -103,9 +103,9 @@ final class Field {
         String sheet = (aim.owner() == me ? "back_" : "front_") + "attack";
         double lead = Sprites.fireLeadMs("nova", sheet);
         double remain = (1 - aim.progress()) * data.skill("nova_basic").get("aimDelayMs");
-        String key = aim.x() + "," + aim.y();
-        if (remain > lead || key.equals(m.syncedAim)) return; // 아직 이르거나 이미 맞춘 조준선
-        m.syncedAim = key;
+        long fireAt = clock + (long) remain; // 조준선은 좌표가 같을 수 있어(상대가 서 있으면) 격발 시각으로 구분
+        if (remain > lead || Math.abs(fireAt - m.syncedFireAt) < 200) return; // 아직 이르거나 이미 맞춘 조준선
+        m.syncedFireAt = fireAt;
         m.attackAt = clock - (long) (lead - remain);
     }
 

@@ -139,7 +139,7 @@ public final class KeyPanel extends JPanel {
             waiting = null;
         }
         buttons.forEach(b -> b.setEnabled(!locked));
-        lockNote.setText(locked ? "매칭 대기 또는 방에 있는 동안에는 바꿀 수 없습니다." : " ");
+        lockNote.setText(locked ? "매칭 대기·방·경기 중에는 바꿀 수 없습니다." : " ");
 
         // 키 이름 (겹치면 빨강)
         for (Action a : ORDER) {

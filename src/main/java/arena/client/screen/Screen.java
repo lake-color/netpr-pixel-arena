@@ -91,7 +91,7 @@ public abstract class Screen extends JComponent {
     // 자식이 덮어쓰면 super.frame() 도 부름 (소리·키 설정 버튼)
     public void frame() {
         if (sound != null) sound.name = Assets.muted() ? "sound_off" : "sound_on";
-        if (keys != null) keys.enabled = !app.busy(); // 대기열·방에서는 키 설정 못 바꿈
+        if (keys != null) keys.enabled = !app.busy(); // 대기열·방·경기 중에는 키 설정 못 바꿈
     }
 
     // 마우스가 움직임 (캔버스 좌표)

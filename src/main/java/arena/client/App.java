@@ -116,9 +116,9 @@ public final class App {
         return settings;
     }
 
-    // 매칭 대기 중이거나 방 안(키 설정 잠김)
+    // 매칭 대기 중, 방 안, 경기 중(키 설정 잠김)
     public boolean busy() {
-        return matchScreen.queued() || roomScreen.inRoom();
+        return matchScreen.queued() || roomScreen.inRoom() || battle != null;
     }
 
     // 잠깐 뜨는 안내 글자(3초)
@@ -203,6 +203,7 @@ public final class App {
     public void showResult(Net.MatchStart start, Net.Result r) {
         root.remove(battle);
         battle = null;
+        keyPanel.refresh();
         result = new ResultScreen(this, start, r);
         root.add(result, "result");
         show("result", result);
@@ -239,6 +240,7 @@ public final class App {
             case Net.MatchStart m -> {
                 matchScreen.onQueue(false);
                 battle = new BattleScreen(this, m);
+                keyPanel.refresh();
                 root.add(battle, "battle");
                 show("battle", battle);
                 Assets.play("match_start");
@@ -261,6 +263,7 @@ public final class App {
         if (result != null) root.remove(result);
         battle = null;
         result = null;
+        keyPanel.refresh();
         title.showError("서버와 연결이 끊겼습니다.");
         show("title", title);
     }
