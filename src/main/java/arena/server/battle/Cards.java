@@ -27,21 +27,15 @@ final class Cards {
     // 투사체가 상대에 닿음
     static void hit(Projectile p, Fighter t, Battle b) {
         Skill s = p.skill;
-        switch (s.id()) {
-            case "fireball" -> explode(p, b);
-            case "ice_shard" -> {
-                b.damage(p.owner, t, s.id(), s.damage(), p.x, p.y);
-                t.apply(Status.SLOW, s.get("slowMs"), s.get("slowPercent") / 100);
-            }
-            case "vine_snare" -> {
-                b.damage(p.owner, t, s.id(), s.damage(), p.x, p.y);
-                t.apply(Status.ROOT, s.get("rootMs"), 0);
-            }
-            case "spark" -> {
-                b.damage(p.owner, t, s.id(), s.damage(), p.x, p.y);
-                p.knockback(t, s.get("knockback"));
-            }
-            default -> b.damage(p.owner, t, s.id(), s.damage(), p.x, p.y); // 트리플 샷, 랜스, 추적 구체
+        if (s.id().equals("fireball")) {
+            explode(p, b);
+            return;
+        }
+        b.damage(p.owner, t, s.id(), s.damage(), p.x, p.y);
+        switch (s.id()) { // 추가 효과 (트리플 샷, 랜스, 추적 구체는 피해만)
+            case "ice_shard" -> t.apply(Status.SLOW, s.get("slowMs"), s.get("slowPercent") / 100);
+            case "vine_snare" -> t.apply(Status.ROOT, s.get("rootMs"), 0);
+            case "spark" -> p.knockback(t, s.get("knockback"));
         }
     }
 
