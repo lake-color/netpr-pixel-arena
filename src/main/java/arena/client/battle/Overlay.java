@@ -159,7 +159,6 @@ final class Overlay {
 
     // leaving = 빠져나가는 정도 0 → 1, firstFrameOnly = 그림 첫 장만(시작 연출)
     private void bands(Graphics2D g, List<Game.CutinView> cuts, double leaving, boolean firstFrameOnly) {
-        if (cuts.isEmpty()) return;
         if (cuts.size() == 1) {
             band(g, cuts.get(0), BAND_CENTER_Y, false, leaving, firstFrameOnly);
         } else {

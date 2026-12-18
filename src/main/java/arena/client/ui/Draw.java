@@ -62,7 +62,6 @@ public final class Draw {
 
     // 테두리 두른 굵은 글자 (피해 숫자·남은 체력), 글자 가운데가 (cx, cy)
     public static void outlinedText(Graphics2D g, String s, double cx, double cy, int size, Color fill, Color edge, float edgeWidth) {
-        if (size <= 0 || s.isEmpty()) return;
         TextLayout layout = new TextLayout(s, Assets.font(size, true), g.getFontRenderContext());
         double height = layout.getAscent() - layout.getDescent();
         Shape outline = layout.getOutline(AffineTransform.getTranslateInstance(cx - layout.getAdvance() / 2, cy + height / 2));
