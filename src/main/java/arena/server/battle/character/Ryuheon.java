@@ -134,8 +134,10 @@ public final class Ryuheon extends Fighter {
             for (int col = 0; col < 3; col++) {
                 double cx = Game.FIELD_W * (col + 0.5) / 3;
                 double cy = half.top() + half.height() * (row + 0.5) / 3;
-                double ms = Game.ryuheonStrikeLingers(row * 3 + col) ? 1500 : 450; // 수리검 칸은 오래 돎
-                b.effect(EffectKind.RYUHEON_STRIKE, slot, cx, cy, cx, cy, r, ms);
+                int cell = row * 3 + col;
+                boolean shuriken = cell == 1 || cell == 3 || cell == 8; // 수리검 칸은 오래 돎
+                if (shuriken) b.effect(EffectKind.RYUHEON_SHURIKEN, slot, cx, cy, cx, cy, r, 1500);
+                else b.effect(EffectKind.RYUHEON_STRIKE, slot, cx, cy, cx, cy, r, 450);
                 hit |= Hitbox.circle(cx, cy, r, t);
             }
         }

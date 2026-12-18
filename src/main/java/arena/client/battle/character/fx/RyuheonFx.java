@@ -2,6 +2,7 @@ package arena.client.battle.character.fx;
 
 import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
+import arena.common.EffectKind;
 import arena.common.Game;
 import arena.common.GameData;
 import java.awt.Graphics2D;
@@ -22,7 +23,7 @@ final class RyuheonFx extends Fx {
         double dy = e.y2() - e.y();
         switch (e.kind()) {
             case RYUHEON_LINE -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.35 + 0.45 * t, false);
-            case RYUHEON_STRIKE -> ultimateCell(g, e);
+            case RYUHEON_STRIKE, RYUHEON_SHURIKEN -> ultimateCell(g, e);
             case RYUHEON_STUCK -> drawRotated(g, frame(e, DIR + "dagger_stuck.png", 1), e.x(), e.y(), 64, dx, dy, 1);
             case RYUHEON_SLASH -> drawRotated(g, frame(e, DIR + "slash.png", 4), e.x(), e.y(), 64, dx, dy, 1);
             case RYUHEON_HIT -> drawCentered(g, frame(e, DIR + "hit.png", 4), e.x(), e.y(), 48, 1);
@@ -43,7 +44,7 @@ final class RyuheonFx extends Fx {
         drawRotated(g, frames[(int) (now / 60 % frames.length)], cx, cy, Sprites.CELL + 28, dx, dy, 1);
     }
 
-    // 궁극기 9칸 중 하나 (칸 번호 = 행×3+열): 수리검(1·3·8) 오래 돎, 단검(0·4·6) 꽂힘, 나머지 베기
+    // 궁극기 9칸 중 하나 (칸 번호 = 행×3+열): 수리검은 오래 돎, 단검(0·4·6) 꽂힘, 나머지 베기
     private void ultimateCell(Graphics2D g, Effect e) {
         double worldX = Game.viewX(me, e.x()); // 화면 좌표를 한 번 더 뒤집으면 서버 좌표
         double worldY = Game.viewY(me, e.y());
@@ -52,7 +53,7 @@ final class RyuheonFx extends Fx {
         int cell = row * 3 + col;
         double size = e.size() * 2.4;
         float t = e.progress();
-        if (!Game.ryuheonStrikeLingers(cell)) {
+        if (e.kind() != EffectKind.RYUHEON_SHURIKEN) {
             String name = cell == 0 || cell == 4 || cell == 6 ? "ult_dagger" : "ult_slash_" + cell;
             drawCentered(g, cell(e, DIR + name + ".png", Math.min(5, (int) (t * 6))), e.x(), e.y(), size, 1);
             return;

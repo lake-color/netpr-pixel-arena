@@ -6,7 +6,7 @@ package arena.common;
 public enum EffectKind {
     NOVA_AIM("nova"), NOVA_LASER("nova"), NOVA_BLAST("nova"), NOVA_BLAST_EMPOWERED("nova"),
     RYUHEON_DAGGER("ryuheon"), RYUHEON_STUCK("ryuheon", true), RYUHEON_LINE("ryuheon", true),
-    RYUHEON_RETURN("ryuheon"), RYUHEON_HIT("ryuheon"), RYUHEON_SLASH("ryuheon"), RYUHEON_STRIKE("ryuheon"),
+    RYUHEON_RETURN("ryuheon"), RYUHEON_HIT("ryuheon"), RYUHEON_SLASH("ryuheon"), RYUHEON_STRIKE("ryuheon"), RYUHEON_SHURIKEN("ryuheon"),
     OSCAR_LASER("oscar_crucia"), OSCAR_HIT("oscar_crucia"), OSCAR_FIELD("oscar_crucia", true),
     OSCAR_FIELD_HIT("oscar_crucia"),
     PERSEPHONE_BEAM("persephone"), PERSEPHONE_BURST("persephone"), PERSEPHONE_ROOT("persephone"),

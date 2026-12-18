@@ -30,6 +30,7 @@ final class Overlay {
     private static final int TILT = 30; // 띠 기울기(도)
     private static final double BAND_LENGTH = 1000;
     private static final double BAND_CENTER_Y = 312; // 전장 가운데
+    private static final Rectangle BAND_AREA = new Rectangle(0, 60, W, 504); // 띠가 보이는 칸
     private static final double SLIDE_IN_MS = 220; // 띠가 쓸고 들어오는 시간
     private static final double TITLE_Y = H * 0.42; // 큰 글자(READY, 3 …) 세로 자리
 
@@ -159,20 +160,14 @@ final class Overlay {
     // leaving = 빠져나가는 정도 0 → 1, firstFrameOnly = 그림 첫 장만(시작 연출)
     private void bands(Graphics2D g, List<Game.CutinView> cuts, double leaving, boolean firstFrameOnly) {
         if (cuts.isEmpty()) return;
-        Rectangle area = new Rectangle(0, 60, W, 504); // 띠가 보이는 칸
         if (cuts.size() == 1) {
-            Game.CutinView c = cuts.get(0);
-            boolean mine = c.slot() == me; // 내 것은 왼쪽 아래 → 오른쪽 위로 기움, 상대 것은 반대
-            int angle = mine ? -TILT : TILT;
-            String art = mine ? "solo" : "solo_foe";
-            band(g, c, area, BAND_CENTER_Y, angle, 240, mine, leaving, art, firstFrameOnly);
+            band(g, cuts.get(0), BAND_CENTER_Y, false, leaving, firstFrameOnly);
         } else {
             double gap = 103 / Math.cos(Math.toRadians(TILT)); // 띠 둘(200px + 사이 6px)의 중심이 떨어진 거리의 절반
             for (Game.CutinView c : cuts.subList(cuts.size() - 2, cuts.size())) {
-                boolean mine = c.slot() == me;
-                band(g, c, area, BAND_CENTER_Y + (mine ? gap : -gap), -TILT, 200, mine, leaving, "solo", firstFrameOnly);
+                band(g, c, BAND_CENTER_Y + (c.slot() == me ? gap : -gap), true, leaving, firstFrameOnly);
             }
-            Graphics2D line = bandSpace(g, area, BAND_CENTER_Y, -TILT, 0); // 두 띠 사이 흰 선
+            Graphics2D line = bandSpace(g, BAND_CENTER_Y, -TILT, 0); // 두 띠 사이 흰 선
             line.setColor(Assets.color("white", 1 - leaving));
             line.fillRect(-500, -2, 1000, 4);
             line.dispose();
@@ -180,18 +175,23 @@ final class Overlay {
         int newest = cuts.get(cuts.size() - 1).ageMs();
         if (newest >= SLIDE_IN_MS) return;
         g.setColor(Assets.color("white", 160 * (1 - newest / SLIDE_IN_MS) / 255.0)); // 새 컷인 번쩍
-        g.fill(area);
+        g.fill(BAND_AREA);
     }
 
     // 컷인 띠 하나: 띠 바탕 + 집중선 → 캐릭터 그림 → 위아래 흰 선
-    // 내 것은 왼쪽에서 들어와 오른쪽으로 빠지고, 상대 것은 반대
-    private void band(Graphics2D g, Game.CutinView c, Rectangle area, double cy, int angle, double thick, boolean mine,
-                      double leaving, String art, boolean firstFrameOnly) {
+    // - 혼자 쓰면 굵기 240, 내 것은 오른쪽 위로 기울고 상대 것은 반대(그림도 solo_foe)
+    // - 둘 다 쓰면 굵기 200, 둘 다 오른쪽 위로 기움
+    // - 내 것은 왼쪽에서 들어와 오른쪽으로 빠지고, 상대 것은 반대
+    private void band(Graphics2D g, Game.CutinView c, double cy, boolean duo, double leaving, boolean firstFrameOnly) {
+        boolean mine = c.slot() == me;
+        int angle = duo || mine ? -TILT : TILT;
+        double thick = duo ? 200 : 240;
+        String art = duo || mine ? "solo" : "solo_foe";
         int side = mine ? 1 : -1;
         double entering = 1 - Draw.easeOut(c.ageMs(), SLIDE_IN_MS); // 1 → 0
         double slide = side * 520 * (leaving - entering); // 520 = 화면 밖까지 밀어낼 거리
         String dir = "characters/" + c.characterId() + "/cutin/";
-        Graphics2D b = bandSpace(g, area, cy, angle, slide);
+        Graphics2D b = bandSpace(g, cy, angle, slide);
         b.clip(new Rectangle2D.Double(-BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick));
         Draw.fit(b, dir + "band.png", -BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick);
         speedLines(b, c.ageMs() * side, thick);
@@ -202,14 +202,14 @@ final class Overlay {
             double scale = thick / 240 / 1.5;
             double rad = Math.toRadians(angle);
             Graphics2D d = (Graphics2D) g.create();
-            d.clip(area);
+            d.clip(BAND_AREA);
             d.translate(W / 2.0 + Math.cos(rad) * slide, cy + Math.sin(rad) * slide);
             d.scale(scale, scale);
             d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             d.drawImage(img, -img.getWidth() / 2, -img.getHeight() / 2, null);
             d.dispose();
         }
-        b = bandSpace(g, area, cy, angle, slide);
+        b = bandSpace(g, cy, angle, slide); // 흰 선은 띠 밖으로 살짝 번지게 띠 자르기 없이
         b.setColor(Assets.color("white"));
         b.fillRect((int) (-BAND_LENGTH / 2), (int) (-thick / 2), (int) BAND_LENGTH, 3);
         b.fillRect((int) (-BAND_LENGTH / 2), (int) (thick / 2) - 3, (int) BAND_LENGTH, 3);
@@ -228,9 +228,9 @@ final class Overlay {
     }
 
     // 띠 기준 좌표로 바꾼 복사본: 띠 가운데가 원점, 띠 방향이 x 축
-    private static Graphics2D bandSpace(Graphics2D g, Rectangle area, double cy, int angle, double slide) {
+    private static Graphics2D bandSpace(Graphics2D g, double cy, int angle, double slide) {
         Graphics2D c = (Graphics2D) g.create();
-        c.clip(area);
+        c.clip(BAND_AREA);
         c.translate(W / 2.0, cy);
         c.rotate(Math.toRadians(angle));
         c.translate(slide, 0);

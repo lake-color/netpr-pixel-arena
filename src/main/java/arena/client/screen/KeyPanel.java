@@ -15,7 +15,6 @@ import java.awt.Graphics;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -24,6 +23,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -59,11 +59,11 @@ public final class KeyPanel extends JPanel {
         k.fill = GridBagConstraints.HORIZONTAL;
         k.gridy = 0;
         for (int i = 0; i < ORDER.length; i++) {
-            if (i == 0) addWide(heading("이동"), k, new Insets(0, 0, 4, 4));
-            if (i == 4) addWide(heading("기술"), k, new Insets(12, 0, 4, 4));
+            if (i == 0) addWide(heading("move"), k, new Insets(0, 0, 4, 4));
+            if (i == 4) addWide(heading("skill"), k, new Insets(12, 0, 4, 4));
             addKeyRow(i, k);
         }
-        JButton reset = button("기본값 복원", 14);
+        JButton reset = button("reset");
         reset.addActionListener(e -> {
             cancelCapture();
             keys.reset();
@@ -102,7 +102,7 @@ public final class KeyPanel extends JPanel {
         k.gridx = 1;
         k.weightx = 1;
         add(cap, k);
-        JButton change = button("변경", 13);
+        JButton change = button("change");
         change.addActionListener(e -> beginCapture(a));
         k.gridx = 2;
         k.weightx = 0;
@@ -173,23 +173,9 @@ public final class KeyPanel extends JPanel {
         return l;
     }
 
-    // 금색 글자 + 마름모
-    private static JLabel heading(String s) {
-        JLabel l = new JLabel(s) {
-            @Override
-            protected void paintComponent(Graphics g0) {
-                Graphics2D g = smooth(g0);
-                int cy = getHeight() / 2;
-                g.setColor(Assets.GOLD);
-                g.fill(new Polygon(new int[]{0, 4, 8, 4}, new int[]{cy, cy - 4, cy, cy + 4}, 4));
-                g.dispose();
-                super.paintComponent(g0);
-            }
-        };
-        l.setFont(Assets.font(15, true));
-        l.setForeground(Assets.GOLD);
-        l.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
-        return l;
+    // 구운 제목(ui/keys/heading_<name>.png): 마름모 + 금색 글자
+    private static JLabel heading(String name) {
+        return new JLabel(new ImageIcon(Assets.image("ui/keys/heading_" + name + ".png")));
     }
 
     // 키캡: 그림자 + 바탕 + 글자색 테두리 + 위쪽 반사광
@@ -222,52 +208,22 @@ public final class KeyPanel extends JPanel {
         return l;
     }
 
-    // 게임 버튼: 아래 턱(3px) + 깎은 모서리, 누르면 2px 내려감, 올리면 밝게, 꺼지면 흐리게
-    private JButton button(String s, int size) {
-        JButton b = new JButton(s) {
-            @Override
-            public Dimension getPreferredSize() {
-                FontMetrics fm = getFontMetrics(getFont());
-                return new Dimension(fm.stringWidth(getText()) + 36, Math.max(fm.getHeight() + 18, 34));
-            }
-
-            @Override
-            protected void paintComponent(Graphics g0) {
-                Graphics2D g = smooth(g0);
-                var m = getModel();
-                int w = getWidth();
-                int h = getHeight();
-                int sink = m.isArmed() && m.isPressed() ? 2 : 0;
-                Color face = Assets.color(sink > 0 ? "button_on" : "button");
-                Color text = Assets.TEXT;
-                if (m.isRollover() && isEnabled() && sink == 0) face = Draw.mix(face, Color.WHITE, 0.12);
-                if (!isEnabled()) {
-                    face = Draw.mix(face, Assets.color("panel"), 0.6);
-                    text = Draw.mix(text, Assets.color("panel"), 0.55);
-                }
-                g.setColor(Assets.color("button_edge"));
-                g.fill(Draw.chamfer(0, sink + 3, w, h - sink - 3, 5));
-                g.fill(Draw.chamfer(0, sink, w, h - sink - 3, 5));
-                g.setColor(face);
-                g.fill(Draw.chamfer(1, sink + 1, w - 2, h - sink - 5, 4));
-                g.setColor(Assets.color("white", 34 / 255.0));
-                g.fillRect(5, sink + 2, w - 10, 1);
-                g.setFont(getFont());
-                g.setColor(text);
-                FontMetrics fm = g.getFontMetrics();
-                g.drawString(getText(), (w - fm.stringWidth(getText())) / 2, sink + (h - 3 - fm.getHeight()) / 2 + fm.getAscent());
-                g.dispose();
-            }
-        };
-        b.setFont(Assets.font(size, true));
-        b.setFocusable(false);
-        b.setRolloverEnabled(true);
+    // 구운 버튼(ui/keys/<name>.png): _hover 올림, _down 누름, _disabled 꺼짐
+    private JButton button(String name) {
+        JButton b = new JButton(icon(name));
+        b.setRolloverIcon(icon(name + "_hover"));
+        b.setPressedIcon(icon(name + "_down"));
+        b.setDisabledIcon(icon(name + "_disabled"));
+        b.setBorder(BorderFactory.createEmptyBorder());
         b.setContentAreaFilled(false);
-        b.setBorderPainted(false);
-        b.setOpaque(false);
+        b.setFocusable(false);
         b.addActionListener(e -> Assets.play("click"));
         buttons.add(b);
         return b;
+    }
+
+    private static ImageIcon icon(String name) {
+        return new ImageIcon(Assets.image("ui/keys/" + name + ".png"));
     }
 
     private static Graphics2D smooth(Graphics g0) {

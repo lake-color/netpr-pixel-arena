@@ -43,11 +43,6 @@ public final class Game {
         SKILL_USED, HIT, DEFEATED
     }
 
-    // 류헌 궁극기 9칸(행×3+열) 중 오래 남는 칸(수리검)
-    public static boolean ryuheonStrikeLingers(int cell) {
-        return cell == 1 || cell == 3 || cell == 8;
-    }
-
     // 슬롯 0 = 1, 슬롯 1 = -1: 슬롯 1 은 화면이 뒤집혀 있어서 방향 값에 곱해 씀
     public static int sign(int slot) {
         return slot == 0 ? 1 : -1;
