@@ -45,15 +45,15 @@ public final class PersephoneFx extends Fx {
         drawCentered(g, img, cx, cy, 64, alpha);
     }
 
-    // 장미 빔: 꽃 = 손끝, 벽 쪽 = 가는 끝, 사이는 줄기 한 줄(그림 x 30)을 늘림, 그림은 1.5배로
+    // 장미 빔: 꽃 = 손끝, 벽 쪽 = 가는 끝, 사이는 줄기를 늘림, 그림은 1.5배로
     private static void roseBeam(Graphics2D g, double x1, double y1, double x2, double y2, float alpha) {
         BufferedImage img = Assets.image(DIR + "beam.png");
         double len = Math.hypot(x2 - x1, y2 - y1);
         int h = 96;
-        int tipW = 17; // 가는 끝 (그림 x 1~11)
-        int bloomW = 23; // 꽃 (그림 x 49~63)
+        int tipW = 17; // 가는 끝 너비
+        int bloomW = 23; // 꽃 너비
         int wall = (int) Math.round(-len);
-        int stemEnd = -11; // 꽃 가운데(그림 x 56)가 손끝에 오도록
+        int stemEnd = -11; // 꽃 가운데가 손끝에 오도록
         Graphics2D c = Draw.withAlpha(g, alpha);
         c.translate(x1, y1); // 원점 = 손끝, -x 쪽 = 벽
         c.rotate(Math.atan2(y1 - y2, x1 - x2));

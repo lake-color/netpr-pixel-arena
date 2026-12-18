@@ -98,7 +98,7 @@ abstract class Fx {
         c.dispose();
     }
 
-    // 그림 칸의 발밑 자리를 대상의 발에 맞춰서 (촉수·마법진)
+    // 그림 칸의 발밑 자리를 대상의 발에 맞춰서 (촉수·마법진·역장 분출)
     static void drawOnFeet(Graphics2D g, BufferedImage img, double cx, double cy, double size, double alpha) {
         double feet = cy + Game.BODY_HALF_H;
         drawCentered(g, img, cx, feet - size * (Sprites.FOOT_Y - Sprites.CELL / 2.0) / Sprites.CELL, size, alpha);

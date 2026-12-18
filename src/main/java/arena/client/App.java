@@ -68,7 +68,7 @@ public final class App {
     }
 
     public static void main(String[] args) {
-        int player = isFirstWindow() ? 0 : 1; // 첫번재 창 1P, 두번째 창 2P
+        int player = isFirstWindow() ? 0 : 1; // 첫번째 창 1P, 두번째 창 2P
         SwingUtilities.invokeLater(() -> new App(player)); // 게임 클라이언트 생성
     }
 

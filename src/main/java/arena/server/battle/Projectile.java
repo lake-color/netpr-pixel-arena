@@ -47,7 +47,7 @@ final class Projectile {
         double speed = Math.hypot(vx, vy);
         double now = Math.atan2(vy, vx);
         double want = Math.atan2(t.y() - y, t.x() - x);
-        double diff = Math.atan2(Math.sin(want - now), Math.cos(want - now)); // 진행각과 목표각의 가까운 쪽 차이
+        double diff = Math.atan2(Math.sin(want - now), Math.cos(want - now)); // 목표 쪽으로 돌 각도
         double max = Math.toRadians(skill.get("homing")) * dt;
         double a = now + Hitbox.clamp(diff, -max, max);
         vx = Math.cos(a) * speed;

@@ -53,7 +53,7 @@ public final class Persephone extends Fighter {
         b.later(finalAt, () -> finalSlash(b));
     }
 
-    // 그 순간 상대 자리를 지나는 대각선(좌우 벽을 잇고 상대 진영 안), 예고 뒤 벰
+    // 그 순간 상대 자리를 지나는 대각선(좌우 벽을 잇고 상대 진영 안), 예고 뒤 벤다
     private void slash(Battle b) {
         GameData.Skill u = ultSkill();
         Battle.Point p = b.targetPoint(this);

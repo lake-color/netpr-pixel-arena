@@ -68,7 +68,7 @@ public final class Connection {
         try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(socket.getOutputStream()))) {
             out.flush();
             while (!closed) {
-                out.writeObject(outbox.take()); // outbox 대기열에서 꺼낸 메세지 객체를 네트워크로 전송
+                out.writeObject(outbox.take()); // outbox 대기열에서 꺼낸 메시지 객체를 네트워크로 전송
                 out.reset();
                 if (outbox.isEmpty()) out.flush();
             }

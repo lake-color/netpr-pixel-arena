@@ -55,7 +55,7 @@ final class Overlay {
         return 1 + (int) ((t - readyAt()) / COUNT_MS);
     }
 
-    // 정지가 끝나기 220ms 전부터 띠가 빠져나감
+    // 궁극기 컷인: 어두운 바탕 + 띠, 정지가 끝나기 220ms 전부터 빠져나감
     void ultimate(Graphics2D g, Game.Snapshot snap) {
         double leaving = Math.max(0, 1 - snap.freezeLeftMs() / 220.0);
         g.setColor(Assets.color("black", 120 * (1 - leaving) / 255.0));
@@ -162,7 +162,7 @@ final class Overlay {
         if (cuts.size() == 1) {
             band(g, cuts.get(0), BAND_CENTER_Y, false, leaving, firstFrameOnly);
         } else {
-            double gap = 103 / Math.cos(Math.toRadians(TILT)); // 띠 둘(200px + 사이 6px)의 중심이 떨어진 거리의 절반
+            double gap = 103 / Math.cos(Math.toRadians(TILT)); // 두 띠 사이 간격
             for (Game.CutinView c : cuts) {
                 band(g, c, BAND_CENTER_Y + (c.slot() == me ? gap : -gap), true, leaving, firstFrameOnly);
             }
@@ -177,10 +177,7 @@ final class Overlay {
         g.fill(BAND_AREA);
     }
 
-    // 컷인 띠 하나: 띠 바탕 + 집중선 → 캐릭터 그림 → 위아래 흰 선
-    // - 혼자 쓰면 굵기 240, 내 것은 오른쪽 위로 기울고 상대 것은 반대(그림도 solo_foe)
-    // - 둘 다 쓰면 굵기 200, 둘 다 오른쪽 위로 기움
-    // - 내 것은 왼쪽에서 들어와 오른쪽으로 빠지고, 상대 것은 반대
+    // 컷인 띠 하나: 띠 바탕 + 집중선 → 캐릭터 그림 → 위아래 흰 선 (혼자 쓰면 굵게, 내 것은 왼쪽에서 들어옴)
     private void band(Graphics2D g, Game.CutinView c, double cy, boolean duo, double leaving, boolean firstFrameOnly) {
         boolean mine = c.slot() == me;
         int angle = duo || mine ? -TILT : TILT;
