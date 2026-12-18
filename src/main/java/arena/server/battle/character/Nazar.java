@@ -13,7 +13,7 @@ import java.util.List;
 // - 기본: 상대 자리 고정 → 예고 → 상대 벽부터 그 자리까지 촉수, 맞으면 받는 피해 증가
 // - 궁극기: 실로 연결, 받는 피해 줄임 (일정 수치 이하면 무시) + 줄이기 전 피해의 일부를 상대에게
 public final class Nazar extends Fighter {
-    private double linkLeft; // 남은 궁극기 지속시간
+    private boolean linked; // 궁극기 실 연결 중
 
     public Nazar(int slot, GameData data, Net.Loadout loadout) {
         super(slot, data, loadout);
@@ -44,14 +44,14 @@ public final class Nazar extends Fighter {
 
     @Override
     protected void ultimate(Battle b) {
-        linkLeft = ultSkill().get("durationMs");
-        b.later(linkLeft, () -> linkLeft = 0);
+        linked = true;
+        b.later(ultSkill().get("durationMs"), () -> linked = false);
     }
 
     // 실 연결 중: 반사(다시 반사 안 됨) + 피해 줄이기
     @Override
     protected int incoming(Fighter attacker, String skillId, int amount, Battle b) {
-        if (linkLeft <= 0) return amount;
+        if (!linked) return amount;
         GameData.Skill u = ultSkill();
         int reflect = (int) Math.round(amount * u.get("reflectPercent") / 100);
         boolean isReflection = skillId.equals(u.id()); // 이미 반사처리 된 피해인지 판정
@@ -66,7 +66,7 @@ public final class Nazar extends Fighter {
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
         Fighter t = b.opponent(this);
-        if (linkLeft <= 0 || (t.hidden() && viewer == slot)) return;
+        if (!linked || (t.hidden() && viewer == slot)) return;
         out.add(new Game.EffectView(EffectKind.NAZAR_LINK, slot, (float) x(), (float) y(), (float) t.x(),
                 (float) t.y(), 0, 0));
     }

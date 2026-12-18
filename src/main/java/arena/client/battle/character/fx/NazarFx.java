@@ -3,7 +3,6 @@ package arena.client.battle.character.fx;
 import arena.client.ui.Assets;
 import arena.client.ui.Sprites;
 import arena.common.Game;
-import arena.common.GameData;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -11,8 +10,8 @@ import java.awt.image.BufferedImage;
 final class NazarFx extends Fx {
     private static final String DIR = "characters/nazar/fx/";
 
-    NazarFx(int me, GameData data) {
-        super(me, data);
+    NazarFx(int me) {
+        super(me);
     }
 
     @Override

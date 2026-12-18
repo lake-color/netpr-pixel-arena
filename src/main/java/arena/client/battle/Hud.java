@@ -67,7 +67,7 @@ final class Hud {
         Graphics2D g = (Graphics2D) g0.create();
         g.clip(Draw.chamfer(x, HP_Y, w, HP_H, 4));
         g.setColor(Assets.color("hp_trail"));
-        g.fillRect(x, HP_Y, (int) (w * Math.max(trail, ratio)), HP_H);
+        g.fillRect(x, HP_Y, (int) (w * trail), HP_H);
         Color c = Assets.color(hpColor(ratio));
         Color top = Draw.mix(c, Color.WHITE, 0.25); // 위쪽은 흰색 쪽으로 1/4 밝게
         g.setPaint(new GradientPaint(0, HP_Y, top, 0, HP_Y + HP_H, c.darker()));
@@ -111,7 +111,7 @@ final class Hud {
             Graphics2D c = (Graphics2D) g.create();
             c.clip(shape);
             c.setColor(Assets.color("black", 120 / 255.0));
-            double degrees = Math.min(1.0, left / (double) total) * 360;
+            double degrees = left / (double) total * 360;
             c.fill(new Arc2D.Double(x - w * 0.2, y - h * 0.2, w * 1.4, h * 1.4, 90, degrees, Arc2D.PIE));
             c.dispose();
             String s = left >= 10_000 ? String.valueOf(left / 1000) : String.format("%.1f", left / 1000.0);

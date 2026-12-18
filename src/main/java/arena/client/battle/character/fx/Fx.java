@@ -5,7 +5,6 @@ import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
-import arena.common.GameData;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
@@ -20,13 +19,11 @@ abstract class Fx {
     }
 
     protected final int me;
-    protected final GameData data;
     Game.Snapshot snap; // 이번 프레임 상태 (Effects 가 매 프레임 넣음)
     long now; // 동작 시계 (궁극기 정지 중엔 멈춤)
 
-    Fx(int me, GameData data) {
+    Fx(int me) {
         this.me = me;
-        this.data = data;
     }
 
     abstract void draw(Graphics2D g, Effect e);
@@ -58,7 +55,7 @@ abstract class Fx {
     }
 
     static BufferedImage byProgress(BufferedImage[] frames, double progress, int count) {
-        return frames[Math.max(0, Math.min(frames.length - 1, (int) (progress * count)))];
+        return frames[Math.min(frames.length - 1, (int) (progress * count))];
     }
 
     // 그림 줄을 80ms 마다 한 칸씩 계속 반복
@@ -117,7 +114,6 @@ abstract class Fx {
     // 판정 띠 (류헌 피격선·페르세포네 참격 예고): 옅은 띠 + 위아래 주인 색 선 + 가운데 붉은 선 (dashed = 점선)
     static void hitLine(Graphics2D g, Effect e, double x1, double y1, double x2, double y2, double alpha, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
-        if (len < 1) return;
         int half = (int) Math.round(e.size() / 2);
         Graphics2D c = (Graphics2D) g.create();
         c.translate(x1, y1);

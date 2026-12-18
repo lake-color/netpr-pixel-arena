@@ -205,7 +205,7 @@ public final class App {
     }
 
     public void backToLobby() {
-        if (result != null) root.remove(result);
+        root.remove(result);
         result = null;
         showTab(1);
     }
@@ -237,15 +237,9 @@ public final class App {
                 show("battle", battle);
                 Assets.play("match_start");
             }
-            case Net.State s -> {
-                if (battle != null) battle.onState(s.snapshot());
-            }
-            case Net.Event e -> {
-                if (battle != null) battle.onEvent(e);
-            }
-            case Net.Result r -> {
-                if (battle != null) battle.onResult(r);
-            }
+            case Net.State s -> battle.onState(s.snapshot());
+            case Net.Event e -> battle.onEvent(e);
+            case Net.Result r -> battle.onResult(r);
             default -> {
                 // 나머지는 클라이언트가 보내는 메시지
             }

@@ -35,7 +35,7 @@ public final class ClientNet {
     }
 
     public void close() {
-        if (conn != null) conn.close();
+        conn.close();
         conn = null;
     }
 }

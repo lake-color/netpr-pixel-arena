@@ -18,8 +18,8 @@ public final class Effects {
         this.me = me;
         this.data = data;
         card = new CardFx(me, data);
-        characters = Map.of("nova", new NovaFx(me, data), "ryuheon", new RyuheonFx(me, data),
-                "oscar_crucia", new OscarFx(me, data), "persephone", new PersephoneFx(me, data), "nazar", new NazarFx(me, data));
+        characters = Map.of("nova", new NovaFx(me), "ryuheon", new RyuheonFx(me), "oscar_crucia", new OscarFx(me),
+                "persephone", new PersephoneFx(me), "nazar", new NazarFx(me));
     }
 
     // ground = 바닥(캐릭터 아래) 이펙트만, 아니면 캐릭터 위 이펙트만. now = 동작 시계

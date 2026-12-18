@@ -203,8 +203,6 @@ public final class Lobby {
     }
 
     private void start(Player a, Player b) {
-        queue.remove(a);
-        queue.remove(b);
         new Match(data, a, b, this::finished).start();
         Server.log("경기 시작 " + a.nickname + " vs " + b.nickname);
     }

@@ -1,7 +1,6 @@
 package arena.client.battle.character.fx;
 
 import arena.client.ui.Sprites;
-import arena.common.GameData;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
@@ -11,8 +10,8 @@ import java.awt.image.BufferedImage;
 public final class NovaFx extends Fx {
     private static final String DIR = "characters/nova/fx/";
 
-    NovaFx(int me, GameData data) {
-        super(me, data);
+    NovaFx(int me) {
+        super(me);
     }
 
     @Override

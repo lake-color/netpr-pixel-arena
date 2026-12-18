@@ -13,8 +13,6 @@ import java.util.List;
 // - 기본: 손끝에서 정면 벽까지 레이저, 맞으면 속박
 // - 궁극기: 보호막 + 왕좌(이동·기본 공격 멈춤) + 상대 진영에 밤 → 대각선 참격 slashCount 번 → 마지막 큰 참격
 public final class Persephone extends Fighter {
-    private boolean night; // 궁극기 중
-
     public Persephone(int slot, GameData data, Net.Loadout loadout) {
         super(slot, data, loadout);
     }
@@ -43,7 +41,6 @@ public final class Persephone extends Fighter {
     @Override
     protected void ultimate(Battle b) {
         GameData.Skill u = ultSkill();
-        night = true;
         apply(Status.CHANNELING, 1, 0);
         setShield((int) u.get("shield"));
         double first = u.get("firstSlashDelayMs");
@@ -90,7 +87,6 @@ public final class Persephone extends Fighter {
             if (Hitbox.rect(0, top, Game.FIELD_W, bottom, t)) b.damage(this, t, u.id(), u.damage(), t.x(), t.y());
 
             // 궁극기 종료 처리
-            night = false;
             remove(Status.CHANNELING);
             setShield(0);
         });
@@ -98,7 +94,7 @@ public final class Persephone extends Fighter {
 
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer, Battle b) {
-        if (!night) return;
+        if (!has(Status.CHANNELING)) return; // 궁극기 중에만 밤·왕좌
         Battle.Half half = b.enemyHalf(this);
         out.add(new Game.EffectView(EffectKind.PERSEPHONE_NIGHT, slot, 0, (float) half.top(), Game.FIELD_W,
                 (float) half.bottom(), 0, 0));

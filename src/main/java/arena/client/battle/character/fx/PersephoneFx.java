@@ -5,7 +5,6 @@ import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
-import arena.common.GameData;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
@@ -15,8 +14,8 @@ import java.util.List;
 public final class PersephoneFx extends Fx {
     private static final String DIR = "characters/persephone/fx/";
 
-    PersephoneFx(int me, GameData data) {
-        super(me, data);
+    PersephoneFx(int me) {
+        super(me);
     }
 
     @Override
@@ -58,8 +57,7 @@ public final class PersephoneFx extends Fx {
         c.translate(x1, y1); // 원점 = 손끝, -x 쪽 = 벽
         c.rotate(Math.atan2(y1 - y2, x1 - x2));
         c.drawImage(img.getSubimage(1, 0, 11, Sprites.CELL), wall, -h / 2, tipW, h, null);
-        int stemW = stemEnd - wall - tipW;
-        if (stemW > 0) c.drawImage(img.getSubimage(30, 0, 1, Sprites.CELL), wall + tipW, -h / 2, stemW, h, null);
+        c.drawImage(img.getSubimage(30, 0, 1, Sprites.CELL), wall + tipW, -h / 2, stemEnd - wall - tipW, h, null);
         c.drawImage(img.getSubimage(49, 0, 15, Sprites.CELL), stemEnd, -h / 2, bloomW, h, null);
         c.dispose();
     }

@@ -2,7 +2,6 @@ package arena.client.battle.character.fx;
 
 import arena.client.ui.Assets;
 import arena.client.ui.Sprites;
-import arena.common.GameData;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
@@ -24,8 +23,8 @@ final class OscarFx extends Fx {
             new Glint(0.08, 0.88, 1500, "blue"), new Glint(0.30, 0.90, 600, "purple"), new Glint(0.55, 0.86, 2400, "blue"),
             new Glint(0.80, 0.90, 150, "purple"));
 
-    OscarFx(int me, GameData data) {
-        super(me, data);
+    OscarFx(int me) {
+        super(me);
     }
 
     @Override

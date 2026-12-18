@@ -29,9 +29,7 @@ public final class TitleScreen extends Screen {
     // 창 크기에 따라 화면 수정
     @Override
     public void doLayout() {
-        Rectangle r = toWindow(new Rectangle(202, 632, 174, 35));
-        field.setBounds(r);
-        field.setFont(Assets.font(Math.max(8, r.height * 2 / 5), false));
+        placeField(field, new Rectangle(202, 632, 174, 35));
     }
 
     @Override

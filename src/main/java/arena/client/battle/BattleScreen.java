@@ -86,13 +86,8 @@ public final class BattleScreen extends Screen {
         return knockedOut() ? 3500 : 1000;
     }
 
-    private String outcome() {
-        if (result.winner() < 0) return "draw";
-        return result.winner() == me ? "win" : "lose";
-    }
-
     private String outcomeText() {
-        return switch (outcome()) {
+        return switch (result.outcome(me)) {
             case "win" -> "승리";
             case "lose" -> "패배";
             default -> "무승부";
@@ -135,10 +130,10 @@ public final class BattleScreen extends Screen {
     // 누른 키가 바뀌면 바로, 그대로여도 0.1초마다 다시 보냄
     private void sendKeys() {
         int pressed = askingSurrender ? 0 : keys.pressedActions();
-        long realNow = System.currentTimeMillis();
-        if (pressed == sentKeys && realNow - sentAt <= 100) return;
+        long now = now();
+        if (pressed == sentKeys && now - sentAt <= 100) return;
         sentKeys = pressed;
-        sentAt = realNow;
+        sentAt = now;
         app.send(new Net.Input(pressed));
     }
 
@@ -181,7 +176,7 @@ public final class BattleScreen extends Screen {
     // 끝 연출 + 결과 화면 전 어두워짐. 리본: 쓰러졌으면 승패, 아니면 끝난 까닭(시간 종료, 기권 …)
     private void drawEnd(Graphics2D g, long now) {
         String ribbon = knockedOut() ? outcomeText() : result.reason();
-        overlay.end(g, now - endAt, outcome(), knockedOut(), ribbon);
+        overlay.end(g, now - endAt, result.outcome(me), knockedOut(), ribbon);
         double fade = (now - endAt - endHoldMs()) / (double) END_FADE_MS;
         g.setColor(Assets.color("black", fade));
         g.fillRect(0, 0, W, H);

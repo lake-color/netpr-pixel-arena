@@ -63,7 +63,7 @@ final class Field {
     private final List<Flash> flashes = new ArrayList<>();
     private final List<DamageNumber> numbers = new ArrayList<>();
     private long clock; // 동작 시계: 궁극기 정지 중엔 멈춤
-    private long lastRealMs = -1;
+    private long lastNow = -1;
     private long shakeAt = NEVER;
     private double shakePower;
     private long hurtAt = NEVER;
@@ -77,17 +77,17 @@ final class Field {
 
     // 매 프레임: 동작 시계 진행, 다 보여 준 원·숫자 지우기
     void tick(boolean frozen, long now) {
-        long real = System.currentTimeMillis();
-        if (lastRealMs >= 0 && !frozen) clock += real - lastRealMs;
-        lastRealMs = real;
+        if (lastNow >= 0 && !frozen) clock += now - lastNow;
+        lastNow = now;
         flashes.removeIf(f -> now - f.at() > FLASH_MS);
         numbers.removeIf(n -> now - n.at() > NUMBER_MS);
     }
 
-    // 체력 + 보호막이 줄었으면 피해 숫자, 내가 맞았으면 흔들림 + 붉은 가장자리
+    // 움직임 기록 + 체력·보호막이 줄었으면 피해 숫자, 내가 맞았으면 흔들림 + 붉은 가장자리
     void onState(Game.Snapshot s, long now) {
         for (Game.PlayerView p : s.players()) {
             Motion m = motions[p.slot()];
+            trackMovement(m, Game.viewX(me, p.x()), Game.viewY(me, p.y()));
             int health = p.hp() + p.shield();
             if (m.lastHealth >= 0 && health < m.lastHealth) damaged(p, m.lastHealth - health, now);
             m.lastHealth = health;
@@ -210,7 +210,7 @@ final class Field {
         boolean mine = p.slot() == me;
         double x = Game.viewX(me, p.x());
         double y = Game.viewY(me, p.y());
-        Pose pose = pose(p, x, y, mine);
+        Pose pose = pose(p, mine);
         int left = (int) Math.round(x - Sprites.CELL / 2.0);
         int top = (int) Math.round(y + Game.BODY_HALF_H - Sprites.FOOT_Y);
         PersephoneFx.throne(g, state.effects(), p.slot(), x, top);
@@ -243,7 +243,7 @@ final class Field {
         g.fillRect(left, top - 2, (int) (w * Hud.ratio(p.shield(), p.maxHp())), 2);
     }
 
-    // 지난 프레임보다 움직였으면 걷는 중 + 좌우 방향
+    // 지난 상태보다 움직였으면 걷는 중 + 좌우 방향
     private void trackMovement(Motion m, double x, double y) {
         boolean movedX = Math.abs(x - m.x) > 0.01;
         boolean movedY = Math.abs(y - m.y) > 0.01;
@@ -255,9 +255,8 @@ final class Field {
     }
 
     // 이번 프레임 동작: 쓰러짐 > 피격 > 공격 > 걷기 > 대기
-    private Pose pose(Game.PlayerView p, double x, double y, boolean mine) {
+    private Pose pose(Game.PlayerView p, boolean mine) {
         Motion m = motions[p.slot()];
-        trackMovement(m, x, y);
         String face = mine ? "back_" : "front_";
         String c = p.characterId();
         if (m.downAt != NEVER) return new Pose(face + "down", clock - m.downAt, false);

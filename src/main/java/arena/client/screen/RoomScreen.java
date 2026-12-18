@@ -58,9 +58,7 @@ public final class RoomScreen extends Screen {
 
     @Override
     public void doLayout() {
-        Rectangle r = toWindow(new Rectangle(24, 820, 480, 38));
-        nameField.setBounds(r);
-        nameField.setFont(Assets.font(Math.max(8, r.height * 2 / 5), false));
+        placeField(nameField, new Rectangle(24, 820, 480, 38));
     }
 
     public void onRoomList(List<Net.RoomSummary> list) {

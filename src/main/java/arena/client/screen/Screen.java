@@ -129,7 +129,7 @@ public abstract class Screen extends JComponent {
     }
 
     // 캔버스 사각형 → 창 좌표 (캔버스 위에 얹는 글자 입력 칸 자리)
-    protected Rectangle toWindow(Rectangle r) {
+    private Rectangle toWindow(Rectangle r) {
         double s = scale();
         double ox = (getWidth() - canvasW * s) / 2;
         double oy = (getHeight() - canvasH * s) / 2;
@@ -172,7 +172,14 @@ public abstract class Screen extends JComponent {
         Draw.text(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.color("gold"), Draw.CENTER);
     }
 
-    // 캔버스 위에 얹는 글자 입력 칸 (어두운 바탕, 테두리 한 줄), 자리는 자식의 doLayout 에서 toWindow 로
+    // 글자 입력 칸을 캔버스 사각형 자리에 놓고 칸 높이에 맞는 글꼴 (자식의 doLayout 에서 부름)
+    protected void placeField(JTextField f, Rectangle canvas) {
+        Rectangle r = toWindow(canvas);
+        f.setBounds(r);
+        f.setFont(Assets.font(Math.max(8, r.height * 2 / 5), false));
+    }
+
+    // 캔버스 위에 얹는 글자 입력 칸 (어두운 바탕, 테두리 한 줄)
     protected static JTextField textField() {
         JTextField f = new JTextField();
         f.setOpaque(true);

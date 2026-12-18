@@ -82,5 +82,10 @@ public final class Net {
 
     // winner = -1 이면 무승부
     public record Result(int winner, String reason, List<Integer> hpLeft) implements Msg {
+        // slot 쪽에서 본 결과: "win", "lose", "draw" (결과 그림·색 이름에 씀)
+        public String outcome(int slot) {
+            if (winner < 0) return "draw";
+            return winner == slot ? "win" : "lose";
+        }
     }
 }

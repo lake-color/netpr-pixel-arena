@@ -247,7 +247,6 @@ final class Overlay {
     // 구운 글자(ui/battle/<name>.png): 그림이 3배 크기라 scale 1 = 1/3 로 그림, (cx, cy) = 가운데
     private static void bakedText(Graphics2D g, String name, double cx, double cy, double scale, double alpha) {
         BufferedImage img = Assets.image("ui/battle/" + name + ".png");
-        if (scale <= 0 || alpha <= 0) return;
         double w = img.getWidth() / 3.0 * scale;
         double h = img.getHeight() / 3.0 * scale;
         Graphics2D c = Draw.withAlpha(g, alpha);

@@ -59,8 +59,6 @@ public final class Oscar extends Fighter {
         if (t.hp() <= 0) return; // 상대 쓰러지면 종료
         b.damage(this, t, u.id(), (int) u.get("tickDamage"), t.x(), t.y());
         t.apply(Status.SLOW, u.get("tickMs") + 50, u.get("slowPercent") / 100);
-        if (!t.hidden()) {
-            b.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
-        }
+        if (!t.hidden()) b.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
     }
 }

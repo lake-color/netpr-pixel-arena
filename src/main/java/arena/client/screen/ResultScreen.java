@@ -28,22 +28,12 @@ public final class ResultScreen extends Screen {
     private final String[] characters = new String[2];
     private final int[] hp = new int[2];
     private final int[] maxHp = new int[2];
-    private final int winner; // 0 나, 1 상대, -1 무승부
     private final long shownAt = System.currentTimeMillis();
 
     public ResultScreen(App app, Net.MatchStart start, Net.Result result) {
         super(app, -1);
         int me = start.slot();
-        if (result.winner() < 0) {
-            outcome = "draw";
-            winner = -1;
-        } else if (result.winner() == me) {
-            outcome = "win";
-            winner = 0;
-        } else {
-            outcome = "lose";
-            winner = 1;
-        }
+        outcome = result.outcome(me);
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? me : 1 - me;
             names[i] = start.nicknames().get(slot);
@@ -115,13 +105,13 @@ public final class ResultScreen extends Screen {
         int maxW = g.getFontMetrics().stringWidth(" / " + maxHp[i]);
         String shown = String.valueOf((int) Math.round(hp[i] * fill));
         Color color = Assets.color("white");
-        if (winner == i) color = Assets.color(outcome + "_light");
+        boolean won = i == 0 ? outcome.equals("win") : outcome.equals("lose");
+        if (won) color = Assets.color(outcome + "_light");
         if (down) color = Assets.color("warn");
         double cx = right - maxW - g.getFontMetrics(Assets.font(30, true)).stringWidth(shown) / 2.0 - 3;
         Draw.outlinedText(g, shown, cx, y + 55, 30, color, Assets.color(outcome + "_dark"), 5.5f);
         int barY = y + ROW_H - 25;
         int barW = (int) Math.round((right - barX) * hp[i] / (double) maxHp[i] * fill);
-        if (barW <= 0) return;
         g.setPaint(new GradientPaint(0, barY, Assets.color(outcome + "_light"), 0, barY + 12, Assets.color(outcome + "_mid")));
         g.fillRect(barX, barY, barW, 12);
         g.setColor(Assets.color("white", 110 / 255.0));

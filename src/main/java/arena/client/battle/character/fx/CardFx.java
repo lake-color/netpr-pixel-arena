@@ -12,8 +12,11 @@ import java.awt.image.BufferedImage;
 final class CardFx extends Fx {
     private static final String DIR = "skills/fx/";
 
+    private final GameData data;
+
     CardFx(int me, GameData data) {
-        super(me, data);
+        super(me);
+        this.data = data;
     }
 
     @Override

@@ -4,7 +4,6 @@ import arena.client.ui.Draw;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
-import arena.common.GameData;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -12,8 +11,8 @@ import java.awt.image.BufferedImage;
 final class RyuheonFx extends Fx {
     private static final String DIR = "characters/ryuheon/fx/";
 
-    RyuheonFx(int me, GameData data) {
-        super(me, data);
+    RyuheonFx(int me) {
+        super(me);
     }
 
     @Override

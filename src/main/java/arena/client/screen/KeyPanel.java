@@ -64,9 +64,8 @@ public final class KeyPanel extends JPanel {
         }
         JButton reset = button("reset");
         reset.addActionListener(e -> {
-            cancelCapture();
             keys.reset();
-            refresh();
+            cancelCapture();
         });
         Insets below = new Insets(10, 4, 3, 4);
         addWide(reset, k, below);

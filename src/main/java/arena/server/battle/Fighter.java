@@ -303,7 +303,7 @@ public abstract class Fighter {
         for (Slot s : order) {
             ids.add(s.skill.id());
             left.add((int) Math.ceil(s.left));
-            total.add((int) Math.max(1, s.total));
+            total.add((int) s.total);
         }
         int shown = shield + (int) value(Status.BARRIER);
         return new Game.PlayerView(slot, info.id(), (float) x, (float) y, hp, info.maxHp(), shown, ids, left, total,
