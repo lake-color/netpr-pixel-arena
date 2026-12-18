@@ -26,22 +26,11 @@ public final class Connection {
 
     // onMessage 는 받는 스레드에서 불림, onClose 는 한 번만
     public void start(Consumer<Net.Msg> onMessage, Runnable onClose) {
-        Thread reader = new Thread(() -> readLoop(onMessage), "net-read");
+        Thread reader = new Thread(() -> readLoop(onMessage, onClose), "net-read");
         Thread writer = new Thread(this::writeLoop, "net-write");
 
         reader.setDaemon(true); reader.start();
         writer.setDaemon(true); writer.start();
-
-        // 종료처리 (Reader 스레드가 종료될 때까지 대기)
-        new Thread(() -> {
-            try {
-                reader.join();
-            } catch (InterruptedException ignored) {
-                // 끝
-            }
-            close();
-            onClose.run();
-        }, "net-close").start();
     }
 
     public void send(Net.Msg msg) {
@@ -61,7 +50,8 @@ public final class Connection {
         return String.valueOf(socket.getRemoteSocketAddress());
     }
 
-    private void readLoop(Consumer<Net.Msg> onMessage) {
+    // 받기가 끝나면(끊김) 닫고 onClose
+    private void readLoop(Consumer<Net.Msg> onMessage, Runnable onClose) {
         try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(socket.getInputStream()))) {
             in.setObjectInputFilter(FILTER); // 필터 설정
             while (!closed) {
@@ -70,6 +60,8 @@ public final class Connection {
         } catch (IOException | ClassNotFoundException | ClassCastException e) {
             // 끊김
         }
+        close();
+        onClose.run();
     }
 
     private void writeLoop() {

@@ -14,7 +14,7 @@ final class Match {
     private final Lobby.Player[] players;
     private final Battle battle;
     private final BiConsumer<Lobby.Player, Lobby.Player> onEnd;
-    private volatile String reason; // 끝난 까닭, null = 아직
+    private String reason; // 끝난 까닭, null = 아직
 
     Match(GameData data, Lobby.Player a, Lobby.Player b, BiConsumer<Lobby.Player, Lobby.Player> onEnd) {
         players = new Lobby.Player[]{a, b};

@@ -156,26 +156,22 @@ public final class Keys {
     // 저수준 키보드 훅: 메시지 루프가 있는 스레드에서만 동작
     private void startHook() {
         Thread t = new Thread(() -> {
-            try {
-                WinDef.HMODULE module = Kernel32.INSTANCE.GetModuleHandle(null);
-                WinUser.LowLevelKeyboardProc proc = (code, wParam, info) -> {
-                    if (code >= 0) {
-                        int msg = wParam.intValue();
-                        boolean down = msg == WinUser.WM_KEYDOWN || msg == WinUser.WM_SYSKEYDOWN;
-                        boolean extended = (info.flags & 1) != 0;
-                        keyEvent(info.scanCode | (extended ? 0x100 : 0), down);
-                    }
-                    WinDef.LPARAM lParam = new WinDef.LPARAM(Pointer.nativeValue(info.getPointer()));
-                    return User32.INSTANCE.CallNextHookEx(null, code, wParam, lParam); // 다른 프로그램도 키를 받게
-                };
-                User32.INSTANCE.SetWindowsHookEx(WinUser.WH_KEYBOARD_LL, proc, module, 0);
-                WinUser.MSG msg = new WinUser.MSG();
-                while (User32.INSTANCE.GetMessage(msg, null, 0, 0) > 0) {
-                    User32.INSTANCE.TranslateMessage(msg);
-                    User32.INSTANCE.DispatchMessage(msg);
+            WinDef.HMODULE module = Kernel32.INSTANCE.GetModuleHandle(null);
+            WinUser.LowLevelKeyboardProc proc = (code, wParam, info) -> {
+                if (code >= 0) {
+                    int msg = wParam.intValue();
+                    boolean down = msg == WinUser.WM_KEYDOWN || msg == WinUser.WM_SYSKEYDOWN;
+                    boolean extended = (info.flags & 1) != 0;
+                    keyEvent(info.scanCode | (extended ? 0x100 : 0), down);
                 }
-            } catch (LinkageError notWindows) { // JNA 가 Windows 함수를 못 찾음
-                // Windows 가 아니면 키를 못 읽음
+                WinDef.LPARAM lParam = new WinDef.LPARAM(Pointer.nativeValue(info.getPointer()));
+                return User32.INSTANCE.CallNextHookEx(null, code, wParam, lParam); // 다른 프로그램도 키를 받게
+            };
+            User32.INSTANCE.SetWindowsHookEx(WinUser.WH_KEYBOARD_LL, proc, module, 0);
+            WinUser.MSG msg = new WinUser.MSG();
+            while (User32.INSTANCE.GetMessage(msg, null, 0, 0) > 0) {
+                User32.INSTANCE.TranslateMessage(msg);
+                User32.INSTANCE.DispatchMessage(msg);
             }
         }, "keyboard-hook");
         t.setDaemon(true);

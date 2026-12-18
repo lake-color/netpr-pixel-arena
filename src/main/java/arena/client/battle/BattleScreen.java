@@ -8,7 +8,6 @@ import arena.client.ui.Draw;
 import arena.common.Game;
 import arena.common.Net;
 import java.awt.Graphics2D;
-import java.io.File;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -63,19 +62,12 @@ public final class BattleScreen extends Screen {
         field.onEvent(e, now());
         boolean mine = e.slot() == me;
         switch (e.type()) {
-            case SKILL_USED -> {
-                String sound = cardSound(e.skillId());
-                if (sound != null) Assets.play(sound, mine ? 1f : 0.65f); // 상대 카드는 작게
+            case SKILL_USED -> { // 카드만 소리(카드 이름 소리 파일), 상대 카드는 작게
+                if (app.data().cardIds().contains(e.skillId())) Assets.play(e.skillId(), mine ? 1f : 0.65f);
             }
             case HIT -> Assets.play(mine ? "hurt" : "hit", 0.45f);
             case DEFEATED -> Assets.play("defeated", 1f);
         }
-    }
-
-    // 카드만 소리: 카드 이름 소리 파일(meteor, blink …)이 있으면 그것, 없으면 cast (투사체 카드)
-    private String cardSound(String skillId) {
-        if (!app.data().cardIds().contains(skillId)) return null;
-        return new File("assets/sounds/" + skillId + ".wav").exists() ? skillId : "cast";
     }
 
     // 경기 끝: 입력 멈춤 → 마지막 장면 잠시 → 어두워짐 → 결과 화면
