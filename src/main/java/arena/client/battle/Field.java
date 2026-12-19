@@ -4,16 +4,15 @@ import arena.client.battle.character.fx.Effects;
 import arena.client.battle.character.fx.NovaFx;
 import arena.client.battle.character.fx.PersephoneFx;
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
@@ -63,7 +62,7 @@ final class Field {
     private final List<Flash> flashes = new ArrayList<>();
     private final List<DamageNumber> numbers = new ArrayList<>();
     private long clock; // 동작 시계: 궁극기 정지 중엔 멈춤
-    private long lastNow = -1;
+    private long lastTickAt = -1;
     private long shakeAt = NEVER;
     private double shakePower;
     private long hurtAt = NEVER;
@@ -78,8 +77,8 @@ final class Field {
     // 매 프레임: 동작 시계 진행, 체력 막대 뒤 깎인 자리 줄이기, 다 보여 준 원·숫자 지우기 (s = null 이면 아직 상태 없음)
     void tick(Net.State s, long now) {
         boolean frozen = s != null && s.freezeLeftMs() > 0;
-        if (lastNow >= 0 && !frozen) clock += now - lastNow;
-        lastNow = now;
+        if (lastTickAt >= 0 && !frozen) clock += now - lastTickAt;
+        lastTickAt = now;
         if (s != null) {
             for (Game.PlayerView p : s.players()) shrinkTrail(motions[p.slot()], Hud.ratio(p.hp(), p.maxHp()), now);
         }
@@ -175,19 +174,19 @@ final class Field {
         }
 
         // 배경, 그 위에 전장
-        c.drawImage(Assets.image("arenas/" + start.arena() + ".png"), 0, 0, BattleScreen.W, BattleScreen.ARENA_H, null);
+        DrawImage.at(c, "arenas/" + start.arena() + ".png", 0, 0, BattleScreen.W, BattleScreen.ARENA_H);
         c.translate(60, 36); // 배경 가운데의 전장(264×552)
         effects.draw(c, state, true, clock);
         for (Game.ProjectileView p : state.projectiles()) effects.projectile(c, p);
-        for (Game.PlayerView p : state.players()) fighter(c, p); // 숨은 상대는 목록에 없음
+        for (Game.PlayerView p : state.players()) drawFighter(c, p); // 숨은 상대는 목록에 없음
         effects.draw(c, state, false, clock);
-        flashes(c, now);
-        damageNumbers(c, now);
+        drawFlashes(c, now);
+        drawDamageNumbers(c, now);
         c.dispose();
     }
 
     // 맞은 자리 원: 커지며 사라짐(쓰러지면 크게, 내가 맞으면 붉게)
-    private void flashes(Graphics2D g, long now) {
+    private void drawFlashes(Graphics2D g, long now) {
         g.setStroke(new BasicStroke(3f));
         for (Flash f : flashes) {
             double t = (now - f.at()) / (double) FLASH_MS;
@@ -199,7 +198,7 @@ final class Field {
     }
 
     // 피해 숫자: 톡 커졌다가 떠오르며 사라짐(15 이상은 크게)
-    private void damageNumbers(Graphics2D g, long now) {
+    private void drawDamageNumbers(Graphics2D g, long now) {
         for (DamageNumber n : numbers) {
             double t = (now - n.at()) / (double) NUMBER_MS;
             double pop = t < 0.15 ? 0.7 + t / 0.15 * 0.5 : 1.2 - Math.min(0.2, t - 0.15); // 0.7 → 1.2배로 톡 → 1배
@@ -209,15 +208,15 @@ final class Field {
             Color fill = Assets.color(color);
             int size = (int) Math.round((big ? 17 : 13) * pop);
             double x = n.x() + (n.onMe() ? -8 : 8) * t;
-            Graphics2D c = Draw.withAlpha(g, (1 - t) * 1.6);
-            Draw.outlinedText(c, String.valueOf(n.amount()), x, n.y() - 26 * t, size, fill, Assets.color("dmg_edge"), 3f);
+            Graphics2D c = DrawImage.withAlpha(g, (1 - t) * 1.6);
+            DrawText.outlined(c, String.valueOf(n.amount()), x, n.y() - 26 * t, size, fill, Assets.color("dmg_edge"), 3f);
             c.dispose();
         }
     }
 
     // 캐릭터: 내 것 = 뒷모습, 상대 = 정면
     // 왕좌 → 캐릭터(숨으면 반투명) → 붉은 실루엣 → 노바 오라 → 닉네임(·상대 체력바)
-    private void fighter(Graphics2D g, Game.PlayerView p) {
+    private void drawFighter(Graphics2D g, Game.PlayerView p) {
         boolean mine = p.slot() == me;
         double x = Game.viewX(me, p.x());
         double y = Game.viewY(me, p.y());
@@ -227,22 +226,20 @@ final class Field {
         if (p.channeling()) PersephoneFx.throne(g, x, top);
 
         // 캐릭터 그림 (숨으면 반투명, 맞으면 붉은 실루엣, 노바 오라)
-        Composite normal = g.getComposite();
-        if (p.hidden()) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
-        g.drawImage(Sprites.frame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), false), left, top, null);
+        int size = Sprites.CELL;
+        DrawImage.at(g, Sprites.motionFrame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), false), left, top, size, size, p.hidden() ? 0.4 : 1);
         long sinceHit = clock - motions[p.slot()].hitAt;
         if (sinceHit < RED_MS) { // 같은 동작의 붉은 실루엣을 겹쳐 사라지게
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.75f * (1 - sinceHit / (float) RED_MS)));
-            g.drawImage(Sprites.frame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), true), left, top, null);
+            double alpha = 0.75f * (1 - sinceHit / (float) RED_MS);
+            DrawImage.at(g, Sprites.motionFrame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), true), left, top, size, size, alpha);
         }
         if (p.empowered()) NovaFx.aura(g, clock, mine, left, top);
-        g.setComposite(normal);
-        nameAndHp(g, p, x, y - 31, mine); // 머리 위
+        drawNameAndHp(g, p, x, y - 31, mine); // 머리 위
     }
 
     // 닉네임, 상대면 그 아래 작은 체력바(+ 보호막)
-    private void nameAndHp(Graphics2D g, Game.PlayerView p, double x, double headY, boolean mine) {
-        Draw.shadowText(g, start.nicknames().get(p.slot()), (int) x, (int) (headY - 9), Assets.color("white"), 11, 0.5);
+    private void drawNameAndHp(Graphics2D g, Game.PlayerView p, double x, double headY, boolean mine) {
+        DrawText.shadowed(g, start.nicknames().get(p.slot()), (int) x, (int) (headY - 9), Assets.color("white"), 11, DrawText.CENTER);
         if (mine) return;
         int w = 80;
         int left = (int) (x - w / 2.0);
@@ -273,8 +270,8 @@ final class Field {
         String face = mine ? "back_" : "front_";
         String c = p.characterId();
         if (m.downAt != NEVER) return new Pose(face + "down", clock - m.downAt, false);
-        if (clock - m.hitAt < Sprites.length(c, face + "hit")) return new Pose(face + "hit", clock - m.hitAt, false);
-        if (clock - m.attackAt < Sprites.length(c, face + "attack")) return new Pose(face + "attack", clock - m.attackAt, false);
+        if (clock - m.hitAt < Sprites.motionLength(c, face + "hit")) return new Pose(face + "hit", clock - m.hitAt, false);
+        if (clock - m.attackAt < Sprites.motionLength(c, face + "attack")) return new Pose(face + "attack", clock - m.attackAt, false);
         boolean walking = clock - m.movedAt < 100; // 마지막 이동 뒤 0.1초는 걷는 동작 유지
         String walk = m.facingLeft ? "walk_left" : "walk_right";
         return new Pose(face + (walking ? walk : "idle"), clock, true);

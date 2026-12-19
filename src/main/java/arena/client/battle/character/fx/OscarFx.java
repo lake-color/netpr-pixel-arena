@@ -1,6 +1,7 @@
 package arena.client.battle.character.fx;
 
 import arena.client.ui.Assets;
+import arena.client.ui.DrawImage;
 import arena.client.ui.Sprites;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -31,9 +32,9 @@ final class OscarFx extends Fx {
     @Override
     void draw(Graphics2D g, ViewEffect e) {
         switch (e.kind()) {
-            case OSCAR_FIELD -> field(g, e);
-            case OSCAR_HIT -> drawCentered(g, frame(e, DIR + "shatter.png", 3), e.x(), e.y(), 56, holdThenFade(e, 1, 0.7, 0));
-            case OSCAR_FIELD_HIT -> drawOnFeet(g, frame(e, DIR + "eruption.png", 4), e.x(), e.y(), 56, holdThenFade(e, 1, 0.7, 0));
+            case OSCAR_FIELD -> forceField(g, e);
+            case OSCAR_HIT -> DrawImage.centered(g, progressFrame(e, DIR + "shatter.png", 3), e.x(), e.y(), 56, fadeAlpha(e, 1, 0.7, 0));
+            case OSCAR_FIELD_HIT -> drawOnFeet(g, progressFrame(e, DIR + "eruption.png", 4), e.x(), e.y(), 56, fadeAlpha(e, 1, 0.7, 0));
             case OSCAR_LASER -> laser(g, e);
         }
     }
@@ -43,14 +44,14 @@ final class OscarFx extends Fx {
         float alpha = 1 - e.progress() * e.progress();
         double normalX = e.y2() - e.y();
         double normalY = e.x() - e.x2();
-        stretch(g, Assets.image(DIR + "beam_body.png"), e.x(), e.y(), e.x2(), e.y2(), Sprites.CELL, alpha);
-        drawRotated(g, cell(e, DIR + "beam.png", 0), e.x(), e.y(), 40, normalX, normalY, alpha);
-        drawRotated(g, cell(e, DIR + "beam.png", 3), e.x2(), e.y2(), 48, normalX, normalY, alpha);
+        DrawImage.between(g, Assets.image(DIR + "beam_body.png"), e.x(), e.y(), e.x2(), e.y2(), Sprites.CELL, alpha);
+        DrawImage.rotated(g, teamCell(e, DIR + "beam.png", 0), e.x(), e.y(), 40, normalX, normalY, alpha);
+        DrawImage.rotated(g, teamCell(e, DIR + "beam.png", 3), e.x2(), e.y2(), 48, normalX, normalY, alpha);
     }
 
     // 역장: 남색 바닥 + 큰 마법진 둘이 천천히 돎 + 결정 조각이 시간차로 반짝임, 처음·끝은 서서히
-    private void field(Graphics2D g, ViewEffect e) {
-        Rectangle area = area(e);
+    private void forceField(Graphics2D g, ViewEffect e) {
+        Rectangle area = areaRect(e);
         double w = area.width;
         double h = area.height;
         double cx = area.getCenterX();
@@ -66,21 +67,21 @@ final class OscarFx extends Fx {
         // 마법진 둘 (반대로 돎)
         Graphics2D c = (Graphics2D) g.create();
         c.clip(area);
-        double pulse = 0.5 + 0.5 * Math.sin(now / 500.0);
+        double pulse = 0.5 + 0.5 * Math.sin(clock / 500.0);
         double size = Math.max(w, h) * 1.05;
-        double spin = now / 9000.0; // 9초에 1라디안
+        double spin = clock / 9000.0; // 9초에 1라디안
         BufferedImage purple = Assets.image(DIR + "field_circle_purple.png"); // 큰 원: 천천히 돎
         BufferedImage blue = Assets.image(DIR + "field_circle_blue.png"); // 작은 원: 반대로 1.6배 빠르게
-        drawRotated(c, purple, cx, cy, size, Math.cos(spin), Math.sin(spin), (0.5 + 0.2 * pulse) * fade);
-        drawRotated(c, blue, cx, cy, size * 0.55, Math.cos(-spin * 1.6), Math.sin(-spin * 1.6), (0.45 + 0.2 * (1 - pulse)) * fade);
+        DrawImage.rotated(c, purple, cx, cy, size, Math.cos(spin), Math.sin(spin), (0.5 + 0.2 * pulse) * fade);
+        DrawImage.rotated(c, blue, cx, cy, size * 0.55, Math.cos(-spin * 1.6), Math.sin(-spin * 1.6), (0.45 + 0.2 * (1 - pulse)) * fade);
 
         // 결정 조각
         for (Glint glint : GLINTS) {
-            double phase = ((now + glint.delayMs()) % 2700) / 2700.0; // 2.7초마다 떠올랐다 사라짐
+            double phase = ((clock + glint.delayMs()) % 2700) / 2700.0; // 2.7초마다 떠올랐다 사라짐
             double alpha = Math.max(0, Math.sin(phase * Math.PI * 2)) * 0.85 * fade;
             if (alpha <= 0) continue;
             BufferedImage img = Assets.image(DIR + "field_glint_" + glint.color() + ".png");
-            drawCentered(c, img, area.x + w * glint.x(), area.y + h * glint.y() - phase * 10, 36, alpha);
+            DrawImage.centered(c, img, area.x + w * glint.x(), area.y + h * glint.y() - phase * 10, 36, alpha);
         }
         c.dispose();
     }

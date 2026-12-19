@@ -50,7 +50,7 @@ public final class App {
     private String toast = "";
     private long toastUntil;
 
-    // 화면들 만들고 창 열기, 매 프레임 frame·repaint
+    // 화면들 만들고 창 열기, 매 프레임 tick·repaint
     private App(int player) {
         keys = new Keys(player);
         title = new TitleScreen(this);
@@ -65,9 +65,9 @@ public final class App {
         show("title", title);
         openWindow();
         new Timer(16, e -> { // 약 60fps
-            current.frame();
+            current.tick();
             current.repaint();
-            keyPanel.frame();
+            keyPanel.tick();
         }).start();
     }
 

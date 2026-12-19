@@ -44,6 +44,14 @@ public final class Assets {
         return color(name, 1);
     }
 
+    // a 에서 b 쪽으로 t(0~1)만큼 섞은 색
+    public static Color mix(Color a, Color b, double t) {
+        int red = (int) (a.getRed() + (b.getRed() - a.getRed()) * t);
+        int green = (int) (a.getGreen() + (b.getGreen() - a.getGreen()) * t);
+        int blue = (int) (a.getBlue() + (b.getBlue() - a.getBlue()) * t);
+        return new Color(red, green, blue);
+    }
+
     // 없으면 null (컷인 장 수를 알아볼 때 씀)
     public static synchronized BufferedImage image(String path) {
         return IMAGES.computeIfAbsent(path, k -> {

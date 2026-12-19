@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
-// 가로로 이어 붙인 그림 줄 자르기 + 캐릭터 동작 그림
+// 가로로 이어 붙인 그림 줄 자르기 + 캐릭터 동작 그림 + 애니메이션 진행도
 // - 동작 그림 = motion/<면>_<동작>.png (면 = back·front), 칸마다 시간 = motion/motion.properties
 // - 맞았을 때 겹치는 붉은 실루엣 = motion/<면>_<동작>_silhouette.png
 // - 캐릭터 칸 64, 발바닥 y 60
@@ -38,8 +38,14 @@ public final class Sprites {
         return cells(path, size)[i];
     }
 
+    // 애니메이션 진행도 0 → 1: 처음엔 빠르고 끝에서 천천히 멈춤, 시작 전 0
+    public static double easeOut(long elapsedMs, double durationMs) {
+        double t = Math.min(1, Math.max(0, elapsedMs / durationMs));
+        return 1 - Math.pow(1 - t, 3);
+    }
+
     // 동작 그림에서 ms 지난 칸 (loop 아니면 끝 칸에 멈춤), silhouette = 붉은 실루엣
-    public static BufferedImage frame(String character, String sheet, long ms, boolean loop, boolean silhouette) {
+    public static BufferedImage motionFrame(String character, String sheet, long ms, boolean loop, boolean silhouette) {
         String path = "characters/" + character + "/motion/" + sheet + (silhouette ? "_silhouette" : "") + ".png";
         return cell(path, CELL, frameIndex(character, sheet, ms, loop));
     }
@@ -47,7 +53,7 @@ public final class Sprites {
     // 칸마다 머무는 시간이 달라서 앞 칸 시간을 빼 가며 찾음
     private static int frameIndex(String character, String sheet, long ms, boolean loop) {
         int[] d = durations(character, sheet);
-        long t = loop ? ms % length(character, sheet) : ms;
+        long t = loop ? ms % motionLength(character, sheet) : ms;
         int i = 0;
         while (i < d.length - 1 && t >= d[i]) {
             t -= d[i];
@@ -57,7 +63,7 @@ public final class Sprites {
     }
 
     // 동작 한 번 길이(ms)
-    public static int length(String character, String sheet) {
+    public static int motionLength(String character, String sheet) {
         return Arrays.stream(durations(character, sheet)).sum();
     }
 

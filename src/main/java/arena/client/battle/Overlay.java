@@ -5,7 +5,9 @@ import static arena.client.battle.BattleScreen.H;
 import static arena.client.battle.BattleScreen.W;
 
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
+import arena.client.ui.Sprites;
 import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
@@ -57,7 +59,7 @@ final class Overlay {
     }
 
     // 궁극기 컷인: 어두운 바탕 + 띠, 정지가 끝나기 220ms 전부터 빠져나감
-    void ultimate(Graphics2D g, Net.State snap) {
+    void cutin(Graphics2D g, Net.State snap) {
         double leaving = Math.max(0, 1 - snap.freezeLeftMs() / 220.0);
         g.setColor(Assets.color("black", 120 * (1 - leaving) / 255.0));
         g.fillRect(0, 0, W, H);
@@ -70,9 +72,9 @@ final class Overlay {
         if (t > introMs + 700) return;
         if (t >= introMs) { // FIGHT!
             long f = t - introMs;
-            double scale = 1 - 14 / 64.0 * Draw.easeOut(f, 160); // 조금 줄어듦
+            double scale = 1 - 14 / 64.0 * Sprites.easeOut(f, 160); // 조금 줄어듦
             double alpha = 1 - Math.max(0, f - 350) / 350.0; // 0.35초 뒤부터 사라짐
-            bakedText(g, "fight", W / 2.0, TITLE_Y, scale, alpha);
+            bigWord(g, "fight", W / 2.0, TITLE_Y, scale, alpha);
             return;
         }
 
@@ -82,7 +84,7 @@ final class Overlay {
         g.fillRect(0, 0, W, H);
         long sinceVersus = t - 1500; // 매칭 완료! 1.5초 뒤 두 사람 띠
         if (sinceVersus < 0) {
-            bakedText(g, "matched", W / 2.0, TITLE_Y, Draw.easeOut(t, 200), 1);
+            bigWord(g, "matched", W / 2.0, TITLE_Y, Sprites.easeOut(t, 200), 1);
             return;
         }
         if (leaving < 1) versus(g, sinceVersus, leaving);
@@ -92,7 +94,7 @@ final class Overlay {
         if (step == 0) return;
         long sinceStep = (t - readyAt()) % COUNT_MS;
         String name = step == 1 ? "ready" : "count_" + (5 - step);
-        bakedText(g, name, W / 2.0, TITLE_Y, (step == 1 ? 1.5 : 1) * Draw.easeOut(sinceStep, 200), 1);
+        bigWord(g, name, W / 2.0, TITLE_Y, (step == 1 ? 1.5 : 1) * Sprites.easeOut(sinceStep, 200), 1);
     }
 
     // 두 사람 띠(위 상대, 아래 나) + 닉네임이 양옆에서 들어옴 + VS
@@ -101,32 +103,32 @@ final class Overlay {
         List<Game.CutinView> both = List.of(new Game.CutinView(1 - me, ids.get(1 - me), (int) t),
                 new Game.CutinView(me, ids.get(me), (int) t));
         bands(g, both, leaving, true);
-        double slide = 1 - Draw.easeOut(t, 380);
-        Graphics2D c = Draw.withAlpha(g, 1 - leaving);
+        double slide = 1 - Sprites.easeOut(t, 380);
+        Graphics2D c = DrawImage.withAlpha(g, 1 - leaving);
         nameplate(c, 1 - me, W - 24 + (int) (slide * W), 150, 1);
         nameplate(c, me, 24 - (int) (slide * W), 420, 0);
         c.dispose();
-        double vs = Draw.easeOut(t - 250, 250);
-        if (vs > 0) bakedText(g, "vs", W / 2.0, 355, 1.6 - 0.6 * vs, 1 - leaving);
+        double vs = Sprites.easeOut(t - 250, 250);
+        if (vs > 0) bigWord(g, "vs", W / 2.0, 355, 1.6 - 0.6 * vs, 1 - leaving);
     }
 
     // 닉네임 + '캐릭터 · 설명', align 0 = 왼쪽 정렬(나), 1 = 오른쪽 정렬(상대)
     private void nameplate(Graphics2D g, int slot, int x, int y, double align) {
         GameData.Character ch = data.character(start.characterIds().get(slot));
-        Draw.shadowText(g, start.nicknames().get(slot), x, y + 2, Assets.color("white"), 22, align);
-        Draw.shadowText(g, ch.name() + "  ·  " + ch.description(), x, y + 22, Assets.color("white", 190 / 255.0), 13, align);
+        DrawText.shadowed(g, start.nicknames().get(slot), x, y + 2, Assets.color("white"), 22, align);
+        DrawText.shadowed(g, ch.name() + "  ·  " + ch.description(), x, y + 22, Assets.color("white", 190 / 255.0), 13, align);
     }
 
     // 어두워짐 → 큰 문구가 왼쪽에서 쓸고 들어옴 → 리본(승패나 끝난 까닭)
     void end(Graphics2D g, long t, String outcome, boolean ko, String ribbonText) {
         double cy = ARENA_H * 0.45;
-        double dim = Draw.easeOut(t, 350);
+        double dim = Sprites.easeOut(t, 350);
         g.setPaint(new RadialGradientPaint(W / 2f, (float) cy, ARENA_H * 0.75f, new float[]{0f, 1f},
                 new Color[]{Assets.color("black", 90 * dim / 255.0), Assets.color("black", 190 * dim / 255.0)}));
         g.fillRect(0, 0, W, H);
-        double x = W / 2.0 - (1 - Draw.easeOut(t, 260)) * W;
-        bakedText(g, "end_" + (ko ? "ko_" : "") + outcome, x, cy, 1, 1);
-        if (t > 380) ribbon(g, ribbonText, Assets.color(outcome + "_end"), cy + 92, Draw.easeOut(t - 380, 220));
+        double x = W / 2.0 - (1 - Sprites.easeOut(t, 260)) * W;
+        bigWord(g, "end_" + (ko ? "ko_" : "") + outcome, x, cy, 1, 1);
+        if (t > 380) ribbon(g, ribbonText, Assets.color(outcome + "_end"), cy + 92, Sprites.easeOut(t - 380, 220));
     }
 
     // 가운데서 양옆으로 펼쳐지는 리본(open 0 → 1) + 글자
@@ -147,8 +149,8 @@ final class Overlay {
             g.draw(shape);
             g.setStroke(new BasicStroke(1f));
         }
-        Graphics2D c = Draw.withAlpha(g, open);
-        Draw.outlinedText(c, text, W / 2.0, cy, 17, Assets.color("white"), Assets.color("text_edge"), 3f);
+        Graphics2D c = DrawImage.withAlpha(g, open);
+        DrawText.outlined(c, text, W / 2.0, cy, 17, Assets.color("white"), Assets.color("text_edge"), 3f);
         c.dispose();
     }
 
@@ -190,18 +192,18 @@ final class Overlay {
         double thick = duo ? 200 : 240;
         String art = duo || mine ? "solo" : "solo_foe";
         int side = mine ? 1 : -1;
-        double entering = 1 - Draw.easeOut(c.ageMs(), SLIDE_IN_MS); // 1 → 0
+        double entering = 1 - Sprites.easeOut(c.ageMs(), SLIDE_IN_MS); // 1 → 0
         double slide = side * 520 * (leaving - entering); // 520 = 화면 밖까지 밀어낼 거리
         String dir = "characters/" + c.characterId() + "/cutin/";
 
         // 띠 바탕 + 집중선
         Graphics2D b = bandSpace(g, cy, angle, slide);
         b.clip(new Rectangle2D.Double(-BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick));
-        Draw.fit(b, dir + "band.png", -BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick);
+        DrawImage.fit(b, dir + "band.png", -BAND_LENGTH / 2, -thick / 2, BAND_LENGTH, thick);
         speedLines(b, c.ageMs() * side, thick);
         b.dispose();
         // 캐릭터 그림: 120ms 마다 다음 장, 마지막 장에서 멈춤. 띠 240px 기준 1.5배로 미리 기울여 구워 둠
-        BufferedImage img = keyframe(dir + art + "_", firstFrameOnly ? 0 : c.ageMs() / 120);
+        BufferedImage img = cutinFrame(dir + art + "_", firstFrameOnly ? 0 : c.ageMs() / 120);
         double scale = thick / 240 / 1.5;
         double rad = Math.toRadians(angle);
         Graphics2D d = (Graphics2D) g.create();
@@ -209,7 +211,7 @@ final class Overlay {
         d.translate(W / 2.0 + Math.cos(rad) * slide, cy + Math.sin(rad) * slide);
         d.scale(scale, scale);
         d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        d.drawImage(img, -img.getWidth() / 2, -img.getHeight() / 2, null);
+        DrawImage.centered(d, img, 0, 0, img.getWidth(), img.getHeight(), 1);
         d.dispose();
         b = bandSpace(g, cy, angle, slide); // 흰 선은 띠 밖으로 살짝 번지게 띠 자르기 없이
         b.setColor(Assets.color("white"));
@@ -219,7 +221,7 @@ final class Overlay {
     }
 
     // 컷인 그림 index 번째 장 (<prefix>1.png 부터 셈), 장이 모자라면 마지막 장
-    private static BufferedImage keyframe(String prefix, int index) {
+    private static BufferedImage cutinFrame(String prefix, int index) {
         BufferedImage img = null;
         for (int n = 1; n <= index + 1; n++) {
             BufferedImage next = Assets.image(prefix + n + ".png");
@@ -247,19 +249,19 @@ final class Overlay {
         for (int i = 0; i < speeds.length; i++) {
             BufferedImage row = lines.getSubimage(0, i * rowH, lines.getWidth(), rowH);
             double x = Math.floorMod((long) (travel * speeds[i]), (long) BAND_LENGTH) - BAND_LENGTH / 2;
-            Draw.fit(g, row, x, -thick / 2, BAND_LENGTH, thick);
-            Draw.fit(g, row, x - BAND_LENGTH, -thick / 2, BAND_LENGTH, thick);
+            DrawImage.fit(g, row, x, -thick / 2, BAND_LENGTH, thick);
+            DrawImage.fit(g, row, x - BAND_LENGTH, -thick / 2, BAND_LENGTH, thick);
         }
     }
 
-    // 구운 글자(ui/battle/<name>.png): 그림이 3배 크기라 scale 1 = 1/3 로 그림, (cx, cy) = 가운데
-    private static void bakedText(Graphics2D g, String name, double cx, double cy, double scale, double alpha) {
+    // 큰 글자 그림(READY·3·FIGHT!·VS·끝 문구, ui/battle/<name>.png): 3배 크기로 구워 둬서 scale 1 = 1/3, (cx, cy) = 가운데
+    private static void bigWord(Graphics2D g, String name, double cx, double cy, double scale, double alpha) {
         BufferedImage img = Assets.image("ui/battle/" + name + ".png");
         double w = img.getWidth() / 3.0 * scale;
         double h = img.getHeight() / 3.0 * scale;
-        Graphics2D c = Draw.withAlpha(g, alpha);
+        Graphics2D c = (Graphics2D) g.create();
         c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        c.drawImage(img, (int) Math.round(cx - w / 2), (int) Math.round(cy - h / 2), (int) Math.round(w), (int) Math.round(h), null);
+        DrawImage.at(c, img, (int) Math.round(cx - w / 2), (int) Math.round(cy - h / 2), (int) Math.round(w), (int) Math.round(h), alpha);
         c.dispose();
     }
 }

@@ -3,7 +3,8 @@ package arena.client.screen;
 import arena.client.App;
 import arena.client.Keys;
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
 import arena.common.Game.Action;
 import java.awt.Color;
 import java.awt.Dialog;
@@ -38,8 +39,9 @@ public final class KeyPanel extends JPanel {
     private record Row(Action action, String label) {
     }
 
-    private static final List<Row> ROWS = List.of(
-            new Row(Action.UP, "위"), new Row(Action.LEFT, "왼쪽"), new Row(Action.DOWN, "아래"), new Row(Action.RIGHT, "오른쪽"),
+    private static final List<Row> MOVE_ROWS = List.of(
+            new Row(Action.UP, "위"), new Row(Action.LEFT, "왼쪽"), new Row(Action.DOWN, "아래"), new Row(Action.RIGHT, "오른쪽"));
+    private static final List<Row> SKILL_ROWS = List.of(
             new Row(Action.CARD_1, "스킬 1"), new Row(Action.CARD_2, "스킬 2"), new Row(Action.CARD_3, "스킬 3"),
             new Row(Action.ULTIMATE, "궁극기"));
 
@@ -64,11 +66,10 @@ public final class KeyPanel extends JPanel {
         k.anchor = GridBagConstraints.WEST;
         k.fill = GridBagConstraints.HORIZONTAL;
         k.gridy = 0;
-        for (int i = 0; i < ROWS.size(); i++) {
-            if (i == 0) addWide(heading("move"), k, new Insets(0, 0, 4, 4));
-            if (i == 4) addWide(heading("skill"), k, new Insets(12, 0, 4, 4));
-            addKeyRow(ROWS.get(i), k);
-        }
+        addWide(heading("move"), k, new Insets(0, 0, 4, 4));
+        for (Row row : MOVE_ROWS) addKeyRow(row, k);
+        addWide(heading("skill"), k, new Insets(12, 0, 4, 4));
+        for (Row row : SKILL_ROWS) addKeyRow(row, k);
 
         // 아래: 초기화 버튼, 안내 글자
         JButton reset = button("reset");
@@ -138,7 +139,7 @@ public final class KeyPanel extends JPanel {
     }
 
     // 매 프레임(App 이 부름): 대기열·방·경기에 들어가거나 나와서 잠금이 바뀌면 다시 표시
-    public void frame() {
+    public void tick() {
         if (app.busy() != locked) refresh();
     }
 
@@ -153,10 +154,10 @@ public final class KeyPanel extends JPanel {
         lockNote.setText(locked ? "매칭 대기·방·경기 중에는 바꿀 수 없습니다." : " ");
 
         // 키 이름 (겹치면 빨강)
-        for (Row row : ROWS) {
-            Action a = row.action();
+        for (Map.Entry<Action, JLabel> entry : caps.entrySet()) {
+            Action a = entry.getKey();
             if (a == waiting) continue; // "키를 누르세요" 그대로
-            JLabel cap = caps.get(a);
+            JLabel cap = entry.getValue();
             cap.setText(keys.keyName(a));
             cap.setForeground(keys.duplicated(a) ? Assets.color("warn") : Assets.color("text"));
         }
@@ -210,22 +211,20 @@ public final class KeyPanel extends JPanel {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.setFont(getFont());
-                FontMetrics fm = g.getFontMetrics();
+                FontMetrics fm = g.getFontMetrics(getFont());
                 String t = getText();
                 int w = Math.min(getWidth() - 2, Math.max(44, fm.stringWidth(t) + 22));
                 int h = getHeight() - 4;
                 Color fg = getForeground();
                 g.setColor(Assets.color("black", 120 / 255.0));
-                g.fill(Draw.chamfer(0, 4, w, h - 1, 4));
+                g.fill(DrawImage.chamfer(0, 4, w, h - 1, 4));
                 g.setColor(Assets.color("key_row"));
-                g.fill(Draw.chamfer(0, 1, w, h - 2, 4));
-                g.setColor(Draw.mix(fg, Assets.color("bg"), 0.35));
-                g.draw(Draw.chamfer(0, 1, w - 1, h - 3, 4));
+                g.fill(DrawImage.chamfer(0, 1, w, h - 2, 4));
+                g.setColor(Assets.mix(fg, Assets.color("bg"), 0.35));
+                g.draw(DrawImage.chamfer(0, 1, w - 1, h - 3, 4));
                 g.setColor(Assets.color("white", 30 / 255.0));
                 g.drawLine(5, 3, w - 6, 3);
-                g.setColor(fg);
-                g.drawString(t, (w - fm.stringWidth(t)) / 2, 1 + (h - 2 - fm.getHeight()) / 2 + fm.getAscent());
+                DrawText.plain(g, t, (w - fm.stringWidth(t)) / 2, 1 + (h - 2 - fm.getHeight()) / 2 + fm.getAscent(), getFont(), fg, DrawText.LEFT);
                 g.dispose();
             }
         };

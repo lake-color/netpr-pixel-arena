@@ -2,7 +2,8 @@ package arena.client.screen;
 
 import arena.client.App;
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
 import arena.common.Game.Action;
 import arena.common.Game;
 import java.awt.Graphics2D;
@@ -39,7 +40,7 @@ public final class CardScreen extends Screen {
 
     // 마우스 아래 카드
     @Override
-    protected void mouseMoved(Point p) {
+    protected void hoverAt(Point p) {
         hovered = -1;
         for (int i = 0; i < cardCount(); i++) {
             if (cardBounds(i).contains(p)) hovered = i;
@@ -48,7 +49,7 @@ public final class CardScreen extends Screen {
 
     // 카드 두 번 눌러 바꾸기
     @Override
-    protected void mouseClicked(Point p) {
+    protected void clickAt(Point p) {
         if (app.busy()) return; // 대기열·방에서는 덱 못 바꿈
         boolean bothInList = picked >= SLOTS && hovered >= SLOTS; // 목록끼리는 바꿀 게 없으니 고른 것만 옮김
         if (hovered < 0 || hovered == picked) {
@@ -56,43 +57,43 @@ public final class CardScreen extends Screen {
         } else if (picked < 0 || bothInList) {
             picked = hovered;
         } else {
-            swap(picked, hovered);
+            placeCard(picked, hovered);
             picked = -1;
         }
     }
 
     // 덱끼리 = 자리 바꿈, 덱과 목록 = 목록 카드를 그 칸에(이미 덱에 있으면 두 칸을 바꿈)
-    private void swap(int a, int b) {
+    private void placeCard(int a, int b) {
         app.settings().putCard(Math.min(a, b), cardAt(Math.max(a, b))); // 작은 번호 = 덱 칸
     }
 
     // 덱·목록 카드 + 아래 설명
     @Override
     protected void draw(Graphics2D g) {
-        Draw.image(g, "ui/main/cards.png", PANEL);
+        DrawImage.at(g, "ui/main/cards.png", PANEL);
         for (int i = 0; i < cardCount(); i++) {
             Rectangle r = cardBounds(i);
             String id = cardAt(i);
             boolean deck = i < SLOTS;
-            Draw.image(g, "ui/cards/" + (deck ? "deck/" : "face/") + id + ".png", r);
+            DrawImage.at(g, "ui/cards/" + (deck ? "deck/" : "face/") + id + ".png", r);
             String kind = deck ? "deck" : "card";
-            if (!deck && app.settings().deck().contains(id)) Draw.image(g, "ui/main/card_equipped.png", r);
-            if (i == picked) Draw.image(g, "ui/main/" + kind + "_picked.png", r);
-            else if (i == hovered) Draw.image(g, "ui/main/" + kind + "_hover.png", r);
+            if (!deck && app.settings().deck().contains(id)) DrawImage.at(g, "ui/main/card_equipped.png", r);
+            if (i == picked) DrawImage.at(g, "ui/main/" + kind + "_picked.png", r);
+            else if (i == hovered) DrawImage.at(g, "ui/main/" + kind + "_hover.png", r);
             if (deck) drawKey(g, i, r);
         }
 
         // 아래 설명 (올린 카드, 없으면 고른 카드)
         int shown = hovered >= 0 ? hovered : picked;
         if (shown < 0) {
-            Draw.text(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.color("sub"), Draw.LEFT);
+            DrawText.plain(g, "카드를 누르거나 마우스를 올리면 설명이 나옵니다.", 26, 870, Assets.font(13, false), Assets.color("sub"), DrawText.LEFT);
             return;
         }
         String id = cardAt(shown);
-        Draw.image(g, "ui/cards/detail/" + id + ".png", 22, 847, 484, 22);
+        DrawImage.at(g, "ui/cards/detail/" + id + ".png", 22, 847, 484, 22);
         String[] lines = app.data().skill(id).text("description").split("\n");
-        Draw.text(g, lines[0], 26, 886, Assets.font(13, false), Assets.color("text"), Draw.LEFT);
-        if (lines.length > 1) Draw.text(g, lines[1], 26, 909, Assets.font(12, false), Assets.color("sub"), Draw.LEFT);
+        DrawText.plain(g, lines[0], 26, 886, Assets.font(13, false), Assets.color("text"), DrawText.LEFT);
+        if (lines.length > 1) DrawText.plain(g, lines[1], 26, 909, Assets.font(12, false), Assets.color("sub"), DrawText.LEFT);
     }
 
     // 덱 칸 아래 "스킬 n [키]" 글자
@@ -102,7 +103,7 @@ public final class CardScreen extends Screen {
         int labelW = g.getFontMetrics(Assets.font(11, false)).stringWidth(label);
         int chipW = g.getFontMetrics(Assets.font(12, true)).stringWidth(key) + 10;
         double x = r.getCenterX() - (labelW + 6 + chipW) / 2.0;
-        Draw.text(g, label, x, 277, Assets.font(11, false), Assets.color("sub"), Draw.LEFT);
-        Draw.chip(g, key, x + labelW + 6 + chipW / 2.0, 272, Assets.font(12, true), Assets.color("text"), Assets.color("key_bg"), Assets.color("key_edge"));
+        DrawText.plain(g, label, x, 277, Assets.font(11, false), Assets.color("sub"), DrawText.LEFT);
+        DrawText.chip(g, key, x + labelW + 6 + chipW / 2.0, 272, Assets.font(12, true), Assets.color("text"), Assets.color("key_bg"), Assets.color("key_edge"));
     }
 }

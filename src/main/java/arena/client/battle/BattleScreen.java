@@ -4,7 +4,7 @@ import arena.client.App;
 import arena.client.Keys;
 import arena.client.screen.Screen;
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawText;
 import arena.common.Game;
 import arena.common.Net;
 import java.awt.Graphics2D;
@@ -103,7 +103,7 @@ public final class BattleScreen extends Screen {
 
     // 매 프레임: 동작 시계 → 끝났으면 결과 화면으로, 아니면 소리·키 보내기·ESC 기권
     @Override
-    public void frame() {
+    public void tick() {
         long now = now();
         field.tick(state, now);
         if (result != null) {
@@ -163,7 +163,7 @@ public final class BattleScreen extends Screen {
     @Override
     protected void draw(Graphics2D g) {
         if (state == null) {
-            Draw.shadowText(g, "서버 상태를 기다리는 중...", W / 2, H / 2, Assets.color("white"), 16, 0.5);
+            DrawText.shadowed(g, "서버 상태를 기다리는 중...", W / 2, H / 2, Assets.color("white"), 16, DrawText.CENTER);
             return;
         }
         long now = now();
@@ -178,7 +178,7 @@ public final class BattleScreen extends Screen {
 
         // 덮는 연출: 붉은 가장자리 → 컷인 → 상대 체력바 → 시작·끝
         Overlay.redEdge(g, mine, field.hurt(now), now);
-        if (!state.cutins().isEmpty()) overlay.ultimate(g, state);
+        if (!state.cutins().isEmpty()) overlay.cutin(g, state);
         if (overlay.introStep(now) == 5) {
             Game.PlayerView foe = state.player(1 - me); // 숨었으면 null
             Hud.foeBar(g, start.nicknames().get(1 - me), foe, field.hpTrail(1 - me));

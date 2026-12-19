@@ -1,5 +1,6 @@
 package arena.client.battle.character.fx;
 
+import arena.client.ui.DrawImage;
 import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
@@ -28,11 +29,11 @@ public final class Effects {
         all.add(card);
     }
 
-    // ground = 바닥(캐릭터 아래) 이펙트만, 아니면 캐릭터 위 이펙트만. now = 동작 시계
-    public void draw(Graphics2D g, Net.State s, boolean ground, long now) {
+    // ground = 바닥(캐릭터 아래) 이펙트만, 아니면 캐릭터 위 이펙트만. clock = 동작 시계
+    public void draw(Graphics2D g, Net.State s, boolean ground, long clock) {
         for (Fx f : all) {
             f.snap = s;
-            f.now = now;
+            f.clock = clock;
         }
 
         // 이펙트마다 주인 그림 클래스로
@@ -48,8 +49,8 @@ public final class Effects {
     // 카드 투사체: 원래 크기, 그림 위쪽 = 날아가는 방향
     public void projectile(Graphics2D g, Game.ProjectileView p) {
         GameData.Skill skill = data.skill(p.skillId());
-        BufferedImage img = card.looping(Fx.teamPath(skill.text("projectile"), p.owner() == me));
+        BufferedImage img = card.loopFrame(Fx.teamPath(skill.text("projectile"), p.owner() == me));
         int flip = Game.sign(me); // 슬롯 1 화면은 위아래·좌우가 뒤집힘
-        Fx.drawRotated(g, img, Game.viewX(me, p.x()), Game.viewY(me, p.y()), img.getWidth(), p.vx() * flip, p.vy() * flip, 1);
+        DrawImage.rotated(g, img, Game.viewX(me, p.x()), Game.viewY(me, p.y()), img.getWidth(), p.vx() * flip, p.vy() * flip, 1);
     }
 }

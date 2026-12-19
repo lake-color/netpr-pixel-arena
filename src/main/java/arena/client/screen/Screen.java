@@ -3,8 +3,11 @@ package arena.client.screen;
 import arena.client.App;
 import arena.client.ui.Assets;
 import arena.client.ui.Button;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
+import arena.client.ui.TextBox;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.Graphics;
 import java.awt.Point;
@@ -12,16 +15,15 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JTextField;
 
-// 모든 화면의 부모: 고정 크기 캔버스를 창 크기에 맞게 키워 그림 + 그림 버튼
+// 모든 화면의 부모: 고정 크기 캔버스를 창 크기에 맞게 키워 그림 + 그림 버튼 + 마우스
 // - tab 0·1·2 = 로비 탭 화면 (카드·매칭·방): 위 얼굴·닉네임·키 설정·소리, 아래 탭 3개를 같이 그림
 // - tab -1 = 로비 틀 없는 화면 (타이틀·결과·대전)
-// - frame(): 매 프레임 상태 바꾸기, draw(): 그리기만
+// - 자식이 채우는 곳: draw() 그리기만, tick() 매 프레임 상태, hoverAt()·clickAt() 버튼 밖 마우스
 public abstract class Screen extends JComponent {
     public static final int W = 528;
     public static final int H = 990;
@@ -29,10 +31,10 @@ public abstract class Screen extends JComponent {
     private static final String[] TABS = {"tab_cards", "tab_match", "tab_rooms"};
 
     protected final App app;
+    protected boolean pixelArt; // 도트 그림은 nearest 로 키움
     private final boolean lobby;
     private final int canvasW;
     private final int canvasH;
-    protected boolean pixelArt; // 도트 그림은 nearest 로 키움
     private final List<Button> buttons = new ArrayList<>();
     private Button keys;
     private Button sound;
@@ -41,7 +43,7 @@ public abstract class Screen extends JComponent {
         this(app, tab, W, H);
     }
 
-    // 로비 탭이면 위 버튼·아래 탭 만들기 + 마우스 처리
+    // 로비 탭이면 위 버튼·아래 탭 만들기 + 마우스 연결
     protected Screen(App app, int tab, int canvasW, int canvasH) {
         this.app = app;
         this.lobby = tab >= 0;
@@ -59,7 +61,7 @@ public abstract class Screen extends JComponent {
             }
         }
 
-        // 마우스: 위치는 캔버스 좌표로 바꿔서
+        // 마우스: 버튼 표시·실행, 버튼 밖이면 hoverAt·clickAt (위치는 캔버스 좌표)
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -88,18 +90,18 @@ public abstract class Screen extends JComponent {
     // 화면 그리기 (캔버스 좌표)
     protected abstract void draw(Graphics2D g);
 
-    // 자식이 덮어쓰면 super.frame() 도 부름 (소리·키 설정 버튼)
-    public void frame() {
+    // 매 프레임 상태 바꾸기: 자식이 덮어쓰면 super.tick() 도 부름 (소리·키 설정 버튼)
+    public void tick() {
         if (sound != null) sound.name = Assets.muted() ? "sound_off" : "sound_on";
         if (keys != null) keys.enabled = !app.busy(); // 대기열·방·경기 중에는 키 설정 못 바꿈
     }
 
-    // 마우스가 움직임 (캔버스 좌표)
-    protected void mouseMoved(Point p) {
+    // 마우스가 캔버스 p 로 움직임 (필요한 화면만 덮어씀)
+    protected void hoverAt(Point p) {
     }
 
-    // 버튼이 아닌 곳을 누름
-    protected void mouseClicked(Point p) {
+    // 버튼이 아닌 캔버스 p 를 누름 (필요한 화면만 덮어씀)
+    protected void clickAt(Point p) {
     }
 
     // 버튼 만들어 목록에 넣음
@@ -109,7 +111,7 @@ public abstract class Screen extends JComponent {
         return b;
     }
 
-    // 소리 켜기·끄기 버튼 (그림은 frame() 에서 바꿈)
+    // 소리 켜기·끄기 버튼 (그림은 tick() 에서 바꿈)
     protected void sound(Rectangle bounds) {
         sound = button(bounds, "sound_on", app.settings()::toggleMuted);
     }
@@ -117,10 +119,10 @@ public abstract class Screen extends JComponent {
     // 마우스 아래 버튼 표시
     private void hover(Point p) {
         for (Button b : buttons) b.hover = b.visible && b.bounds.contains(p);
-        mouseMoved(p);
+        hoverAt(p);
     }
 
-    // 뗀 자리 버튼 실행, 버튼이 아니면 mouseClicked
+    // 뗀 자리 버튼 실행, 버튼이 아니면 clickAt
     private void release(Point p) {
         for (Button b : buttons) {
             boolean clicked = b.clicked();
@@ -130,79 +132,57 @@ public abstract class Screen extends JComponent {
             b.action.run();
             return;
         }
-        mouseClicked(p);
+        clickAt(p);
     }
 
-    // 창 크기 / 캔버스 크기 (가로·세로 중 작은 쪽에 맞춤)
-    private double scale() {
-        return Math.min(getWidth() / (double) canvasW, getHeight() / (double) canvasH);
-    }
-
-    // 캔버스를 창 가운데 놓을 때 왼쪽·위 여백 (창 좌표)
-    private double offsetX() {
-        return (getWidth() - canvasW * scale()) / 2;
-    }
-
-    private double offsetY() {
-        return (getHeight() - canvasH * scale()) / 2;
+    // 캔버스 → 창 좌표: 가로·세로 중 작은 쪽에 맞춰 키우고 창 가운데에 놓음
+    private AffineTransform canvasToWindow() {
+        double s = Math.min(getWidth() / (double) canvasW, getHeight() / (double) canvasH);
+        AffineTransform t = AffineTransform.getTranslateInstance((getWidth() - canvasW * s) / 2, (getHeight() - canvasH * s) / 2);
+        t.scale(s, s);
+        return t;
     }
 
     // 마우스 위치 → 캔버스 좌표
     private Point toCanvas(MouseEvent e) {
-        double s = scale();
-        return new Point((int) ((e.getX() - offsetX()) / s), (int) ((e.getY() - offsetY()) / s));
+        AffineTransform t = canvasToWindow();
+        return new Point((int) ((e.getX() - t.getTranslateX()) / t.getScaleX()), (int) ((e.getY() - t.getTranslateY()) / t.getScaleY()));
     }
 
-    // 캔버스를 창 크기에 맞게 키워 그림
+    // 창 크기가 바뀌면 글자 입력 칸도 캔버스 자리에 맞춰 놓음
+    @Override
+    public void doLayout() {
+        AffineTransform t = canvasToWindow();
+        for (Component c : getComponents()) {
+            if (c instanceof TextBox box) box.place(t.getScaleX(), t.getTranslateX(), t.getTranslateY());
+        }
+    }
+
+    // 캔버스를 창 크기에 맞게 키워 그림: 로비 틀 → 화면 → 버튼
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, getWidth(), getHeight());
-        double s = scale();
-        g.translate(offsetX(), offsetY());
-        g.scale(s, s);
+        g.transform(canvasToWindow());
         g.clipRect(0, 0, canvasW, canvasH);
         Object interpolation = pixelArt ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BICUBIC;
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-        // 로비 틀 → 화면 → 버튼
         if (lobby) drawLobby(g);
         draw(g);
         for (Button b : buttons) {
-            if (b.visible) Draw.image(g, b.image(), b.bounds);
+            if (b.visible) DrawImage.at(g, b.image(), b.bounds);
         }
         g.dispose();
     }
 
     // 로비 바탕 + 위 얼굴·닉네임 + 잠깐 뜨는 안내 글자
     private void drawLobby(Graphics2D g) {
-        Draw.image(g, "ui/main/bg.png", 0, 0, W, H);
-        Draw.image(g, "ui/main/face/" + app.settings().character() + ".png", 22, 21, 40, 40);
-        Draw.text(g, app.settings().nickname(), 72, 47, Assets.font(16, true), Assets.color("gold"), Draw.LEFT);
-        Draw.text(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.color("gold"), Draw.CENTER);
-    }
-
-    // 글자 입력 칸을 캔버스 사각형 자리에 놓고 칸 높이에 맞는 글꼴 (자식의 doLayout 에서 부름)
-    protected void placeField(JTextField f, Rectangle canvas) {
-        double s = scale();
-        Rectangle r = new Rectangle((int) (offsetX() + canvas.x * s), (int) (offsetY() + canvas.y * s),
-                (int) (canvas.width * s), (int) (canvas.height * s));
-        f.setBounds(r);
-        f.setFont(Assets.font(Math.max(8, r.height * 2 / 5), false));
-    }
-
-    // 캔버스 위에 얹는 글자 입력 칸 (어두운 바탕, 테두리 한 줄)
-    protected static JTextField textField() {
-        JTextField f = new JTextField();
-        f.setOpaque(true);
-        f.setBackground(Assets.color("field_bg"));
-        f.setForeground(Assets.color("text"));
-        f.setCaretColor(Assets.color("text"));
-        f.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Assets.color("field_edge")),
-                BorderFactory.createEmptyBorder(0, 8, 0, 8)));
-        return f;
+        DrawImage.at(g, "ui/main/bg.png", 0, 0, W, H);
+        DrawImage.at(g, "ui/main/face/" + app.settings().character() + ".png", 22, 21, 40, 40);
+        DrawText.plain(g, app.settings().nickname(), 72, 47, Assets.font(16, true), Assets.color("gold"), DrawText.LEFT);
+        DrawText.plain(g, app.toast(), W / 2.0, 72, Assets.font(12, false), Assets.color("gold"), DrawText.CENTER);
     }
 }

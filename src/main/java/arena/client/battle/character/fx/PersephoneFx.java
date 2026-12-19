@@ -1,7 +1,7 @@
 package arena.client.battle.character.fx;
 
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
 import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
@@ -26,8 +26,8 @@ public final class PersephoneFx extends Fx {
                 Point2D finger = ownerPoint(e, 43, 26, 12, 30);
                 roseBeam(g, finger.getX(), finger.getY(), finger.getX(), e.y2(), 1 - t * t);
             }
-            case PERSEPHONE_BURST -> drawTwice(g, cell(e, DIR + "burst.png", 0), e.x(), e.y(), holdThenFade(e, 1, 0.6, 0));
-            case PERSEPHONE_ROOT -> drawTwice(g, cell(e, DIR + "root.png", 0), e.x(), e.y() + 4, holdThenFade(e, 1, 0.85, 0));
+            case PERSEPHONE_BURST -> drawTwice(g, teamCell(e, DIR + "burst.png", 0), e.x(), e.y(), fadeAlpha(e, 1, 0.6, 0));
+            case PERSEPHONE_ROOT -> drawTwice(g, teamCell(e, DIR + "root.png", 0), e.x(), e.y() + 4, fadeAlpha(e, 1, 0.85, 0));
             case PERSEPHONE_NIGHT -> night(g, e);
             case PERSEPHONE_SLASH_WARN -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.3 + 0.6 * t, true);
             case PERSEPHONE_SLASH -> slash(g, e);
@@ -40,8 +40,8 @@ public final class PersephoneFx extends Fx {
 
     // 같은 그림을 두 번 겹쳐 진하게 (64px)
     private static void drawTwice(Graphics2D g, BufferedImage img, double cx, double cy, double alpha) {
-        drawCentered(g, img, cx, cy, 64, alpha);
-        drawCentered(g, img, cx, cy, 64, alpha);
+        DrawImage.centered(g, img, cx, cy, 64, alpha);
+        DrawImage.centered(g, img, cx, cy, 64, alpha);
     }
 
     // 장미 빔: 꽃 = 손끝, 벽 쪽 = 가는 끝, 사이는 줄기를 늘림, 그림은 1.5배로
@@ -53,12 +53,12 @@ public final class PersephoneFx extends Fx {
         int bloomW = 23; // 꽃 너비
         int wall = (int) Math.round(-len);
         int stemEnd = -11; // 꽃 가운데가 손끝에 오도록
-        Graphics2D c = Draw.withAlpha(g, alpha);
+        Graphics2D c = DrawImage.withAlpha(g, alpha);
         c.translate(x1, y1); // 원점 = 손끝, -x 쪽 = 벽
         c.rotate(Math.atan2(y1 - y2, x1 - x2));
-        c.drawImage(img.getSubimage(1, 0, 11, Sprites.CELL), wall, -h / 2, tipW, h, null);
-        c.drawImage(img.getSubimage(30, 0, 1, Sprites.CELL), wall + tipW, -h / 2, stemEnd - wall - tipW, h, null);
-        c.drawImage(img.getSubimage(49, 0, 15, Sprites.CELL), stemEnd, -h / 2, bloomW, h, null);
+        DrawImage.at(c, img.getSubimage(1, 0, 11, Sprites.CELL), wall, -h / 2, tipW, h);
+        DrawImage.at(c, img.getSubimage(30, 0, 1, Sprites.CELL), wall + tipW, -h / 2, stemEnd - wall - tipW, h);
+        DrawImage.at(c, img.getSubimage(49, 0, 15, Sprites.CELL), stemEnd, -h / 2, bloomW, h);
         c.dispose();
     }
 
@@ -68,7 +68,7 @@ public final class PersephoneFx extends Fx {
         for (Game.EffectView v : snap.effects()) {
             if (v.kind() == EffectKind.PERSEPHONE_FINAL_WARN && v.owner() == e.owner()) bright = v.progress();
         }
-        Rectangle area = area(e);
+        Rectangle area = areaRect(e);
         g.setColor(Assets.color("night", 215 * (1 - bright) / 255.0));
         g.fill(area);
         if (bright <= 0) return;
@@ -89,12 +89,12 @@ public final class PersephoneFx extends Fx {
         int h = (int) Math.round(img.getHeight() * scale);
 
         // 덩굴 띠를 길이만큼 이어 붙이고 위아래 선
-        Graphics2D c = Draw.withAlpha(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
+        Graphics2D c = DrawImage.withAlpha(g, t < 0.8f ? 1 : (1 - t) / 0.2f);
         c.translate((e.x() + e.x2()) / 2, (e.y() + e.y2()) / 2);
         c.rotate(Math.atan2(e.y2() - e.y(), e.x2() - e.x()));
         c.clipRect((int) Math.floor(-len / 2), -h, (int) Math.ceil(len) + 1, h * 2);
         double first = w >= len ? -w / 2.0 : -len / 2; // 한 장보다 짧으면 한 장을 가운데에, 길면 왼쪽 끝부터
-        for (double x = first; x < len / 2; x += w) c.drawImage(img, (int) Math.round(x), -h / 2, w, h, null);
+        for (double x = first; x < len / 2; x += w) DrawImage.at(c, img, (int) Math.round(x), -h / 2, w, h);
         c.setColor(Assets.color(ownerColor(e), 150 / 255.0)); // 위아래 주인 색 선
         int half = (int) Math.round(e.size() / 2);
         c.fillRect((int) Math.floor(-len / 2), -half - 1, (int) Math.ceil(len), 1);
@@ -108,13 +108,13 @@ public final class PersephoneFx extends Fx {
         int w = strip.getWidth() / 18;
         int index = Math.min(17, (int) (e.progress() * 18));
         double cy = (e.y() + e.y2()) / 2;
-        g.drawImage(strip.getSubimage(index * w, 0, w, strip.getHeight()), 0, (int) Math.round(cy - 110), Game.FIELD_W, 220, null);
+        DrawImage.at(g, strip.getSubimage(index * w, 0, w, strip.getHeight()), 0, (int) Math.round(cy - 110), Game.FIELD_W, 220);
     }
 
     // 궁극기 중 캐릭터 뒤 왕좌 (캐릭터 칸의 1.25배, 발밑 맞춤), 그림이 반투명해서 두 번 겹쳐 진하게
     public static void throne(Graphics2D g, double cx, int top) {
         BufferedImage img = Sprites.cell(DIR + "throne.png", Sprites.CELL, 0);
         int size = 80;
-        for (int i = 0; i < 2; i++) g.drawImage(img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
+        for (int i = 0; i < 2; i++) DrawImage.at(g, img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size);
     }
 }

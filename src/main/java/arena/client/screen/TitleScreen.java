@@ -2,14 +2,15 @@ package arena.client.screen;
 
 import arena.client.App;
 import arena.client.ui.Assets;
-import arena.client.ui.Draw;
+import arena.client.ui.DrawImage;
+import arena.client.ui.DrawText;
+import arena.client.ui.TextBox;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import javax.swing.JTextField;
 
 // 타이틀: 배경 그림 + 판 그림 + 닉네임 입력 칸 하나 + 시작·종료, 오른쪽 위 소리
 public final class TitleScreen extends Screen {
-    private final JTextField field = textField();
+    private final TextBox field = new TextBox(new Rectangle(202, 632, 174, 35));
     private String error = "";
 
     public TitleScreen(App app) {
@@ -27,17 +28,11 @@ public final class TitleScreen extends Screen {
         error = text;
     }
 
-    // 창 크기에 맞춰 닉네임 칸 자리·글꼴
-    @Override
-    public void doLayout() {
-        placeField(field, new Rectangle(202, 632, 174, 35));
-    }
-
     // 배경·판 + 오류 글자
     @Override
     protected void draw(Graphics2D g) {
-        Draw.image(g, "ui/title_bg.png", -14, 0, 557, H); // 원본 940×1672 비율 그대로 화면 높이에 맞춤 (양옆 조금 잘림)
-        Draw.image(g, "ui/title_panel.png", 99, 614, 330, 241);
-        if (!error.isEmpty()) Draw.text(g, error, W / 2.0, 822, Assets.font(12, false), Assets.color("gold"), Draw.CENTER);
+        DrawImage.at(g, "ui/title_bg.png", -14, 0, 557, H); // 원본 940×1672 비율 그대로 화면 높이에 맞춤 (양옆 조금 잘림)
+        DrawImage.at(g, "ui/title_panel.png", 99, 614, 330, 241);
+        if (!error.isEmpty()) DrawText.plain(g, error, W / 2.0, 822, Assets.font(12, false), Assets.color("gold"), DrawText.CENTER);
     }
 }
