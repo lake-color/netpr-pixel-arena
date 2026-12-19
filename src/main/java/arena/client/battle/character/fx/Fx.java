@@ -14,9 +14,9 @@ import java.awt.image.BufferedImage;
 // - 그림은 주인 색 테두리로 구워 둠: 내 것 = <이름>_blue.png, 상대 것 = <이름>_red.png
 // - 그림 줄(가로로 칸이 이어진 PNG)에서 진행도에 맞는 칸을 골라 그림
 abstract class Fx {
-    // 이펙트 하나를 내 화면 좌표로 바꾼 것. progress 0 → 1, team = blue(내 것)·red(상대 것)
+    // 이펙트 하나를 내 화면 좌표로 바꾼 것. progress 0 → 1, mine = 내 것이면 true
     record ViewEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size,
-                  float progress, String team) {
+                  float progress, boolean mine) {
     }
 
     protected final int me;
@@ -35,24 +35,34 @@ abstract class Fx {
         return path.replace(".png", "_" + team + ".png");
     }
 
+    // 내 것 = "blue", 상대 것 = "red" (그림 파일 뒤에 붙는 색 이름)
+    static String team(boolean mine) {
+        return mine ? "blue" : "red";
+    }
+
+    // 이 이펙트 주인 색의 그림 경로
+    static String teamPath(ViewEffect e, String path) {
+        return teamPath(path, team(e.mine()));
+    }
+
     // 주인 색 이름 (colors.properties): 내 것 mine, 상대 것 enemy
     static String ownerColor(ViewEffect e) {
-        return e.team().equals("blue") ? "mine" : "enemy";
+        return e.mine() ? "mine" : "enemy";
     }
 
     // 주인 색 그림 줄의 index 번째 64px 칸
     static BufferedImage cell(ViewEffect e, String path, int index) {
-        return Sprites.cell(teamPath(path, e.team()), Sprites.CELL, index);
+        return Sprites.cell(teamPath(e, path), Sprites.CELL, index);
     }
 
     // 주인 색 그림 줄에서 진행도에 맞는 칸: 앞 count 칸을 진행도 0 → 1 동안 넘김
     static BufferedImage frame(ViewEffect e, String path, int count) {
-        return byProgress(Sprites.cells(teamPath(path, e.team()), 0), e.progress(), count);
+        return byProgress(Sprites.cells(teamPath(e, path), 0), e.progress(), count);
     }
 
     // 그림 줄 전체를 진행도 0 → 1 동안 넘김
     static BufferedImage frame(ViewEffect e, String path) {
-        BufferedImage[] frames = Sprites.cells(teamPath(path, e.team()), 0);
+        BufferedImage[] frames = Sprites.cells(teamPath(e, path), 0);
         return byProgress(frames, e.progress(), frames.length);
     }
 

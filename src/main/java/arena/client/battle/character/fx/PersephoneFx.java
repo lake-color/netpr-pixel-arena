@@ -107,7 +107,7 @@ public final class PersephoneFx extends Fx {
 
     // 마지막 큰 참격: 구운 18장 (한 장 = 전장 폭 × 220)
     private void finalSlash(Graphics2D g, ViewEffect e) {
-        BufferedImage strip = Assets.image(teamPath(DIR + "final.png", e.team()));
+        BufferedImage strip = Assets.image(teamPath(e, DIR + "final.png"));
         int w = strip.getWidth() / 18;
         int index = Math.min(17, (int) (e.progress() * 18));
         double cy = (e.y() + e.y2()) / 2;

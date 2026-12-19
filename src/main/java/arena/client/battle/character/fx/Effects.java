@@ -36,7 +36,7 @@ public final class Effects {
         for (Game.EffectView v : s.effects()) {
             if (v.kind().ground != ground) continue;
             Fx.ViewEffect e = new Fx.ViewEffect(v.kind(), v.owner(), Game.viewX(me, v.x()), Game.viewY(me, v.y()),
-                    Game.viewX(me, v.x2()), Game.viewY(me, v.y2()), v.size(), v.progress(), v.owner() == me ? "blue" : "red");
+                    Game.viewX(me, v.x2()), Game.viewY(me, v.y2()), v.size(), v.progress(), v.owner() == me);
             Fx fx = v.kind().owner == null ? card : characters.get(v.kind().owner);
             fx.draw(g, e);
         }
@@ -45,7 +45,7 @@ public final class Effects {
     // 카드 투사체: 원래 크기, 그림 위쪽 = 날아가는 방향
     public void projectile(Graphics2D g, Game.ProjectileView p) {
         GameData.Skill skill = data.skill(p.skillId());
-        BufferedImage img = card.looping(Fx.teamPath(skill.projectile(), p.owner() == me ? "blue" : "red"));
+        BufferedImage img = card.looping(Fx.teamPath(skill.projectile(), Fx.team(p.owner() == me)));
         int flip = Game.sign(me); // 슬롯 1 화면은 위아래·좌우가 뒤집힘
         Fx.drawRotated(g, img, Game.viewX(me, p.x()), Game.viewY(me, p.y()), img.getWidth(), p.vx() * flip, p.vy() * flip, 1);
     }

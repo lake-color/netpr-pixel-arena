@@ -38,7 +38,7 @@ final class RyuheonFx extends Fx {
 
     // 비도 + 뒤 잔상 (구운 그림 줄 60ms 반복), 칼끝 = 날아가는 방향
     private void dagger(Graphics2D g, ViewEffect e, double cx, double cy, double dx, double dy) {
-        BufferedImage[] frames = Sprites.cells(teamPath(DIR + "dagger_trail.png", e.team()), 0);
+        BufferedImage[] frames = Sprites.cells(teamPath(e, DIR + "dagger_trail.png"), 0);
         drawRotated(g, frames[(int) (now / 60 % frames.length)], cx, cy, Sprites.CELL + 28, dx, dy, 1);
     }
 

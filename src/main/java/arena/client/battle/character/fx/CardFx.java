@@ -28,9 +28,9 @@ final class CardFx extends Fx {
             case EXPLODE -> drawCentered(g, frame(e, DIR + "fireball_explode.png"), e.x(), e.y(), 2.6 * r, 1);
             case METEOR_WARN -> drawCentered(g, frame(e, DIR + "meteor_warn.png"), e.x(), e.y(), 2.2 * r, 1);
             case METEOR_IMPACT -> drawCentered(g, frame(e, DIR + "meteor_impact.png"), e.x(), e.y(), 2.6 * r, 1);
-            case BARRIER -> drawCentered(g, looping(teamPath(DIR + "barrier.png", e.team())), e.x(), e.y(), 64, holdThenFade(e, 0.9, 0.8, 0.4));
-            case SLOWED -> drawCentered(g, looping(teamPath(DIR + "slowed.png", e.team())), e.x(), feet - 4, 40, 1);
-            case HASTE -> drawCentered(g, looping(teamPath(DIR + "haste.png", e.team())), e.x(), feet - 6, 48, 1);
+            case BARRIER -> drawCentered(g, looping(teamPath(e, DIR + "barrier.png")), e.x(), e.y(), 64, holdThenFade(e, 0.9, 0.8, 0.4));
+            case SLOWED -> drawCentered(g, looping(teamPath(e, DIR + "slowed.png")), e.x(), feet - 4, 40, 1);
+            case HASTE -> drawCentered(g, looping(teamPath(e, DIR + "haste.png")), e.x(), feet - 6, 48, 1);
             case HEAL -> { // 회복 빛 + 떠오르는 회복량 (size = 회복량)
                 drawCentered(g, frame(e, DIR + "heal.png"), e.x(), e.y(), 96, 1);
                 int healed = (int) r;
@@ -38,7 +38,7 @@ final class CardFx extends Fx {
                 if (healed > 0) Draw.shadowText(g, "+" + healed, (int) e.x() + 14, y, new Color(data.skill("heal").color()), 13, 0);
             }
             case BLINK -> { // 떠난 자리는 사라지고 (그림 줄 앞 → 뒤), 나타난 자리는 생김 (뒤 → 앞)
-                BufferedImage[] frames = Sprites.cells(teamPath(DIR + "blink.png", e.team()), 0);
+                BufferedImage[] frames = Sprites.cells(teamPath(e, DIR + "blink.png"), 0);
                 drawCentered(g, byProgress(frames, t, frames.length), e.x(), e.y(), Sprites.CELL, 1);
                 drawCentered(g, byProgress(frames, 1 - t, frames.length), e.x2(), e.y2(), Sprites.CELL, 1);
             }
