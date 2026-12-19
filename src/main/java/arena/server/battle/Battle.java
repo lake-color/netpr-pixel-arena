@@ -20,7 +20,7 @@ import java.util.Random;
 public final class Battle {
 
     // 궁극기 컷인 하나: at = 뜬 순간의 frozenMs
-    private record Cutin(int slot, int at) {
+    private record Cutin(int slot, double at) {
     }
 
     // 전장 위 한 점(또는 방향)
@@ -47,7 +47,7 @@ public final class Battle {
     private final List<Cutin> cutins = new ArrayList<>();
     private final List<Event> events = new ArrayList<>();
     private double freezeLeft;
-    private int frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
+    private double frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
     private double elapsed;
     private int winner = IN_PROGRESS; // 이긴 슬롯 또는 DRAW·IN_PROGRESS
 
@@ -101,7 +101,7 @@ public final class Battle {
     // 궁극기 정지: 시간·기술은 멈추고 궁극기만 쓸 수 있음
     private void tickFrozen(double dtMs) {
         freezeLeft -= dtMs;
-        frozenMs += (int) dtMs;
+        frozenMs += dtMs;
         for (Fighter f : fighters) f.tryUltimate();
         if (freezeLeft <= 0) cutins.clear();
     }
@@ -191,14 +191,13 @@ public final class Battle {
     // 예고 그림을 ms 동안 보여 준 뒤 then(시간은 궁극기 정지 중엔 멈춤)
     public void warn(EffectKind kind, int owner, double x, double y, double x2, double y2, double size, double ms,
                      Runnable then) {
-        Game.EffectView look = kind == null ? null : new Game.EffectView(kind, owner, (float) x, (float) y,
-                (float) x2, (float) y2, (float) size, 0);
+        Game.EffectView look = new Game.EffectView(kind, owner, (float) x, (float) y, (float) x2, (float) y2, (float) size, 0);
         timers.add(new Timer(look, ms, then));
     }
 
     // ms 뒤 then (안 보이는 지연 처리)
     public void later(double ms, Runnable then) {
-        warn(null, 0, 0, 0, 0, 0, 0, ms, then);
+        timers.add(new Timer(null, ms, then));
     }
 
     public Fighter opponent(Fighter f) {
@@ -246,7 +245,7 @@ public final class Battle {
         List<Game.ProjectileView> shots = new ArrayList<>();
         for (Projectile p : projectiles) shots.add(p.view());
         List<Game.CutinView> cuts = new ArrayList<>();
-        for (Cutin c : cutins) cuts.add(new Game.CutinView(c.slot(), fighters[c.slot()].info.id(), frozenMs - c.at()));
+        for (Cutin c : cutins) cuts.add(new Game.CutinView(c.slot(), fighters[c.slot()].info.id(), (int) (frozenMs - c.at())));
 
         // 이번 틱 사건 (숨은 쪽 기술은 본인에게만)
         List<Game.Event> seen = new ArrayList<>();
