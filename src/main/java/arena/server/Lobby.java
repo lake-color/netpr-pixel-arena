@@ -1,6 +1,7 @@
 package arena.server;
 
 import arena.common.Connection;
+import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
 import java.util.ArrayList;
@@ -11,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 // 경기 밖 전부: 닉네임, 빠른 매칭 대기열, 방
-// - 밖에서 부르는 receive·disconnect·finished 는 synchronized(받는 스레드·경기 스레드가 여럿)
+// - 밖에서 부르는 receive·disconnect 는 synchronized(받는 스레드가 여럿)
 public final class Lobby {
     private static final int MAX_NICKNAME = 12;
     private static final int MAX_ROOM_NAME = 12;
@@ -22,7 +23,8 @@ public final class Lobby {
         String nickname;
         Net.Loadout loadout;
         Room room;
-        Match match;
+        Match match; // 마지막 경기 (끝난 뒤에도 남아 있음, 경기 중인지는 inMatch)
+        int slot; // 그 경기에서의 자리
 
         Player(Connection conn) {
             this.conn = conn;
@@ -77,10 +79,10 @@ public final class Lobby {
             case Net.RoomReady r -> ready(p, r.ready());
             case Net.RoomLeave r -> leaveRoom(p);
             case Net.Input i -> {
-                if (p.match != null) p.match.input(p, i.keys());
+                if (inMatch(p)) p.match.input(p.slot, i.keys());
             }
             case Net.Surrender s -> {
-                if (p.match != null) p.match.forfeit(p, "기권");
+                if (inMatch(p)) p.match.forfeit(p.slot, "기권");
             }
             default -> {
                 // 서버가 보내는 메시지는 무시
@@ -108,7 +110,7 @@ public final class Lobby {
     // 놀고 있고(대기열·방·경기 아님) 설정이 맞으면 true, 아니면 오류를 보내고 false
     private boolean check(Player p, Net.Loadout l) {
         String error = data.validate(l);
-        if (p.room != null || p.match != null || queue.contains(p)) error = "이미 다른 곳에 있습니다.";
+        if (p.room != null || inMatch(p) || queue.contains(p)) error = "이미 다른 곳에 있습니다.";
         if (error != null) p.conn.send(new Net.Error(error));
         return error == null;
     }
@@ -200,7 +202,7 @@ public final class Lobby {
     private void broadcastRoomList() {
         Net.RoomList list = roomList();
         for (Player o : online) {
-            if (o.match == null) o.conn.send(list);
+            if (!inMatch(o)) o.conn.send(list);
         }
     }
 
@@ -209,26 +211,27 @@ public final class Lobby {
         for (Player q : r.players) q.conn.send(new Net.Room(r.state()));
     }
 
-    // 경기 시작 (match 는 여기서 채우고 finished 에서 비움)
+    // 경기 시작: a 는 아래, b 는 위 자리
     private void start(Player a, Player b) {
-        Match m = new Match(data, a, b, () -> finished(a, b));
+        Match m = new Match(data, new Connection[]{a.conn, b.conn}, List.of(a.nickname, b.nickname), List.of(a.loadout, b.loadout));
         a.match = m;
+        a.slot = Game.BOTTOM;
         b.match = m;
+        b.slot = Game.TOP;
         m.start();
         Server.log("경기 시작 " + a.nickname + " vs " + b.nickname);
     }
 
-    // 경기가 끝나면 Match 가 부름
-    private synchronized void finished(Player a, Player b) {
-        a.match = null;
-        b.match = null;
+    // 경기 중인가 (승패가 정해지면 끝난 것)
+    private boolean inMatch(Player p) {
+        return p.match != null && !p.match.finished();
     }
 
     // 끊김: 대기열·방에서 빼고, 경기 중이면 기권 처리
     private synchronized void disconnect(Player p) {
         leaveQueue(p);
         leaveRoom(p);
-        if (p.match != null) p.match.forfeit(p, "연결 끊김");
+        if (inMatch(p)) p.match.forfeit(p.slot, "연결 끊김");
         online.remove(p);
         if (p.nickname != null) Server.log("종료 " + p.nickname);
     }

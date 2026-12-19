@@ -39,7 +39,7 @@ src/main/java/arena/
   common/   서버·클라이언트 공용: 규칙 상수(Game), 메시지(Net), 이펙트 종류(EffectKind), TCP 연결(Connection), 데이터 읽기(GameData)
   server/   Server(시작·로그), Lobby(닉네임·매칭·방), Match(경기 한 판 60Hz)
     battle/ 전투 판정: Battle, Fighter, Cards(카드 12장 동작), Projectile, Hitbox, character/(캐릭터 5종)
-  client/   App(화면 전환·서버 메시지), Settings(내 설정 저장), ClientNet(송수신), Keys(키 설정·읽기)
+  client/   App(화면 전환·서버 송수신), Settings(내 설정 저장), Keys(키 설정·읽기)
     screen/ Screen(모든 화면의 부모, 로비 탭 틀), 타이틀, 로비(카드·매칭·방), 키 설정 창, 결과
     battle/ 대전 화면: BattleScreen(흐름), Field(전장), Hud, Overlay(연출)
       character/fx/ 이펙트: 캐릭터 5종 + 카드, Effects(주인별로 나눠 줌), Fx(주인 색 그림·진행도 칸 고르기)

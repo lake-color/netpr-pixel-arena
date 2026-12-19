@@ -9,6 +9,8 @@ import arena.client.screen.RoomScreen;
 import arena.client.screen.Screen;
 import arena.client.screen.TitleScreen;
 import arena.client.ui.Assets;
+import arena.common.Connection;
+import arena.common.Game;
 import arena.common.GameData;
 import arena.common.Net;
 import java.awt.CardLayout;
@@ -18,6 +20,7 @@ import java.awt.Rectangle;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -25,13 +28,13 @@ import javax.swing.Timer;
 
 // 클라이언트 시작점이자 연결 고리
 // - 화면 바꾸기
-// - 화면 → 서버 요청, 서버 메시지 → 화면
+// - 서버 연결 하나: 화면 → 서버 요청은 send, 서버 메시지 → 화면은 receive
 public final class App {
     private static ServerSocket firstWindowPort; // 1P 창이 꺼질 때까지 쥐고 있음 (놓으면 GC 가 닫아 다음 창도 1P 가 됨)
 
     private final GameData data = GameData.load();
     private final Settings settings = new Settings(data);
-    private final ClientNet net = new ClientNet();
+    private Connection conn; // 접속 전·끊긴 뒤엔 null
 
     private final Keys keys;
     private final JFrame frame = new JFrame("Pixel Arena");
@@ -134,16 +137,30 @@ public final class App {
         toastUntil = System.currentTimeMillis() + 3000;
     }
 
-    // 서버에 접속
+    // 서버에 접속(끊겨 있으면 새로)하고 닉네임 보내기
     public void start(String name) {
-        if (!net.connected()) {
-            String error = net.connect(this::receive, this::disconnected);
-            if (error != null) {
-                title.showError(error);
-                return;
-            }
+        if (conn == null && !connect()) return;
+        send(new Net.Hello(name));
+    }
+
+    // 소켓 열고 송수신 시작: 받은 메시지·끊김은 화면 스레드(EDT)로 넘김
+    private boolean connect() {
+        try {
+            Socket socket = new Socket(System.getProperty("arena.host", Game.HOST), Game.PORT);
+            socket.setTcpNoDelay(true);
+            conn = new Connection(socket);
+            conn.start(msg -> SwingUtilities.invokeLater(() -> receive(msg)),
+                    () -> SwingUtilities.invokeLater(this::disconnected));
+            return true;
+        } catch (IOException e) {
+            title.showError("서버에 연결할 수 없습니다.");
+            return false;
         }
-        net.send(new Net.Hello(name));
+    }
+
+    // 서버로 보내기 (접속 전·끊긴 뒤엔 무시)
+    private void send(Net.Msg msg) {
+        if (conn != null) conn.send(msg);
     }
 
     // 아래 탭: 0 카드, 1 매칭, 2 방
@@ -163,40 +180,40 @@ public final class App {
 
     // 화면 → 서버 요청 (매칭·방)
     public void joinQueue() {
-        if (keysOk()) net.send(new Net.QueueJoin(settings.loadout()));
+        if (keysOk()) send(new Net.QueueJoin(settings.loadout()));
     }
 
     public void leaveQueue() {
-        net.send(new Net.QueueLeave());
+        send(new Net.QueueLeave());
     }
 
     public void refreshRooms() {
-        net.send(new Net.RoomListRequest());
+        send(new Net.RoomListRequest());
     }
 
     public void createRoom(String name) {
-        if (keysOk()) net.send(new Net.RoomCreate(name, settings.loadout()));
+        if (keysOk()) send(new Net.RoomCreate(name, settings.loadout()));
     }
 
     public void joinRoom(int id) {
-        if (keysOk()) net.send(new Net.RoomJoin(id, settings.loadout()));
+        if (keysOk()) send(new Net.RoomJoin(id, settings.loadout()));
     }
 
     public void setReady(boolean ready) {
-        net.send(new Net.RoomReady(ready));
+        send(new Net.RoomReady(ready));
     }
 
     public void leaveRoom() {
-        net.send(new Net.RoomLeave());
+        send(new Net.RoomLeave());
     }
 
     // 대전 화면 → 서버 (키 입력, 기권)
     public void sendKeys(int pressed) {
-        net.send(new Net.Input(pressed));
+        send(new Net.Input(pressed));
     }
 
     public void surrender() {
-        net.send(new Net.Surrender());
+        send(new Net.Surrender());
     }
 
     // 같은 키를 두 행동에 쓰면 매칭·입장 막음
@@ -255,9 +272,9 @@ public final class App {
         }
     }
 
-    // 연결 종료 처리
+    // 끊긴 뒤: 소켓은 Connection 이 이미 닫음, 다음 start 에서 새로 접속
     private void disconnected() {
-        net.forget();
+        conn = null;
         matchScreen.onQueue(false);
         roomScreen.onRoomState(null);
         if (battle != null) root.remove(battle);
