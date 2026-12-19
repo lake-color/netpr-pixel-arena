@@ -42,8 +42,8 @@ src/main/java/arena/
   client/   App(화면 전환·서버 메시지), Settings(내 설정 저장), ClientNet(송수신), Keys(키 설정·읽기)
     screen/ Screen(모든 화면의 부모, 로비 탭 틀), 타이틀, 로비(카드·매칭·방), 키 설정 창, 결과
     battle/ 대전 화면: BattleScreen(흐름), Field(전장), Hud, Overlay(연출)
-      character/fx/ 이펙트: 캐릭터 5종 + 카드, Effects(주인별로 나눠 줌), Fx(공통 도구)
-    ui/     도구: Assets(그림·소리·색), Button(그림 버튼), Draw(그리기), Sprites(그림 줄·동작)
+      character/fx/ 이펙트: 캐릭터 5종 + 카드, Effects(주인별로 나눠 줌), Fx(주인 색 그림·진행도 칸 고르기)
+    ui/     도구: Assets(그림·소리·색), Button(그림 버튼), DrawImage(그림 그리기), DrawText(글자 그리기), TextBox(글자 입력 칸), Sprites(그림 줄·동작)
 src/main/resources/data/   캐릭터·기술·카드 수치, 화면 색
 assets/                    그림·소리
 ```
