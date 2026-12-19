@@ -60,9 +60,10 @@ public final class Game {
         return me == 0 ? y : FIELD_H - y;
     }
 
+    // channeling = 페르세포네 궁극기 중(왕좌)
     public record PlayerView(int slot, String characterId, float x, float y, int hp, int maxHp, int shield,
                              List<String> skills, List<Integer> cooldownLeft, List<Integer> cooldownTotal,
-                             boolean empowered, boolean hidden) implements Serializable {
+                             boolean empowered, boolean hidden, boolean channeling) implements Serializable {
     }
 
     public record ProjectileView(int owner, String skillId, float x, float y, float vx, float vy)

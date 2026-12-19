@@ -10,7 +10,7 @@ public enum EffectKind {
     OSCAR_LASER("oscar_crucia"), OSCAR_HIT("oscar_crucia"), OSCAR_FIELD("oscar_crucia", true),
     OSCAR_FIELD_HIT("oscar_crucia"),
     PERSEPHONE_BEAM("persephone"), PERSEPHONE_BURST("persephone"), PERSEPHONE_ROOT("persephone"),
-    PERSEPHONE_THRONE("persephone", true), PERSEPHONE_NIGHT("persephone", true), PERSEPHONE_SLASH_WARN("persephone", true),
+    PERSEPHONE_NIGHT("persephone", true), PERSEPHONE_SLASH_WARN("persephone", true),
     PERSEPHONE_SLASH("persephone"), PERSEPHONE_FINAL_WARN("persephone"), PERSEPHONE_FINAL("persephone"),
     NAZAR_TENTACLE_WARN("nazar", true), NAZAR_TENTACLE("nazar"), NAZAR_MARK("nazar", true), NAZAR_LINK("nazar"),
     EXPLODE(null), METEOR_WARN(null, true), METEOR_IMPACT(null), BLINK(null), BARRIER(null), HASTE(null, true),

@@ -97,13 +97,12 @@ public final class Persephone extends Fighter {
         });
     }
 
-    // 궁극기 중 밤·왕좌 이펙트
+    // 궁극기 중 밤 이펙트
     @Override
     protected void addEffects(List<Game.EffectView> out, int viewer) {
         if (!has(Status.CHANNELING)) return;
         Battle.Half half = battle.enemyHalf(this);
         out.add(new Game.EffectView(EffectKind.PERSEPHONE_NIGHT, slot, 0, (float) half.top(), Game.FIELD_W,
                 (float) half.bottom(), 0, 0));
-        out.add(new Game.EffectView(EffectKind.PERSEPHONE_THRONE, slot, (float) x(), (float) y(), 0, 0, 0, 0));
     }
 }

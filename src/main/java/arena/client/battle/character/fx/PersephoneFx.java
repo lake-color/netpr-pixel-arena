@@ -8,7 +8,6 @@ import arena.common.Game;
 import java.awt.Graphics2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
-import java.util.List;
 
 // 페르세포네: 장미 빔 + 맞은 자리 꽃·속박 뿌리, 궁극기 왕좌·밤·대각선 참격·마지막 큰 참격
 public final class PersephoneFx extends Fx {
@@ -32,8 +31,8 @@ public final class PersephoneFx extends Fx {
             case PERSEPHONE_SLASH_WARN -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.3 + 0.6 * t, true);
             case PERSEPHONE_SLASH -> slash(g, e);
             case PERSEPHONE_FINAL -> finalSlash(g, e);
-            case PERSEPHONE_THRONE, PERSEPHONE_FINAL_WARN -> {
-                // 왕좌는 캐릭터 뒤에 그림 (throne), 마지막 참격 예고는 밤이 밝아지는 것으로 보임
+            case PERSEPHONE_FINAL_WARN -> {
+                // 마지막 참격 예고는 밤이 밝아지는 것으로 보임 (night)
             }
         }
     }
@@ -114,10 +113,8 @@ public final class PersephoneFx extends Fx {
         g.drawImage(strip.getSubimage(index * w, 0, w, strip.getHeight()), 0, (int) Math.round(cy - 110), Game.FIELD_W, 220, null);
     }
 
-    // 궁극기 중이면 캐릭터 뒤에 왕좌 (캐릭터 칸의 1.25배, 발밑 맞춤)
-    public static void throne(Graphics2D g, List<Game.EffectView> effects, int slot, double cx, int top) {
-        boolean on = effects.stream().anyMatch(v -> v.kind() == EffectKind.PERSEPHONE_THRONE && v.owner() == slot);
-        if (!on) return;
+    // 궁극기 중 캐릭터 뒤 왕좌 (캐릭터 칸의 1.25배, 발밑 맞춤)
+    public static void throne(Graphics2D g, double cx, int top) {
         BufferedImage img = Sprites.cell(DIR + "throne.png", Sprites.CELL, 0);
         int size = 80;
         g.drawImage(img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);

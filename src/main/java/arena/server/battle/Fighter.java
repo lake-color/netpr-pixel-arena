@@ -346,6 +346,6 @@ public abstract class Fighter {
         }
         int shown = shield + (int) value(Status.BARRIER);
         return new Game.PlayerView(slot, info.id(), (float) x, (float) y, hp, info.maxHp(), shown, ids, left, total,
-                has(Status.EMPOWERED), hidden());
+                has(Status.EMPOWERED), hidden(), has(Status.CHANNELING));
     }
 }

@@ -172,7 +172,7 @@ final class Field {
         c.translate(60, 36); // 배경 가운데의 전장(264×552)
         effects.draw(c, state, true, clock);
         for (Game.ProjectileView p : state.projectiles()) effects.projectile(c, p);
-        for (Game.PlayerView p : state.players()) fighter(c, state, p); // 숨은 상대는 목록에 없음
+        for (Game.PlayerView p : state.players()) fighter(c, p); // 숨은 상대는 목록에 없음
         effects.draw(c, state, false, clock);
         flashes(c, now);
         damageNumbers(c, now);
@@ -210,14 +210,14 @@ final class Field {
 
     // 캐릭터: 내 것 = 뒷모습, 상대 = 정면
     // 왕좌 → 캐릭터(숨으면 반투명) → 붉은 실루엣 → 노바 오라 → 닉네임(·상대 체력바)
-    private void fighter(Graphics2D g, Net.State state, Game.PlayerView p) {
+    private void fighter(Graphics2D g, Game.PlayerView p) {
         boolean mine = p.slot() == me;
         double x = Game.viewX(me, p.x());
         double y = Game.viewY(me, p.y());
         Pose pose = pose(p, mine);
         int left = (int) Math.round(x - Sprites.CELL / 2.0);
         int top = (int) Math.round(y + Game.BODY_HALF_H - Sprites.FOOT_Y);
-        PersephoneFx.throne(g, state.effects(), p.slot(), x, top);
+        if (p.channeling()) PersephoneFx.throne(g, x, top);
 
         // 캐릭터 그림 (숨으면 반투명, 맞으면 붉은 실루엣, 노바 오라)
         Composite normal = g.getComposite();
