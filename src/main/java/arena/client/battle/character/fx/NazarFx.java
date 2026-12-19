@@ -27,7 +27,7 @@ final class NazarFx extends Fx {
                 drawOnFeet(g, cell(e, DIR + "tentacle.png", 4 + step), e.x2(), e.y2(), Sprites.CELL, 1);
             }
             case NAZAR_MARK -> drawOnFeet(g, frame(e, DIR + "circle.png", 1), e.x(), e.y(), 34, holdThenFade(e, 0.6, 0.85, 0));
-            default -> stretch(g, Assets.image(DIR + "beam_body.png"), e.x(), e.y(), e.x2(), e.y2(), 22, 0.5); // 실
+            case NAZAR_LINK -> stretch(g, Assets.image(DIR + "beam_body.png"), e.x(), e.y(), e.x2(), e.y2(), 22, 0.5); // 실
         }
     }
 

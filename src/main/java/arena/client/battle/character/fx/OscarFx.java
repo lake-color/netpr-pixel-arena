@@ -33,7 +33,7 @@ final class OscarFx extends Fx {
             case OSCAR_FIELD -> field(g, e);
             case OSCAR_HIT -> drawCentered(g, frame(e, DIR + "shatter.png", 3), e.x(), e.y(), 56, holdThenFade(e, 1, 0.7, 0));
             case OSCAR_FIELD_HIT -> drawOnFeet(g, frame(e, DIR + "eruption.png", 4), e.x(), e.y(), 56, holdThenFade(e, 1, 0.7, 0));
-            default -> laser(g, e);
+            case OSCAR_LASER -> laser(g, e);
         }
     }
 

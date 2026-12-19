@@ -32,7 +32,7 @@ final class RyuheonFx extends Fx {
                 hitLine(g, e, cx, cy, e.x2(), e.y2(), 0.8, false);
                 dagger(g, e, cx, cy, dx, dy);
             }
-            default -> dagger(g, e, e.x(), e.y(), dx, dy); // 날아가는 비도
+            case RYUHEON_DAGGER -> dagger(g, e, e.x(), e.y(), dx, dy); // 날아가는 비도
         }
     }
 

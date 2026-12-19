@@ -32,7 +32,7 @@ public final class PersephoneFx extends Fx {
             case PERSEPHONE_SLASH_WARN -> hitLine(g, e, e.x(), e.y(), e.x2(), e.y2(), 0.3 + 0.6 * t, true);
             case PERSEPHONE_SLASH -> slash(g, e);
             case PERSEPHONE_FINAL -> finalSlash(g, e);
-            default -> {
+            case PERSEPHONE_THRONE, PERSEPHONE_FINAL_WARN -> {
                 // 왕좌는 캐릭터 뒤에 그림 (throne), 마지막 참격 예고는 밤이 밝아지는 것으로 보임
             }
         }
