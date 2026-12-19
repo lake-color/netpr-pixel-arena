@@ -34,9 +34,14 @@ import javax.swing.SwingUtilities;
 // - 이동 4줄 · 기술 4줄: 이름 + 키캡 + '변경'(누른 뒤 다음 키, Esc = 취소)
 // - 겹치는 키는 빨강, 매칭 대기·방·경기 중에는 못 바꿈
 public final class KeyPanel extends JPanel {
-    private static final Action[] ORDER = {Action.UP, Action.LEFT, Action.DOWN, Action.RIGHT,
-            Action.CARD_1, Action.CARD_2, Action.CARD_3, Action.ULTIMATE};
-    private static final String[] LABELS = {"위", "왼쪽", "아래", "오른쪽", "스킬 1", "스킬 2", "스킬 3", "궁극기"};
+    // 키 줄 하나: 행동 + 화면 이름
+    private record Row(Action action, String label) {
+    }
+
+    private static final List<Row> ROWS = List.of(
+            new Row(Action.UP, "위"), new Row(Action.LEFT, "왼쪽"), new Row(Action.DOWN, "아래"), new Row(Action.RIGHT, "오른쪽"),
+            new Row(Action.CARD_1, "스킬 1"), new Row(Action.CARD_2, "스킬 2"), new Row(Action.CARD_3, "스킬 3"),
+            new Row(Action.ULTIMATE, "궁극기"));
 
     private final App app;
     private final Keys keys;
@@ -59,10 +64,10 @@ public final class KeyPanel extends JPanel {
         k.anchor = GridBagConstraints.WEST;
         k.fill = GridBagConstraints.HORIZONTAL;
         k.gridy = 0;
-        for (int i = 0; i < ORDER.length; i++) {
+        for (int i = 0; i < ROWS.size(); i++) {
             if (i == 0) addWide(heading("move"), k, new Insets(0, 0, 4, 4));
             if (i == 4) addWide(heading("skill"), k, new Insets(12, 0, 4, 4));
-            addKeyRow(i, k);
+            addKeyRow(ROWS.get(i), k);
         }
 
         // 아래: 초기화 버튼, 안내 글자
@@ -90,11 +95,11 @@ public final class KeyPanel extends JPanel {
     }
 
     // 키 한 줄: 행동 이름 | 키캡 | 변경
-    private void addKeyRow(int i, GridBagConstraints k) {
-        Action a = ORDER[i];
+    private void addKeyRow(Row row, GridBagConstraints k) {
+        Action a = row.action();
         k.gridwidth = 1;
         k.insets = new Insets(3, 4, 3, 4);
-        JLabel name = label(LABELS[i], true, 14, Assets.color("text"));
+        JLabel name = label(row.label(), true, 14, Assets.color("text"));
         name.setPreferredSize(new Dimension(64, 30));
         k.gridx = 0;
         k.weightx = 0;
@@ -148,7 +153,8 @@ public final class KeyPanel extends JPanel {
         lockNote.setText(locked ? "매칭 대기·방·경기 중에는 바꿀 수 없습니다." : " ");
 
         // 키 이름 (겹치면 빨강)
-        for (Action a : ORDER) {
+        for (Row row : ROWS) {
+            Action a = row.action();
             if (a == waiting) continue; // "키를 누르세요" 그대로
             JLabel cap = caps.get(a);
             cap.setText(keys.keyName(a));

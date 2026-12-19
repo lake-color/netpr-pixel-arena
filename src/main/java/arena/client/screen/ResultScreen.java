@@ -23,11 +23,12 @@ public final class ResultScreen extends Screen {
     private static final int ROW_H = 102;
     private static final long STAMP_AT_MS = 500;
 
+    // 한 줄에 보여 줄 사람 하나
+    private record Side(String name, String character, int hp, int maxHp) {
+    }
+
     private final String outcome;
-    private final String[] names = new String[2]; // [0] 나, [1] 상대
-    private final String[] characters = new String[2];
-    private final int[] hp = new int[2];
-    private final int[] maxHp = new int[2];
+    private final Side[] sides = new Side[2]; // [0] 나, [1] 상대
     private final long shownAt = System.currentTimeMillis();
 
     // 나·상대 순서로 이름·캐릭터·체력 정리
@@ -37,10 +38,9 @@ public final class ResultScreen extends Screen {
         outcome = result.outcome(me);
         for (int i = 0; i < 2; i++) {
             int slot = i == 0 ? me : 1 - me;
-            names[i] = start.nicknames().get(slot);
-            characters[i] = start.characterIds().get(slot);
-            hp[i] = result.hpLeft().get(slot);
-            maxHp[i] = app.data().character(characters[i]).maxHp();
+            String character = start.characterIds().get(slot);
+            sides[i] = new Side(start.nicknames().get(slot), character, result.hpLeft().get(slot),
+                    app.data().character(character).maxHp());
         }
         button(new Rectangle(124, 870, 280, 50), "result_back", app::backToLobby);
         Assets.play(outcome);
@@ -63,8 +63,8 @@ public final class ResultScreen extends Screen {
     // 한 줄: 구운 바탕 + 얼굴 + 닉네임 + 남은 체력 숫자·막대 (+ 쓰러지면 K.O. 도장)
     private void row(Graphics2D g, int i, int y, double fill, long t) {
         int x = PANEL_X;
-        Draw.fit(g, "ui/result/row/" + outcome + "_" + i + "_" + characters[i] + ".png", x - 1, y - 1, PANEL_W + 3, ROW_H + 3);
-        boolean down = hp[i] <= 0;
+        Draw.fit(g, "ui/result/row/" + outcome + "_" + i + "_" + sides[i].character() + ".png", x - 1, y - 1, PANEL_W + 3, ROW_H + 3);
+        boolean down = sides[i].hp() <= 0;
         int face = ROW_H - 22;
         face(g, i, x + 11, y + 11, face, down, t);
         int textX = x + 11 + face + 16;
@@ -72,7 +72,7 @@ public final class ResultScreen extends Screen {
         int chipW = g.getFontMetrics().stringWidth(i == 0 ? "나" : "상대") + 16; // 구운 칩 뒤
         g.setFont(Assets.font(22, true));
         g.setColor(Assets.color("white"));
-        g.drawString(names[i], textX + chipW + 8, y + 32);
+        g.drawString(sides[i].name(), textX + chipW + 8, y + 32);
         hpBar(g, i, x, y, textX, fill, down);
         if (down && t >= STAMP_AT_MS) { // K.O. 도장: 크게 → 제자리(220ms)
             int frame = (int) Math.min(7, (t - STAMP_AT_MS) * 8 / 220);
@@ -90,7 +90,7 @@ public final class ResultScreen extends Screen {
         f.clip(frame);
         f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         int art = (int) (size * 1.55); // 캐릭터 칸을 크게 키워 얼굴·상반신만 보이게
-        BufferedImage idle = Sprites.frame(characters[i], "front_idle", down ? 0 : t, true, false); // 쓰러지면 첫 장에 멈춤
+        BufferedImage idle = Sprites.frame(sides[i].character(), "front_idle", down ? 0 : t, true, false); // 쓰러지면 첫 장에 멈춤
         f.drawImage(idle, x + (size - art) / 2, y + size - art + 14, art, art, null);
         if (down) {
             f.setColor(Assets.color("black", 120 / 255.0));
@@ -103,8 +103,8 @@ public final class ResultScreen extends Screen {
     private void hpBar(Graphics2D g, int i, int x, int y, int barX, double fill, boolean down) {
         int right = x + PANEL_W - 16;
         g.setFont(Assets.font(15, true));
-        int maxW = g.getFontMetrics().stringWidth(" / " + maxHp[i]);
-        String shown = String.valueOf((int) Math.round(hp[i] * fill));
+        int maxW = g.getFontMetrics().stringWidth(" / " + sides[i].maxHp());
+        String shown = String.valueOf((int) Math.round(sides[i].hp() * fill));
         Color color = Assets.color("white");
         boolean won = i == 0 ? outcome.equals("win") : outcome.equals("lose");
         if (won) color = Assets.color(outcome + "_light");
@@ -114,7 +114,7 @@ public final class ResultScreen extends Screen {
 
         // 체력 막대
         int barY = y + ROW_H - 25;
-        int barW = (int) Math.round((right - barX) * hp[i] / (double) maxHp[i] * fill);
+        int barW = (int) Math.round((right - barX) * sides[i].hp() / (double) sides[i].maxHp() * fill);
         g.setPaint(new GradientPaint(0, barY, Assets.color(outcome + "_light"), 0, barY + 12, Assets.color(outcome + "_mid")));
         g.fillRect(barX, barY, barW, 12);
         g.setColor(Assets.color("white", 110 / 255.0));
