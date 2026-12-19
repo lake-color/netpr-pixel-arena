@@ -188,11 +188,21 @@ public final class Battle {
         warn(kind, owner, x, y, x2, y2, size, ms, null);
     }
 
+    // 한 점에 ms 동안 보여 주는 이펙트 (x2, y2 = x, y)
+    public void effect(EffectKind kind, int owner, double x, double y, double size, double ms) {
+        effect(kind, owner, x, y, x, y, size, ms);
+    }
+
     // 예고 그림을 ms 동안 보여 준 뒤 then(시간은 궁극기 정지 중엔 멈춤)
     public void warn(EffectKind kind, int owner, double x, double y, double x2, double y2, double size, double ms,
                      Runnable then) {
         Game.EffectView look = new Game.EffectView(kind, owner, (float) x, (float) y, (float) x2, (float) y2, (float) size, 0);
         timers.add(new Timer(look, ms, then));
+    }
+
+    // 한 점에 예고를 ms 동안 보여 준 뒤 then
+    public void warn(EffectKind kind, int owner, double x, double y, double size, double ms, Runnable then) {
+        warn(kind, owner, x, y, x, y, size, ms, then);
     }
 
     // ms 뒤 then (안 보이는 지연 처리)

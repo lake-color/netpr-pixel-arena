@@ -39,7 +39,7 @@ public final class Oscar extends Fighter {
         // 적중 판정 및 처리
         if (!Hitbox.line(x1, y1, x2, y2, w, t)) return;
         battle.damage(this, t, s.id(), s.damage(), t.x(), t.y());
-        battle.effect(EffectKind.OSCAR_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 300);
+        battle.effect(EffectKind.OSCAR_HIT, slot, t.x(), t.y(), 0, 300);
     }
 
     // 궁극기: 상대 진영에 역장, tickMs 마다 pulse
@@ -61,6 +61,6 @@ public final class Oscar extends Fighter {
         if (t.hp() <= 0) return; // 상대가 쓰러졌으면 건너뜀
         battle.damage(this, t, u.id(), (int) u.get("tickDamage"), t.x(), t.y());
         t.apply(Status.SLOW, u.get("tickMs") + 50, u.get("slowPercent") / 100);
-        if (!t.hidden()) battle.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
+        if (!t.hidden()) battle.effect(EffectKind.OSCAR_FIELD_HIT, slot, t.x(), t.y(), 0, 400);
     }
 }

@@ -297,7 +297,7 @@ public abstract class Fighter {
     void heal(int amount) {
         int before = hp;
         hp = Math.min(info.maxHp(), hp + amount);
-        battle.effect(EffectKind.HEAL, slot, x, y, x, y, hp - before, 700);
+        battle.effect(EffectKind.HEAL, slot, x, y, hp - before, 700);
     }
 
     // 누르는 방향으로 순간이동 (안 누르면 뒤로), 못 움직이는 중이면 false

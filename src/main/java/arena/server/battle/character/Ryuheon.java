@@ -86,7 +86,7 @@ public final class Ryuheon extends Fighter {
             if (!d.hit && Hitbox.circle(d.x(), d.y(), s.get("radius"), t)) {
                 d.hit = true;
                 battle.damage(this, t, s.id(), s.damage(), d.x(), d.y());
-                battle.effect(EffectKind.RYUHEON_HIT, slot, d.x(), d.y(), d.x(), d.y(), 0, 300);
+                battle.effect(EffectKind.RYUHEON_HIT, slot, d.x(), d.y(), 0, 300);
             }
             if (d.t < 1) continue;
             flying.remove(d);
@@ -118,7 +118,7 @@ public final class Ryuheon extends Fighter {
         double dx = (d.fromX - d.toX) / d.length(); // 돌아오는 방향(길이 1)
         double dy = (d.fromY - d.toY) / d.length();
         battle.effect(EffectKind.RYUHEON_SLASH, slot, t.x(), t.y(), t.x() - dx, t.y() - dy, 0, 300);
-        battle.effect(EffectKind.RYUHEON_HIT, slot, t.x(), t.y(), t.x(), t.y(), 0, 300);
+        battle.effect(EffectKind.RYUHEON_HIT, slot, t.x(), t.y(), 0, 300);
     }
 
     // 궁극기: durationMs 동안 은신
@@ -142,8 +142,8 @@ public final class Ryuheon extends Fighter {
                 double cy = half.top() + half.height() * (row + 0.5) / 3;
                 int cell = row * 3 + col;
                 boolean shuriken = cell == 1 || cell == 3 || cell == 8; // 수리검 칸은 오래 돎
-                if (shuriken) battle.effect(EffectKind.RYUHEON_SHURIKEN, slot, cx, cy, cx, cy, r, 1500);
-                else battle.effect(EffectKind.RYUHEON_STRIKE, slot, cx, cy, cx, cy, r, 450);
+                if (shuriken) battle.effect(EffectKind.RYUHEON_SHURIKEN, slot, cx, cy, r, 1500);
+                else battle.effect(EffectKind.RYUHEON_STRIKE, slot, cx, cy, r, 450);
                 hit |= Hitbox.circle(cx, cy, r, t);
             }
         }

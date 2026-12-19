@@ -21,7 +21,7 @@ public final class Nova extends Fighter {
     protected void basicAttack() {
         Battle.Point aim = battle.targetPoint(this);
         double radius = basicSkill().get("radius") * (1 + ultPercent("basicRadiusPercent")); // 궁극기 중이면 범위 강화
-        battle.warn(EffectKind.NOVA_AIM, slot, aim.x(), aim.y(), aim.x(), aim.y(), radius, basicSkill().get("aimDelayMs"),
+        battle.warn(EffectKind.NOVA_AIM, slot, aim.x(), aim.y(), radius, basicSkill().get("aimDelayMs"),
                 () -> fire(aim, radius));
     }
 

@@ -35,7 +35,7 @@ public final class Persephone extends Fighter {
         if (!Hitbox.rect(bx - half, y(), bx + half, wall, t)) return;
         battle.damage(this, t, s.id(), s.damage(), t.x(), t.y());
         t.apply(Status.ROOT, s.get("rootMs"), 0);
-        battle.effect(EffectKind.PERSEPHONE_BURST, slot, t.x(), t.y(), t.x(), t.y(), 0, 400);
+        battle.effect(EffectKind.PERSEPHONE_BURST, slot, t.x(), t.y(), 0, 400);
     }
 
     // 궁극기: 왕좌·보호막 + 참격 예약 (대각선 slashCount 번 → 마지막 큰 참격)

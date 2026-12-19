@@ -67,7 +67,7 @@ final class Cards {
     private static void explode(Projectile p) {
         Battle battle = p.owner.battle;
         double r = p.skill.get("explodeRadius");
-        battle.effect(EffectKind.EXPLODE, p.owner.slot, p.x, p.y, p.x, p.y, r, 350);
+        battle.effect(EffectKind.EXPLODE, p.owner.slot, p.x, p.y, r, 350);
         Fighter t = battle.opponent(p.owner);
 
         // 적중 판정 및 처리
@@ -79,8 +79,8 @@ final class Cards {
         Battle battle = f.battle;
         Battle.Point p = battle.targetPoint(f);
         double r = s.get("radius");
-        battle.warn(EffectKind.METEOR_WARN, f.slot, p.x(), p.y(), p.x(), p.y(), r, s.get("delayMs"), () -> {
-            battle.effect(EffectKind.METEOR_IMPACT, f.slot, p.x(), p.y(), p.x(), p.y(), r, 450);
+        battle.warn(EffectKind.METEOR_WARN, f.slot, p.x(), p.y(), r, s.get("delayMs"), () -> {
+            battle.effect(EffectKind.METEOR_IMPACT, f.slot, p.x(), p.y(), r, 450);
             Fighter t = battle.opponent(f);
 
             // 적중 판정 및 처리
