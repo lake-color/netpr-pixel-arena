@@ -15,7 +15,7 @@ final class NazarFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         int step = Math.min(3, (int) (e.progress() * 4));
         switch (e.kind()) {
             case NAZAR_TENTACLE_WARN -> { // 마법진 + 촉수가 솟음 (그림 0~3)
@@ -32,7 +32,7 @@ final class NazarFx extends Fx {
     }
 
     // 작은 촉수: 벽 쪽부터 30px 마다 차례로 솟았다 사라짐
-    private void smallTentacles(Graphics2D g, Effect e) {
+    private void smallTentacles(Graphics2D g, ViewEffect e) {
         double len = Math.hypot(e.x2() - e.x(), e.y2() - e.y());
         for (int i = 0; i < (int) (len / 30); i++) {
             double d = (i + 0.5) * 30;

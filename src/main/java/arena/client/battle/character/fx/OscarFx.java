@@ -28,7 +28,7 @@ final class OscarFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         switch (e.kind()) {
             case OSCAR_FIELD -> field(g, e);
             case OSCAR_HIT -> drawCentered(g, frame(e, DIR + "shatter.png", 3), e.x(), e.y(), 56, holdThenFade(e, 1, 0.7, 0));
@@ -38,7 +38,7 @@ final class OscarFx extends Fx {
     }
 
     // 레이저: 늘인 몸통 + 양 끝(발사구·착탄) 그림은 빔과 직각
-    private void laser(Graphics2D g, Effect e) {
+    private void laser(Graphics2D g, ViewEffect e) {
         float alpha = 1 - e.progress() * e.progress();
         double normalX = e.y2() - e.y();
         double normalY = e.x() - e.x2();
@@ -48,7 +48,7 @@ final class OscarFx extends Fx {
     }
 
     // 역장: 남색 바닥 + 큰 마법진 둘이 천천히 돎 + 결정 조각이 시간차로 반짝임, 처음·끝은 서서히
-    private void field(Graphics2D g, Effect e) {
+    private void field(Graphics2D g, ViewEffect e) {
         double left = Math.min(e.x(), e.x2());
         double top = Math.min(e.y(), e.y2());
         double w = Math.abs(e.x2() - e.x());

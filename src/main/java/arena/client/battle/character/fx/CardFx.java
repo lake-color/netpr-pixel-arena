@@ -20,7 +20,7 @@ final class CardFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         double r = e.size();
         double feet = e.y() + Game.BODY_HALF_H;
         float t = e.progress();

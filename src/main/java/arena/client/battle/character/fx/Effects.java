@@ -35,7 +35,7 @@ public final class Effects {
         // 이펙트마다 주인 그림 클래스로
         for (Game.EffectView v : s.effects()) {
             if (v.kind().ground != ground) continue;
-            Fx.Effect e = new Fx.Effect(v.kind(), v.owner(), Game.viewX(me, v.x()), Game.viewY(me, v.y()),
+            Fx.ViewEffect e = new Fx.ViewEffect(v.kind(), v.owner(), Game.viewX(me, v.x()), Game.viewY(me, v.y()),
                     Game.viewX(me, v.x2()), Game.viewY(me, v.y2()), v.size(), v.progress(), v.owner() == me ? "blue" : "red");
             Fx fx = v.kind().owner == null ? card : characters.get(v.kind().owner);
             fx.draw(g, e);

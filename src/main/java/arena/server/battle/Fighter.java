@@ -19,12 +19,12 @@ public abstract class Fighter {
     }
 
     // 기술 칸 하나
-    private static final class Slot {
+    private static final class SkillSlot {
         final Skill skill;
         double left; // 남은 쿨타임(ms)
         double total;
 
-        Slot(Skill skill) {
+        SkillSlot(Skill skill) {
             this.skill = skill;
         }
     }
@@ -45,9 +45,9 @@ public abstract class Fighter {
     public final int slot;
     protected final Battle battle; // 내가 싸우는 전장 (피해·이펙트·지연 처리·상대 찾기)
     public final GameData.Character info;
-    private final Slot basic;
-    private final List<Slot> cards = new ArrayList<>();
-    private final Slot ult;
+    private final SkillSlot basic;
+    private final List<SkillSlot> cards = new ArrayList<>();
+    private final SkillSlot ult;
     private final Map<Status, Applied> statuses = new EnumMap<>(Status.class);
     private double x;
     private double y;
@@ -62,9 +62,9 @@ public abstract class Fighter {
         this.battle = battle;
         this.slot = slot;
         this.info = data.character(loadout.characterId());
-        basic = new Slot(data.skill(info.basic()));
-        for (String id : loadout.cards()) cards.add(new Slot(data.skill(id)));
-        ult = new Slot(data.skill(info.ultimate()));
+        basic = new SkillSlot(data.skill(info.basic()));
+        for (String id : loadout.cards()) cards.add(new SkillSlot(data.skill(id)));
+        ult = new SkillSlot(data.skill(info.ultimate()));
         startCooldown(ult, Math.max(5000, ult.skill.get("startCooldownMs"))); // 궁극기는 빨라도 시작 5초 뒤부터
         x = Game.FIELD_W / 2.0;
         y = slot == 0 ? Game.FIELD_H - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
@@ -194,7 +194,7 @@ public abstract class Fighter {
         move(dtMs / 1000);
         basic.left = Math.max(0, basic.left - dtMs);
         ult.left = Math.max(0, ult.left - dtMs);
-        for (Slot c : cards) c.left = Math.max(0, c.left - dtMs);
+        for (SkillSlot c : cards) c.left = Math.max(0, c.left - dtMs);
         tickCast(dtMs);
         tryBasic();
         for (int i = 0; i < cards.size(); i++) {
@@ -258,7 +258,7 @@ public abstract class Fighter {
         y = Hitbox.clamp(y + dy, minY, maxY);
     }
 
-    private void startCooldown(Slot s, double ms) {
+    private void startCooldown(SkillSlot s, double ms) {
         s.left = ms;
         s.total = ms;
     }
@@ -287,7 +287,7 @@ public abstract class Fighter {
     }
 
     // 카드 사용 (쿨타임이 찼고 쓸 수 있으면)
-    private void tryCard(Slot card) {
+    private void tryCard(SkillSlot card) {
         if (hp <= 0 || card.left > 0 || !Cards.use(this, card.skill)) return;
         startCooldown(card, card.skill.cooldownMs());
         battle.skillUsed(this, card.skill, false);
@@ -331,10 +331,10 @@ public abstract class Fighter {
         List<String> ids = new ArrayList<>();
         List<Integer> left = new ArrayList<>();
         List<Integer> total = new ArrayList<>();
-        List<Slot> order = new ArrayList<>(cards); // HUD 순서: 카드 1~3, 궁극기, 기본 공격
+        List<SkillSlot> order = new ArrayList<>(cards); // HUD 순서: 카드 1~3, 궁극기, 기본 공격
         order.add(ult);
         order.add(basic);
-        for (Slot s : order) {
+        for (SkillSlot s : order) {
             ids.add(s.skill.id());
             left.add((int) Math.ceil(s.left));
             total.add((int) s.total);

@@ -16,7 +16,7 @@ final class RyuheonFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         float t = e.progress();
         double dx = e.x2() - e.x();
         double dy = e.y2() - e.y();
@@ -37,13 +37,13 @@ final class RyuheonFx extends Fx {
     }
 
     // 비도 + 뒤 잔상 (구운 그림 줄 60ms 반복), 칼끝 = 날아가는 방향
-    private void dagger(Graphics2D g, Effect e, double cx, double cy, double dx, double dy) {
+    private void dagger(Graphics2D g, ViewEffect e, double cx, double cy, double dx, double dy) {
         BufferedImage[] frames = Sprites.cells(teamPath(DIR + "dagger_trail.png", e.team()), 0);
         drawRotated(g, frames[(int) (now / 60 % frames.length)], cx, cy, Sprites.CELL + 28, dx, dy, 1);
     }
 
     // 궁극기 9칸 중 하나 (칸 번호 = 행×3+열): 수리검은 오래 돎, 단검(0·4·6) 꽂힘, 나머지 베기
-    private void ultimateCell(Graphics2D g, Effect e) {
+    private void ultimateCell(Graphics2D g, ViewEffect e) {
         double worldX = Game.viewX(me, e.x()); // 화면 좌표를 한 번 더 뒤집으면 서버 좌표
         double worldY = Game.viewY(me, e.y());
         int col = (int) (worldX / (Game.FIELD_W / 3.0));

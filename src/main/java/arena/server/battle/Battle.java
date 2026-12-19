@@ -34,7 +34,7 @@ public final class Battle {
         }
     }
 
-    private record Event(Game.Event event, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
+    private record SentEvent(Game.Event event, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
     }
 
     public static final int DRAW = -1; // winner: 무승부
@@ -45,7 +45,7 @@ public final class Battle {
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<Timer> timers = new ArrayList<>();
     private final List<Cutin> cutins = new ArrayList<>();
-    private final List<Event> events = new ArrayList<>();
+    private final List<SentEvent> events = new ArrayList<>();
     private double freezeLeft;
     private double frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
     private double elapsed;
@@ -139,7 +139,7 @@ public final class Battle {
 
     // 기술 사용 사건, 궁극기면 정지 + 컷인
     public void skillUsed(Fighter f, Skill s, boolean ultimate) {
-        events.add(new Event(new Game.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
+        events.add(new SentEvent(new Game.Event(Game.EventType.SKILL_USED, f.slot, s.id(), (float) f.x(), (float) f.y()),
                 f.hidden()));
         if (!ultimate) return;
         freezeLeft = Game.ULT_FREEZE_MS; // 둘 다 쓰면 다시 채움
@@ -154,7 +154,7 @@ public final class Battle {
         if (dealt <= 0) return;
         to.takeDamage(dealt);
         Game.EventType type = to.hp() <= 0 ? Game.EventType.DEFEATED : Game.EventType.HIT;
-        events.add(new Event(new Game.Event(type, to.slot, skillId, (float) x, (float) y), false));
+        events.add(new SentEvent(new Game.Event(type, to.slot, skillId, (float) x, (float) y), false));
     }
 
     // 카드 투사체 하나 띄우기 (Cards 가 부름)
@@ -249,7 +249,7 @@ public final class Battle {
 
         // 이번 틱 사건 (숨은 쪽 기술은 본인에게만)
         List<Game.Event> seen = new ArrayList<>();
-        for (Event e : events) {
+        for (SentEvent e : events) {
             if (!e.secret() || e.event().slot() == viewer) seen.add(e.event());
         }
         return new Net.State(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts, seen);

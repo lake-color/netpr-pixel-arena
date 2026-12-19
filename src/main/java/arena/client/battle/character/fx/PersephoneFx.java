@@ -19,7 +19,7 @@ public final class PersephoneFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         float t = e.progress();
         switch (e.kind()) {
             case PERSEPHONE_BEAM -> {
@@ -63,7 +63,7 @@ public final class PersephoneFx extends Fx {
     }
 
     // 밤: 상대 진영을 덮고, 마지막 참격 예고 동안 밝아짐
-    private void night(Graphics2D g, Effect e) {
+    private void night(Graphics2D g, ViewEffect e) {
         float bright = 0;
         for (Game.EffectView v : snap.effects()) {
             if (v.kind() == EffectKind.PERSEPHONE_FINAL_WARN && v.owner() == e.owner()) bright = v.progress();
@@ -80,7 +80,7 @@ public final class PersephoneFx extends Fx {
     }
 
     // 대각선 참격 (slash_1~3: 나타남·가득·사라짐): 덩굴 띠(약 24px)를 판정 폭에 맞게 키우고 길이만큼 이어 붙임
-    private void slash(Graphics2D g, Effect e) {
+    private void slash(Graphics2D g, ViewEffect e) {
         float t = e.progress();
         int stage = 3;
         if (t < 0.65f) stage = 2;
@@ -106,7 +106,7 @@ public final class PersephoneFx extends Fx {
     }
 
     // 마지막 큰 참격: 구운 18장 (한 장 = 전장 폭 × 220)
-    private void finalSlash(Graphics2D g, Effect e) {
+    private void finalSlash(Graphics2D g, ViewEffect e) {
         BufferedImage strip = Assets.image(teamPath(DIR + "final.png", e.team()));
         int w = strip.getWidth() / 18;
         int index = Math.min(17, (int) (e.progress() * 18));

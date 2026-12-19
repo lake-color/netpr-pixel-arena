@@ -15,7 +15,7 @@ import java.awt.image.BufferedImage;
 // - 그림 줄(가로로 칸이 이어진 PNG)에서 진행도에 맞는 칸을 골라 그림
 abstract class Fx {
     // 이펙트 하나를 내 화면 좌표로 바꾼 것. progress 0 → 1, team = blue(내 것)·red(상대 것)
-    record Effect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size,
+    record ViewEffect(EffectKind kind, int owner, double x, double y, double x2, double y2, double size,
                   float progress, String team) {
     }
 
@@ -28,7 +28,7 @@ abstract class Fx {
     }
 
     // 이펙트 하나 그리기 (종류는 e.kind)
-    abstract void draw(Graphics2D g, Effect e);
+    abstract void draw(Graphics2D g, ViewEffect e);
 
     // "a/b.png" → "a/b_blue.png"
     static String teamPath(String path, String team) {
@@ -36,22 +36,22 @@ abstract class Fx {
     }
 
     // 주인 색 이름 (colors.properties): 내 것 mine, 상대 것 enemy
-    static String ownerColor(Effect e) {
+    static String ownerColor(ViewEffect e) {
         return e.team().equals("blue") ? "mine" : "enemy";
     }
 
     // 주인 색 그림 줄의 index 번째 64px 칸
-    static BufferedImage cell(Effect e, String path, int index) {
+    static BufferedImage cell(ViewEffect e, String path, int index) {
         return Sprites.cell(teamPath(path, e.team()), Sprites.CELL, index);
     }
 
     // 주인 색 그림 줄에서 진행도에 맞는 칸: 앞 count 칸을 진행도 0 → 1 동안 넘김
-    static BufferedImage frame(Effect e, String path, int count) {
+    static BufferedImage frame(ViewEffect e, String path, int count) {
         return byProgress(Sprites.cells(teamPath(path, e.team()), 0), e.progress(), count);
     }
 
     // 그림 줄 전체를 진행도 0 → 1 동안 넘김
-    static BufferedImage frame(Effect e, String path) {
+    static BufferedImage frame(ViewEffect e, String path) {
         BufferedImage[] frames = Sprites.cells(teamPath(path, e.team()), 0);
         return byProgress(frames, e.progress(), frames.length);
     }
@@ -69,7 +69,7 @@ abstract class Fx {
 
     // 주인 캐릭터 그림(64×64) 안의 한 점(총구·손끝)을 전장 좌표로, 뒷모습·정면 좌표가 다름
     // 주인이 숨어서 안 보이면 서버가 보낸 시작점
-    Point2D ownerPoint(Effect e, int backX, int backY, int frontX, int frontY) {
+    Point2D ownerPoint(ViewEffect e, int backX, int backY, int frontX, int frontY) {
         Game.PlayerView p = snap.player(e.owner());
         if (p == null) return new Point2D.Double(e.x(), e.y());
         boolean back = e.owner() == me;
@@ -79,7 +79,7 @@ abstract class Fx {
     }
 
     // 진행도 fadeStart 까지 alpha 유지, 그 뒤 끝까지 endAlpha 로 줄어듦
-    static double holdThenFade(Effect e, double alpha, double fadeStart, double endAlpha) {
+    static double holdThenFade(ViewEffect e, double alpha, double fadeStart, double endAlpha) {
         float t = e.progress();
         return t < fadeStart ? alpha : endAlpha + (alpha - endAlpha) * (1 - t) / (1 - fadeStart);
     }
@@ -115,7 +115,7 @@ abstract class Fx {
     }
 
     // 판정 띠 (류헌 피격선·페르세포네 참격 예고): 옅은 띠 + 위아래 주인 색 선 + 가운데 붉은 선 (dashed = 점선)
-    static void hitLine(Graphics2D g, Effect e, double x1, double y1, double x2, double y2, double alpha, boolean dashed) {
+    static void hitLine(Graphics2D g, ViewEffect e, double x1, double y1, double x2, double y2, double alpha, boolean dashed) {
         int len = (int) Math.round(Math.hypot(x2 - x1, y2 - y1));
         int half = (int) Math.round(e.size() / 2);
         Graphics2D c = (Graphics2D) g.create();

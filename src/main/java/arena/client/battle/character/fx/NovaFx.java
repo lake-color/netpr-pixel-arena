@@ -15,7 +15,7 @@ public final class NovaFx extends Fx {
     }
 
     @Override
-    void draw(Graphics2D g, Effect e) {
+    void draw(Graphics2D g, ViewEffect e) {
         double r = e.size();
         float t = e.progress();
         switch (e.kind()) {
