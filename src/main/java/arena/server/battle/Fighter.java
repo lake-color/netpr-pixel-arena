@@ -89,6 +89,10 @@ public abstract class Fighter {
     protected void addEffects(List<Game.EffectView> out, int viewer) {
     }
 
+    // 매 틱, 지연 처리(타이머)가 끝난 뒤 불림 (류헌 비도 이동). 궁극기 정지 중엔 안 불림
+    protected void update(double dtMs) {
+    }
+
     public double x() {
         return x;
     }

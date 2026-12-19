@@ -93,6 +93,7 @@ public final class Battle {
             timers.remove(t);
             if (t.done != null) t.done.run();
         }
+        for (Fighter f : fighters) f.update(dtMs);
 
         // 투사체 이동·적중, 승패 판정
         projectiles.removeIf(p -> !p.tick(dtMs / 1000));

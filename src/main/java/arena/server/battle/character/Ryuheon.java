@@ -60,18 +60,16 @@ public final class Ryuheon extends Fighter {
         return Double.MAX_VALUE;
     }
 
-    // 비도 count 개를 부채꼴로 던지고 fly 호출 (매 틱 이동)
+    // 비도 count 개를 부채꼴로 던짐 (이동은 update 에서 매 틱)
     @Override
     protected void basicAttack() {
         GameData.Skill s = basicSkill();
         int count = (int) s.get("count");
         double spread = Math.toRadians(s.get("spreadDegrees"));
-        boolean flyLoopRunning = !flying.isEmpty();
         for (int i = 0; i < count; i++) {
             double a = fanAngle(i, count, spread);
             flying.add(new Dagger(handX(s.get("muzzleX")), y(), a));
         }
-        if (!flyLoopRunning) battle.later(0, () -> fly()); // 이미 fly 가 돌고 있으면 새 비도도 거기서 같이 움직임
     }
 
     // 기본공격 동작: 매 틱 비도 이동, 맞으면 피해, 벽에 닿으면 stick
@@ -92,7 +90,12 @@ public final class Ryuheon extends Fighter {
             flying.remove(d);
             stick(d);
         }
-        if (!flying.isEmpty()) battle.later(1000.0 / Game.TICK_RATE, () -> fly());
+    }
+
+    // 매 틱 날아가는 비도 이동
+    @Override
+    protected void update(double dtMs) {
+        if (!flying.isEmpty()) fly();
     }
 
     // 박힘(stuckMs) → 피격선 예고(lineMs) → 돌아옴
