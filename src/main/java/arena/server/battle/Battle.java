@@ -50,6 +50,7 @@ public final class Battle {
     private double frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
     private double elapsed;
     private int winner = IN_PROGRESS; // 이긴 슬롯 또는 DRAW·IN_PROGRESS
+    private String reason; // 끝난 까닭 (예: "시간 종료", "닉네임 기권"), null = 아직
 
     public Battle(GameData data, Net.Loadout a, Net.Loadout b, long seed) {
         this.random = new Random(seed);
@@ -109,15 +110,21 @@ public final class Battle {
     // 승패 판정: 쓰러짐 → 시간 종료(체력 많은 쪽, 같으면 무승부)
     private void checkFinish() {
         int bottomHp = fighters[Game.BOTTOM].hp(), topHp = fighters[Game.TOP].hp();
-        if (bottomHp <= 0 && topHp <= 0) winner = DRAW;
-        else if (bottomHp <= 0) winner = Game.TOP;
-        else if (topHp <= 0) winner = Game.BOTTOM;
-        else if (elapsed >= Game.MATCH_MS) winner = bottomHp == topHp ? DRAW : bottomHp > topHp ? Game.BOTTOM : Game.TOP;
+        if (bottomHp <= 0 && topHp <= 0) end(DRAW, "동시에 쓰러짐");
+        else if (bottomHp <= 0) end(Game.TOP, "체력 0으로 쓰러짐");
+        else if (topHp <= 0) end(Game.BOTTOM, "체력 0으로 쓰러짐");
+        else if (elapsed >= Game.MATCH_MS) end(bottomHp == topHp ? DRAW : bottomHp > topHp ? Game.BOTTOM : Game.TOP, "시간 종료");
     }
 
-    // 기권·끊김
-    public void forfeit(int loser) {
-        winner = 1 - loser;
+    // 경기 끝: 이긴 쪽과 까닭을 정함
+    private void end(int winner, String reason) {
+        this.winner = winner;
+        this.reason = reason;
+    }
+
+    // 기권·끊김 (이미 끝났으면 무시), why = 결과 화면에 보일 까닭
+    public void forfeit(int loser, String why) {
+        if (!finished()) end(1 - loser, why);
     }
 
     public boolean finished() {
@@ -126,6 +133,10 @@ public final class Battle {
 
     public int winner() {
         return winner;
+    }
+
+    public String reason() {
+        return reason;
     }
 
     // 남은 체력 [BOTTOM, TOP]

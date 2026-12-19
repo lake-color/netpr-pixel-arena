@@ -13,7 +13,6 @@ final class Match {
     private final Lobby.Player[] players;
     private final Battle battle;
     private final Runnable onEnd; // 끝나면 Lobby 에 알림
-    private String reason; // 끝난 까닭, null = 아직
 
     Match(GameData data, Lobby.Player a, Lobby.Player b, Runnable onEnd) {
         players = new Lobby.Player[]{a, b};
@@ -41,11 +40,9 @@ final class Match {
         battle.input(slot(p), keys);
     }
 
-    // 기권·끊김: 상대 승
+    // 기권·끊김: 상대 승, 까닭 = "닉네임 기권", "닉네임 연결 끊김"
     synchronized void forfeit(Lobby.Player p, String why) {
-        if (battle.finished()) return;
-        reason = p.nickname + " " + why; // "닉네임 기권", "닉네임 연결 끊김"
-        battle.forfeit(slot(p));
+        battle.forfeit(slot(p), p.nickname + " " + why);
     }
 
     // 경기 스레드: 시작 연출 동안 기다린 뒤 60Hz 로 tick, 끝나면 결과
@@ -81,23 +78,14 @@ final class Match {
     private synchronized boolean tick() {
         battle.tick(1000.0 / Game.TICK_RATE);
         for (int i = 0; i < 2; i++) players[i].conn.send(battle.state(i));
-        if (battle.finished() && reason == null) reason = finishReason();
         return battle.finished();
-    }
-
-    // 끝난 이유
-    private String finishReason() {
-        List<Integer> hp = battle.hpLeft();
-        if (hp.get(0) <= 0 && hp.get(1) <= 0) return "동시에 쓰러짐";
-        if (hp.get(0) <= 0 || hp.get(1) <= 0) return "체력 0으로 쓰러짐";
-        return "시간 종료";
     }
 
     // 결과 보내고 로비에 알림
     private void end() {
-        Net.Result result = new Net.Result(battle.winner(), reason, battle.hpLeft());
+        Net.Result result = new Net.Result(battle.winner(), battle.reason(), battle.hpLeft());
         for (Lobby.Player p : players) p.conn.send(result);
         onEnd.run();
-        Server.log("경기 끝 " + (battle.winner() == Battle.DRAW ? "무승부" : players[battle.winner()].nickname + " 승") + " (" + reason + ") 체력 " + battle.hpLeft());
+        Server.log("경기 끝 " + (battle.winner() == Battle.DRAW ? "무승부" : players[battle.winner()].nickname + " 승") + " (" + battle.reason() + ") 체력 " + battle.hpLeft());
     }
 }
