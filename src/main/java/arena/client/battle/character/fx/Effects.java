@@ -49,7 +49,7 @@ public final class Effects {
     // 카드 투사체: 원래 크기, 그림 위쪽 = 날아가는 방향
     public void projectile(Graphics2D g, Game.ProjectileView p) {
         GameData.Skill skill = data.skill(p.skillId());
-        BufferedImage img = card.loopFrame(Fx.teamPath(skill.text("projectile"), p.owner() == me));
+        BufferedImage img = card.loopFrame(Fx.teamPath(p.owner() == me, skill.text("projectile")));
         int flip = Game.sign(me); // 슬롯 1 화면은 위아래·좌우가 뒤집힘
         DrawImage.rotated(g, img, Game.viewX(me, p.x()), Game.viewY(me, p.y()), img.getWidth(), p.vx() * flip, p.vy() * flip, 1);
     }

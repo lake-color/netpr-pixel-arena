@@ -32,13 +32,13 @@ abstract class Fx {
     abstract void draw(Graphics2D g, ViewEffect e);
 
     // 주인 색 그림 경로: "a/b.png" → 내 것 "a/b_blue.png", 상대 것 "a/b_red.png"
-    static String teamPath(String path, boolean mine) {
+    static String teamPath(boolean mine, String path) {
         return path.replace(".png", mine ? "_blue.png" : "_red.png");
     }
 
     // 이 이펙트 주인 색의 그림 경로
     static String teamPath(ViewEffect e, String path) {
-        return teamPath(path, e.mine());
+        return teamPath(e.mine(), path);
     }
 
     // 주인 색 이름 (colors.properties): 내 것 mine, 상대 것 enemy

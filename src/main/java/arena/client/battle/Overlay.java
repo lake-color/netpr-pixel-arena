@@ -133,8 +133,7 @@ final class Overlay {
 
     // 가운데서 양옆으로 펼쳐지는 리본(open 0 → 1) + 글자
     private static void ribbon(Graphics2D g, String text, Color color, double y, double open) {
-        g.setFont(Assets.font(17, true));
-        int width = (int) ((g.getFontMetrics().stringWidth(text) + 44) * open);
+        int width = (int) ((g.getFontMetrics(Assets.font(17, true)).stringWidth(text) + 44) * open);
         int cy = (int) y;
         int left = W / 2 - width / 2;
         int right = W / 2 + width / 2;
