@@ -67,7 +67,7 @@ public final class GameData {
         cardIds = list(cardFile, "cards");
         for (String id : cardIds) skills.put(id, new Skill(id, cardFile, "card." + id + "."));
         characterIds = list(characterFile, "characters");
-        for (String id : characterIds) characters.put(id, character(characterFile, id));
+        for (String id : characterIds) characters.put(id, readCharacter(characterFile, id));
     }
 
     // 데이터 파일 세 개를 읽어 만듦
@@ -81,7 +81,7 @@ public final class GameData {
     }
 
     // 캐릭터 한 명 읽기
-    private static Character character(Properties p, String id) {
+    private static Character readCharacter(Properties p, String id) {
         String k = "character." + id + ".";
         int maxHp = Integer.parseInt(p.getProperty(k + "maxHp"));
         double moveSpeed = Double.parseDouble(p.getProperty(k + "moveSpeed"));

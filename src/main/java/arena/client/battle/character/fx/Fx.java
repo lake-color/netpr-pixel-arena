@@ -7,6 +7,7 @@ import arena.common.EffectKind;
 import arena.common.Game;
 import arena.common.Net;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 
@@ -70,6 +71,15 @@ abstract class Fx {
     BufferedImage looping(String path) {
         BufferedImage[] frames = Sprites.cells(path, 0);
         return frames[(int) (Math.floorMod(now, 80L * frames.length) / 80)];
+    }
+
+    // 두 점을 모서리로 하는 칸 (역장·밤), 슬롯 1 화면은 뒤집혀서 어느 점이 왼쪽 위인지 다름
+    static Rectangle area(ViewEffect e) {
+        int left = (int) Math.round(Math.min(e.x(), e.x2()));
+        int top = (int) Math.round(Math.min(e.y(), e.y2()));
+        int w = (int) Math.round(Math.abs(e.x2() - e.x()));
+        int h = (int) Math.round(Math.abs(e.y2() - e.y()));
+        return new Rectangle(left, top, w, h);
     }
 
     // 주인 캐릭터 그림(64×64) 안의 한 점(총구·손끝)을 전장 좌표로, 뒷모습·정면 좌표가 다름

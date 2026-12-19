@@ -31,7 +31,6 @@ public final class Nazar extends Fighter {
 
     // 기본공격 동작: 상대 벽부터 고정한 자리까지 촉수
     private void strike(Battle.Point p, double wall, double w) {
-        if (hp() <= 0) return;
         GameData.Skill s = basicSkill();
         battle.effect(EffectKind.NAZAR_TENTACLE, slot, p.x(), wall, p.x(), p.y(), w, 350);
         Fighter t = battle.opponent(this);

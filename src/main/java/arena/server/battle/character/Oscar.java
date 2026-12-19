@@ -49,7 +49,7 @@ public final class Oscar extends Fighter {
         Battle.Half half = battle.enemyHalf(this);
         battle.effect(EffectKind.OSCAR_FIELD, slot, 0, half.top(), Game.FIELD_W, half.bottom(), 0, u.get("durationMs")); // 진행도 0 → 1
         int ticks = (int) (u.get("durationMs") / u.get("tickMs"));
-        for (int i = 1; i <= ticks; i++) battle.later(i * u.get("tickMs"), () -> pulse());
+        for (int i = 1; i <= ticks; i++) battle.later(i * u.get("tickMs"), this::pulse);
     }
 
     // 역장 지속 중 1틱 분량 처리

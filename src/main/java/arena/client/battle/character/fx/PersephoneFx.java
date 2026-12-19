@@ -6,6 +6,7 @@ import arena.client.ui.Sprites;
 import arena.common.EffectKind;
 import arena.common.Game;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 
@@ -67,15 +68,12 @@ public final class PersephoneFx extends Fx {
         for (Game.EffectView v : snap.effects()) {
             if (v.kind() == EffectKind.PERSEPHONE_FINAL_WARN && v.owner() == e.owner()) bright = v.progress();
         }
-        int left = (int) Math.round(Math.min(e.x(), e.x2()));
-        int top = (int) Math.round(Math.min(e.y(), e.y2()));
-        int w = (int) Math.round(Math.abs(e.x2() - e.x()));
-        int h = (int) Math.round(Math.abs(e.y2() - e.y()));
+        Rectangle area = area(e);
         g.setColor(Assets.color("night", 215 * (1 - bright) / 255.0));
-        g.fillRect(left, top, w, h);
+        g.fill(area);
         if (bright <= 0) return;
         g.setColor(Assets.color("night_light", 150 * bright / 255.0));
-        g.fillRect(left, top, w, h);
+        g.fill(area);
     }
 
     // 대각선 참격 (slash_1~3: 나타남·가득·사라짐): 덩굴 띠(약 24px)를 판정 폭에 맞게 키우고 길이만큼 이어 붙임

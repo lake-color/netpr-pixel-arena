@@ -5,6 +5,7 @@ import arena.client.ui.Sprites;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -49,23 +50,22 @@ final class OscarFx extends Fx {
 
     // 역장: 남색 바닥 + 큰 마법진 둘이 천천히 돎 + 결정 조각이 시간차로 반짝임, 처음·끝은 서서히
     private void field(Graphics2D g, ViewEffect e) {
-        double left = Math.min(e.x(), e.x2());
-        double top = Math.min(e.y(), e.y2());
-        double w = Math.abs(e.x2() - e.x());
-        double h = Math.abs(e.y2() - e.y());
-        double cx = left + w / 2;
-        double cy = top + h / 2;
+        Rectangle area = area(e);
+        double w = area.width;
+        double h = area.height;
+        double cx = area.getCenterX();
+        double cy = area.getCenterY();
         float t = e.progress();
         double fade = Math.min(1, Math.min(t / 0.06, (1 - t) / 0.1)); // 처음 6% 동안 나타나고 마지막 10% 동안 사라짐
 
         // 바닥
         g.setPaint(new RadialGradientPaint((float) cx, (float) cy, (float) Math.max(w, h) * 0.7f, new float[]{0f, 1f},
                 new Color[]{Assets.color("field_center", 90 * fade / 255.0), Assets.color("field_edge2", 150 * fade / 255.0)}));
-        g.fillRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
+        g.fill(area);
 
         // 마법진 둘 (반대로 돎)
         Graphics2D c = (Graphics2D) g.create();
-        c.clipRect((int) Math.round(left), (int) Math.round(top), (int) Math.round(w), (int) Math.round(h));
+        c.clip(area);
         double pulse = 0.5 + 0.5 * Math.sin(now / 500.0);
         double size = Math.max(w, h) * 1.05;
         double spin = now / 9000.0; // 9초에 1라디안
@@ -80,7 +80,7 @@ final class OscarFx extends Fx {
             double alpha = Math.max(0, Math.sin(phase * Math.PI * 2)) * 0.85 * fade;
             if (alpha <= 0) continue;
             BufferedImage img = Assets.image(DIR + "field_glint_" + glint.color() + ".png");
-            drawCentered(c, img, left + w * glint.x(), top + h * glint.y() - phase * 10, 36, alpha);
+            drawCentered(c, img, area.x + w * glint.x(), area.y + h * glint.y() - phase * 10, 36, alpha);
         }
         c.dispose();
     }

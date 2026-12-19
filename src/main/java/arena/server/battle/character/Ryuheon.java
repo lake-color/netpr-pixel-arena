@@ -95,7 +95,7 @@ public final class Ryuheon extends Fighter {
     // 매 틱 날아가는 비도 이동
     @Override
     protected void update(double dtMs) {
-        if (!flying.isEmpty()) fly(dtMs);
+        fly(dtMs);
     }
 
     // 박힘(stuckMs) → 피격선 예고(lineMs) → 돌아옴

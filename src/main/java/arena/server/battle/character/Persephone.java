@@ -46,9 +46,9 @@ public final class Persephone extends Fighter {
         setShield((int) u.get("shield"));
         double first = u.get("firstSlashDelayMs");
         int count = (int) u.get("slashCount");
-        for (int i = 0; i < count; i++) battle.later(first + i * u.get("slashIntervalMs"), () -> slash());
+        for (int i = 0; i < count; i++) battle.later(first + i * u.get("slashIntervalMs"), this::slash);
         double finalAt = first + (count - 1) * u.get("slashIntervalMs") + u.get("slashWarnMs") + u.get("finalDelayMs");
-        battle.later(finalAt, () -> finalSlash());
+        battle.later(finalAt, this::finalSlash);
     }
 
     // 그 순간 상대 자리를 지나는 대각선(좌우 벽을 잇고 상대 진영 안), 예고 뒤 벤다

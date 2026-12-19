@@ -27,7 +27,6 @@ public final class Nova extends Fighter {
 
     // 기본공격 동작: 총구에서 조준선까지 레이저 + 원 범위 피해
     private void fire(Battle.Point aim, double radius) {
-        if (hp() <= 0) return;
         double gunY = y() + forward() * Game.BODY_HALF_H;
         EffectKind blast = has(Status.EMPOWERED) ? EffectKind.NOVA_BLAST_EMPOWERED : EffectKind.NOVA_BLAST;
         battle.effect(EffectKind.NOVA_LASER, slot, x(), gunY, aim.x(), aim.y(), 0, 300);

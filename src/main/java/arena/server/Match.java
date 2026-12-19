@@ -32,7 +32,7 @@ final class Match {
     }
 
     private int slot(Lobby.Player p) {
-        return players[0] == p ? 0 : 1;
+        return players[Game.BOTTOM] == p ? Game.BOTTOM : Game.TOP;
     }
 
     // 키 입력 전달

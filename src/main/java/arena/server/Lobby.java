@@ -93,7 +93,7 @@ public final class Lobby {
         String nick = name == null ? "" : name.strip();
         String error = null;
         if (nick.isEmpty()) error = "닉네임을 입력해 주세요.";
-        else if (nick.length() > MAX_NICKNAME) error = "닉네임은 " + MAX_NICKNAME + "자까지 쓸 수 있습니다.";
+        else if (nick.codePointCount(0, nick.length()) > MAX_NICKNAME) error = "닉네임은 " + MAX_NICKNAME + "자까지 쓸 수 있습니다.";
         else if (online.stream().anyMatch(o -> o != p && nick.equals(o.nickname))) error = "이미 접속 중인 닉네임입니다.";
         if (error != null) {
             p.conn.send(new Net.Error(error));

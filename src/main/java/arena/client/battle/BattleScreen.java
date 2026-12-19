@@ -8,6 +8,7 @@ import arena.client.ui.Draw;
 import arena.common.Game;
 import arena.common.Net;
 import java.awt.Graphics2D;
+import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -32,6 +33,7 @@ public final class BattleScreen extends Screen {
     private long sentAt;
     private boolean escHeld;
     private boolean askingSurrender;
+    private JDialog surrenderDialog; // 떠 있는 기권 확인 창 (경기가 끝나면 닫음)
     private int soundedStep; // 소리 낸 시작 연출 단계
     private long soundedSecond = -1; // 소리 낸 마지막 5초 초읽기
     private Net.Result result;
@@ -77,6 +79,7 @@ public final class BattleScreen extends Screen {
     public void onResult(Net.Result r) {
         result = r;
         endAt = now();
+        if (surrenderDialog != null) surrenderDialog.dispose();
         if (knockedOut()) field.shake(endAt, 9);
     }
 
@@ -111,7 +114,8 @@ public final class BattleScreen extends Screen {
         playCountdown(now);
         sendKeys(now);
         boolean esc = keys.isHeld(Keys.ESC);
-        if (esc && !escHeld && !askingSurrender) askSurrender();
+        boolean focused = SwingUtilities.getWindowAncestor(this).isFocused(); // 한 PC 에 창 둘이면 ESC 는 둘 다 받음
+        if (esc && !escHeld && !askingSurrender && focused) askSurrender();
         escHeld = esc;
     }
 
@@ -133,9 +137,10 @@ public final class BattleScreen extends Screen {
         soundedSecond = second;
     }
 
-    // 누른 키가 바뀌면 바로, 그대로여도 0.1초마다 다시 보냄
+    // 누른 키가 바뀌면 바로, 그대로여도 0.1초마다 다시 보냄 (시작 연출 중·기권 확인 중엔 안 누른 것으로)
     private void sendKeys(long now) {
-        int pressed = askingSurrender ? 0 : keys.pressedActions();
+        boolean fighting = overlay.introStep(now) == 5;
+        int pressed = fighting && !askingSurrender ? keys.pressedActions() : 0;
         if (pressed == sentKeys && now - sentAt <= 100) return;
         sentKeys = pressed;
         sentAt = now;
@@ -146,10 +151,14 @@ public final class BattleScreen extends Screen {
     private void askSurrender() {
         askingSurrender = true;
         SwingUtilities.invokeLater(() -> {
-            int answer = JOptionPane.showConfirmDialog(this, "기권하면 패배로 기록됩니다. 경기를 나갈까요?", "기권",
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+            JOptionPane pane = new JOptionPane("기권하면 패배로 기록됩니다. 경기를 나갈까요?", JOptionPane.WARNING_MESSAGE,
+                    JOptionPane.OK_CANCEL_OPTION);
+            surrenderDialog = pane.createDialog(this, "기권");
+            surrenderDialog.setVisible(true); // 닫힐 때까지 기다림
+            surrenderDialog = null;
             askingSurrender = false;
-            if (answer == JOptionPane.OK_OPTION && result == null) app.surrender();
+            boolean ok = Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue());
+            if (ok && result == null) app.surrender();
         });
     }
 
