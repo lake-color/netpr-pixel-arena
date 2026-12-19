@@ -137,7 +137,7 @@ public final class RoomScreen extends Screen {
             Net.RoomPlayer p = inside.players().get(i);
             boolean me = p.nickname().equals(app.settings().nickname());
             DrawImage.at(g, "characters/" + p.characterId() + "/illust.png", x, 215, 224, 280);
-            DrawText.plain(g, p.nickname(), cx, 527, Assets.font(17, true), me ? Assets.color("gold") : Assets.color("text"), DrawText.CENTER);
+            DrawText.plain(g, p.nickname(), cx, 527, Assets.font(17, true), Assets.color(me ? "gold" : "text"), DrawText.CENTER);
             String role = (i == 0 ? "방장 · " : "") + app.data().character(p.characterId()).name();
             DrawText.plain(g, role, cx, 549, Assets.font(12, false), Assets.color("sub"), DrawText.CENTER);
             if (p.ready()) DrawText.chip(g, "준비 완료", cx, 568, Assets.font(11, false), Assets.color("green"), Assets.color("green_bg"), Assets.color("green_edge"));

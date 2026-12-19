@@ -59,7 +59,7 @@ final class Hud {
             double pop = Math.max(0, (timeLeftMs % 1000) / 1000.0 - 0.6) / 0.4; // 바뀐 직후 1 → 0.4초 뒤 0
             size = (int) Math.round(14 + 4 * pop);
         }
-        Color color = seconds <= 30 ? Assets.color("warn") : Assets.color("white");
+        Color color = Assets.color(seconds <= 30 ? "warn" : "white");
         String text = String.format("%d:%02d", seconds / 60, seconds % 60);
         DrawText.shadowed(g, text, BattleScreen.W - PAD - TIME_W / 2, HP_Y + HP_H - 3, color, size, DrawText.CENTER);
     }
@@ -107,7 +107,7 @@ final class Hud {
 
         // 아이콘 (쿨타임 중엔 흐리게)
         Polygon shape = DrawImage.chamfer(x, y, w, h, 5);
-        Graphics2D art = DrawImage.withAlpha(g, ready ? 0.95f : 0.35f);
+        Graphics2D art = DrawImage.withAlpha(g, ready ? 0.95 : 0.35);
         art.clip(shape);
         DrawImage.fit(art, data.skill(id).text("icon"), x + 2, y + 2, w - 4, h - 15);
         art.dispose();
@@ -146,7 +146,7 @@ final class Hud {
         int w = Math.max(13, textW + 6);
         g.setColor(Assets.color("key_back", 220 / 255.0));
         g.fillRect(x, y, w, 12);
-        DrawText.plain(g, key, x + (w - textW) / 2, y + 9, font, ult ? Assets.color("gold") : Assets.color("key_text"), DrawText.LEFT);
+        DrawText.plain(g, key, x + (w - textW) / 2, y + 9, font, Assets.color(ult ? "gold" : "key_text"), DrawText.LEFT);
     }
 
     // 위 가운데 상대 체력(판·막대 바탕 = 구운 foe_bar.png), foe = null 이면 숨음

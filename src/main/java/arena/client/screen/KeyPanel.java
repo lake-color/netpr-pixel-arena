@@ -159,12 +159,12 @@ public final class KeyPanel extends JPanel {
             if (a == waiting) continue; // "키를 누르세요" 그대로
             JLabel cap = entry.getValue();
             cap.setText(keys.keyName(a));
-            cap.setForeground(keys.duplicated(a) ? Assets.color("warn") : Assets.color("text"));
+            cap.setForeground(Assets.color(keys.duplicated(a) ? "warn" : "text"));
         }
 
         // 충돌 안내
         boolean clash = keys.anyDuplicated();
-        status.setForeground(clash ? Assets.color("warn") : Assets.color("muted"));
+        status.setForeground(Assets.color(clash ? "warn" : "muted"));
         status.setText(clash ? "같은 키를 쓰는 행동이 있습니다 (빨간색)." : "키 충돌 없음");
         repaint();
     }

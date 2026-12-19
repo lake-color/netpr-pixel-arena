@@ -230,7 +230,7 @@ final class Field {
         DrawImage.at(g, Sprites.motionFrame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), false), left, top, size, size, p.hidden() ? 0.4 : 1);
         long sinceHit = clock - motions[p.slot()].hitAt;
         if (sinceHit < RED_MS) { // 같은 동작의 붉은 실루엣을 겹쳐 사라지게
-            double alpha = 0.75f * (1 - sinceHit / (float) RED_MS);
+            double alpha = 0.75 * (1 - sinceHit / (double) RED_MS);
             DrawImage.at(g, Sprites.motionFrame(p.characterId(), pose.sheet(), pose.ms(), pose.loop(), true), left, top, size, size, alpha);
         }
         if (p.empowered()) NovaFx.aura(g, clock, mine, left, top);
