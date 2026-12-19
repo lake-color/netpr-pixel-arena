@@ -138,20 +138,19 @@ public abstract class Screen extends JComponent {
         return Math.min(getWidth() / (double) canvasW, getHeight() / (double) canvasH);
     }
 
-    // 캔버스 사각형 → 창 좌표 (캔버스 위에 얹는 글자 입력 칸 자리)
-    private Rectangle toWindow(Rectangle r) {
-        double s = scale();
-        double ox = (getWidth() - canvasW * s) / 2;
-        double oy = (getHeight() - canvasH * s) / 2;
-        return new Rectangle((int) (ox + r.x * s), (int) (oy + r.y * s), (int) (r.width * s), (int) (r.height * s));
+    // 캔버스를 창 가운데 놓을 때 왼쪽·위 여백 (창 좌표)
+    private double offsetX() {
+        return (getWidth() - canvasW * scale()) / 2;
+    }
+
+    private double offsetY() {
+        return (getHeight() - canvasH * scale()) / 2;
     }
 
     // 마우스 위치 → 캔버스 좌표
     private Point toCanvas(MouseEvent e) {
         double s = scale();
-        int x = (int) ((e.getX() - (getWidth() - canvasW * s) / 2) / s);
-        int y = (int) ((e.getY() - (getHeight() - canvasH * s) / 2) / s);
-        return new Point(x, y);
+        return new Point((int) ((e.getX() - offsetX()) / s), (int) ((e.getY() - offsetY()) / s));
     }
 
     // 캔버스를 창 크기에 맞게 키워 그림
@@ -161,7 +160,7 @@ public abstract class Screen extends JComponent {
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, getWidth(), getHeight());
         double s = scale();
-        g.translate((getWidth() - canvasW * s) / 2, (getHeight() - canvasH * s) / 2);
+        g.translate(offsetX(), offsetY());
         g.scale(s, s);
         g.clipRect(0, 0, canvasW, canvasH);
         Object interpolation = pixelArt ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BICUBIC;
@@ -188,7 +187,9 @@ public abstract class Screen extends JComponent {
 
     // 글자 입력 칸을 캔버스 사각형 자리에 놓고 칸 높이에 맞는 글꼴 (자식의 doLayout 에서 부름)
     protected void placeField(JTextField f, Rectangle canvas) {
-        Rectangle r = toWindow(canvas);
+        double s = scale();
+        Rectangle r = new Rectangle((int) (offsetX() + canvas.x * s), (int) (offsetY() + canvas.y * s),
+                (int) (canvas.width * s), (int) (canvas.height * s));
         f.setBounds(r);
         f.setFont(Assets.font(Math.max(8, r.height * 2 / 5), false));
     }
