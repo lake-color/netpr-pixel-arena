@@ -30,19 +30,14 @@ abstract class Fx {
     // 이펙트 하나 그리기 (종류는 e.kind)
     abstract void draw(Graphics2D g, ViewEffect e);
 
-    // "a/b.png" → "a/b_blue.png"
-    static String teamPath(String path, String team) {
-        return path.replace(".png", "_" + team + ".png");
-    }
-
-    // 내 것 = "blue", 상대 것 = "red" (그림 파일 뒤에 붙는 색 이름)
-    static String team(boolean mine) {
-        return mine ? "blue" : "red";
+    // 주인 색 그림 경로: "a/b.png" → 내 것 "a/b_blue.png", 상대 것 "a/b_red.png"
+    static String teamPath(String path, boolean mine) {
+        return path.replace(".png", mine ? "_blue.png" : "_red.png");
     }
 
     // 이 이펙트 주인 색의 그림 경로
     static String teamPath(ViewEffect e, String path) {
-        return teamPath(path, team(e.mine()));
+        return teamPath(path, e.mine());
     }
 
     // 주인 색 이름 (colors.properties): 내 것 mine, 상대 것 enemy

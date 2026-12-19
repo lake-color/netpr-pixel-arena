@@ -6,9 +6,9 @@ import arena.client.screen.KeyPanel;
 import arena.client.screen.MatchScreen;
 import arena.client.screen.ResultScreen;
 import arena.client.screen.RoomScreen;
+import arena.client.screen.Screen;
 import arena.client.screen.TitleScreen;
 import arena.client.ui.Assets;
-import arena.client.screen.Screen;
 import arena.common.GameData;
 import arena.common.Net;
 import java.awt.CardLayout;
@@ -27,8 +27,9 @@ import javax.swing.Timer;
 // - 화면 바꾸기
 // - 화면 → 서버 요청, 서버 메시지 → 화면
 public final class App {
-    private final GameData data = GameData.load();
     private static ServerSocket firstWindowPort; // 1P 창이 꺼질 때까지 쥐고 있음 (놓으면 GC 가 닫아 다음 창도 1P 가 됨)
+
+    private final GameData data = GameData.load();
     private final Settings settings = new Settings(data);
     private final ClientNet net = new ClientNet();
 
@@ -232,9 +233,7 @@ public final class App {
                 if (current == title) title.showError(e.text());
                 else showToast(e.text());
             }
-            case Net.Queued q -> {
-                matchScreen.onQueue(q.waiting());
-            }
+            case Net.Queued q -> matchScreen.onQueue(q.waiting());
             case Net.RoomList r -> roomScreen.onRoomList(r.rooms());
             case Net.Room r -> {
                 roomScreen.onRoomState(r.room());

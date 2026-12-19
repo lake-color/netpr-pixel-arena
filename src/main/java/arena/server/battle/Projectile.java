@@ -27,7 +27,9 @@ final class Projectile {
     boolean tick(double dt) {
         Fighter target = owner.battle.opponent(owner);
         if (skill.id().equals("homing_orb") && !target.hidden()) turnToward(target, dt); // 추적 구체
-        x += vx * dt; y += vy * dt; traveled += Math.hypot(vx, vy) * dt;
+        x += vx * dt;
+        y += vy * dt;
+        traveled += Math.hypot(vx, vy) * dt;
 
         // 적중 및 소멸 처리
         if (Hitbox.circle(x, y, skill.get("radius"), target)) {

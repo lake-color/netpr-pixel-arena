@@ -2,8 +2,8 @@ package arena.client.battle;
 
 import arena.client.App;
 import arena.client.Keys;
-import arena.client.ui.Assets;
 import arena.client.screen.Screen;
+import arena.client.ui.Assets;
 import arena.client.ui.Draw;
 import arena.common.Game;
 import arena.common.Net;

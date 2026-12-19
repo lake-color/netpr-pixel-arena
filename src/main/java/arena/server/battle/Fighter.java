@@ -67,7 +67,7 @@ public abstract class Fighter {
         ult = new SkillSlot(data.skill(info.ultimate()));
         startCooldown(ult, Math.max(5000, ult.skill.get("startCooldownMs"))); // 궁극기는 빨라도 시작 5초 뒤부터
         x = Game.FIELD_W / 2.0;
-        y = slot == 0 ? Game.FIELD_H - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
+        y = slot == Game.BOTTOM ? Game.FIELD_H - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
         hp = info.maxHp();
     }
 
@@ -85,7 +85,7 @@ public abstract class Fighter {
     protected void statusEnded(Status s) {
     }
 
-    // 늘 떠 있는 이펙트 (밤·왕좌, 실, 날아가는 비도)
+    // 늘 떠 있는 이펙트 (페르세포네 밤, 나자르 실, 날아가는 비도)
     protected void addEffects(List<Game.EffectView> out, int viewer) {
     }
 
@@ -261,8 +261,8 @@ public abstract class Fighter {
     // 자기 진영 안에서만
     void push(double dx, double dy) {
         double half = Game.FIELD_H / 2.0;
-        double minY = slot == 0 ? half + Game.BODY_HALF_H : Game.BODY_HALF_H;
-        double maxY = slot == 0 ? Game.FIELD_H - Game.BODY_HALF_H : half - Game.BODY_HALF_H;
+        double minY = slot == Game.BOTTOM ? half + Game.BODY_HALF_H : Game.BODY_HALF_H;
+        double maxY = slot == Game.BOTTOM ? Game.FIELD_H - Game.BODY_HALF_H : half - Game.BODY_HALF_H;
         x = Hitbox.clamp(x + dx, Game.BODY_HALF_W, Game.FIELD_W - Game.BODY_HALF_W);
         y = Hitbox.clamp(y + dy, minY, maxY);
     }

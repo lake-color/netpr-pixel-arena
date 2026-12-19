@@ -72,11 +72,11 @@ public final class Ryuheon extends Fighter {
         }
     }
 
-    // 기본공격 동작: 매 틱 비도 이동, 맞으면 피해, 벽에 닿으면 stick
-    private void fly() {
+    // 기본공격 동작: dtMs 만큼 비도 이동, 맞으면 피해, 벽에 닿으면 stick
+    private void fly(double dtMs) {
         GameData.Skill s = basicSkill();
         Fighter t = battle.opponent(this);
-        double step = s.get("speed") / Game.TICK_RATE;
+        double step = s.get("speed") * dtMs / 1000;
         for (Dagger d : List.copyOf(flying)) {
             d.t = Math.min(1, d.t + step / d.length());
 
@@ -95,7 +95,7 @@ public final class Ryuheon extends Fighter {
     // 매 틱 날아가는 비도 이동
     @Override
     protected void update(double dtMs) {
-        if (!flying.isEmpty()) fly();
+        if (!flying.isEmpty()) fly(dtMs);
     }
 
     // 박힘(stuckMs) → 피격선 예고(lineMs) → 돌아옴

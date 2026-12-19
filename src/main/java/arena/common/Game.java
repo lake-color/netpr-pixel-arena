@@ -48,16 +48,16 @@ public final class Game {
 
     // 슬롯 0 = 1, 슬롯 1 = -1: 슬롯 1 은 화면이 뒤집혀 있어서 방향 값에 곱해 씀
     public static int sign(int slot) {
-        return slot == 0 ? 1 : -1;
+        return slot == BOTTOM ? 1 : -1;
     }
 
     // 월드 좌표 → 내 화면 좌표 (슬롯 1 은 뒤집음)
     public static double viewX(int me, double x) {
-        return me == 0 ? x : FIELD_W - x;
+        return me == BOTTOM ? x : FIELD_W - x;
     }
 
     public static double viewY(int me, double y) {
-        return me == 0 ? y : FIELD_H - y;
+        return me == BOTTOM ? y : FIELD_H - y;
     }
 
     // channeling = 페르세포네 궁극기 중(왕좌)
