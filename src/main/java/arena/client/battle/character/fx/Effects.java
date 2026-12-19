@@ -5,6 +5,8 @@ import arena.common.GameData;
 import arena.common.Net;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 // 서버가 보낸 이펙트·투사체를 주인 캐릭터의 그림 클래스에 넘김 (전장 좌표, 내 쪽이 아래)
@@ -14,6 +16,7 @@ public final class Effects {
     private final GameData data;
     private final Fx card;
     private final Map<String, Fx> characters; // 캐릭터 id → 그 캐릭터 이펙트
+    private final List<Fx> all; // card + 캐릭터 이펙트 전부 (매 프레임 상태를 넣음)
 
     public Effects(int me, GameData data) {
         this.me = me;
@@ -21,13 +24,13 @@ public final class Effects {
         card = new CardFx(me, data);
         characters = Map.of("nova", new NovaFx(me), "ryuheon", new RyuheonFx(me), "oscar_crucia", new OscarFx(me),
                 "persephone", new PersephoneFx(me), "nazar", new NazarFx(me));
+        all = new ArrayList<>(characters.values());
+        all.add(card);
     }
 
     // ground = 바닥(캐릭터 아래) 이펙트만, 아니면 캐릭터 위 이펙트만. now = 동작 시계
     public void draw(Graphics2D g, Net.State s, boolean ground, long now) {
-        card.snap = s;
-        card.now = now;
-        for (Fx f : characters.values()) {
+        for (Fx f : all) {
             f.snap = s;
             f.now = now;
         }
