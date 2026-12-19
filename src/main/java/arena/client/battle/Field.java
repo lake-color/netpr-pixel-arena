@@ -75,10 +75,14 @@ final class Field {
         this.effects = new Effects(me, data);
     }
 
-    // 매 프레임: 동작 시계 진행, 다 보여 준 원·숫자 지우기
-    void tick(boolean frozen, long now) {
+    // 매 프레임: 동작 시계 진행, 체력 막대 뒤 깎인 자리 줄이기, 다 보여 준 원·숫자 지우기 (s = null 이면 아직 상태 없음)
+    void tick(Net.State s, long now) {
+        boolean frozen = s != null && s.freezeLeftMs() > 0;
         if (lastNow >= 0 && !frozen) clock += now - lastNow;
         lastNow = now;
+        if (s != null) {
+            for (Game.PlayerView p : s.players()) shrinkTrail(motions[p.slot()], Hud.ratio(p.hp(), p.maxHp()), now);
+        }
         flashes.removeIf(f -> now - f.at() > FLASH_MS);
         numbers.removeIf(n -> now - n.at() > NUMBER_MS);
     }
@@ -150,11 +154,14 @@ final class Field {
     }
 
     // 체력 막대 뒤 깎인 자리: 잠깐 머문 뒤 실제 체력까지 줄어듦
-    double hpTrail(int slot, double ratio, long now) {
-        Motion m = motions[slot];
+    private static void shrinkTrail(Motion m, double ratio, long now) {
         if (m.hpTrail < ratio) m.hpTrail = ratio;
         else if (now > m.hpTrailHoldUntil) m.hpTrail = Math.max(ratio, m.hpTrail - 0.012);
-        return m.hpTrail;
+    }
+
+    // 체력 막대 뒤 깎인 자리(비율)
+    double hpTrail(int slot) {
+        return motions[slot].hpTrail;
     }
 
     // 전장 그리기 (맞으면 화면 흔들림)

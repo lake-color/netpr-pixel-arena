@@ -36,7 +36,7 @@ public final class RoomScreen extends Screen {
         refresh = button(new Rectangle(24, 872, 156, 44), "refresh", app::refreshRooms);
         create = button(new Rectangle(186, 872, 156, 44), "create", this::create);
         join = button(new Rectangle(348, 872, 156, 44), "join", () -> app.joinRoom(selectedId));
-        ready = button(new Rectangle(30, 760, 468, 62), "ready", app::toggleReady);
+        ready = button(new Rectangle(30, 760, 468, 62), "ready", () -> app.setReady(!ready()));
         leave = button(new Rectangle(30, 834, 468, 52), "leave", app::leaveRoom);
         nameField.setVisible(false);
         nameField.addActionListener(e -> create()); // Enter
@@ -79,7 +79,7 @@ public final class RoomScreen extends Screen {
     }
 
     // 방 안에서 내 준비 상태
-    public boolean ready() {
+    private boolean ready() {
         return inside != null && inside.players().stream().anyMatch(p -> p.nickname().equals(app.settings().nickname()) && p.ready());
     }
 

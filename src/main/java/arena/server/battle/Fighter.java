@@ -65,7 +65,7 @@ public abstract class Fighter {
         basic = new SkillSlot(data.skill(info.basic()));
         for (String id : loadout.cards()) cards.add(new SkillSlot(data.skill(id)));
         ult = new SkillSlot(data.skill(info.ultimate()));
-        startCooldown(ult, Math.max(5000, ult.skill.get("startCooldownMs"))); // 궁극기는 빨라도 시작 5초 뒤부터
+        startCooldown(ult, Game.ULT_START_COOLDOWN_MS);
         x = Game.FIELD_W / 2.0;
         y = slot == Game.BOTTOM ? Game.FIELD_H - Game.SPAWN_MARGIN : Game.SPAWN_MARGIN;
         hp = info.maxHp();

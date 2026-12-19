@@ -109,7 +109,7 @@ final class Hud {
         Graphics2D art = (Graphics2D) g.create();
         art.clip(shape);
         art.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, ready ? 0.95f : 0.35f));
-        Draw.fit(art, data.skill(id).icon(), x + 2, y + 2, w - 4, h - 15);
+        Draw.fit(art, data.skill(id).text("icon"), x + 2, y + 2, w - 4, h - 15);
         art.dispose();
         if (!ready) { // 남은 비율만큼 12시부터 덮은 그림자
             Graphics2D c = (Graphics2D) g.create();
@@ -178,8 +178,8 @@ final class Hud {
         g.drawRect(bx, barY, bw - 1, barH - 1);
     }
 
-    // v / max 를 0~1 로
+    // v / max 비율 (체력·보호막 막대 길이)
     static double ratio(int v, int max) {
-        return Math.max(0, Math.min(1, v / (double) max));
+        return v / (double) max;
     }
 }

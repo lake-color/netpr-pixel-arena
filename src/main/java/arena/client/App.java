@@ -182,8 +182,8 @@ public final class App {
         if (keysOk()) net.send(new Net.RoomJoin(id, settings.loadout()));
     }
 
-    public void toggleReady() {
-        net.send(new Net.RoomReady(!roomScreen.ready()));
+    public void setReady(boolean ready) {
+        net.send(new Net.RoomReady(ready));
     }
 
     public void leaveRoom() {

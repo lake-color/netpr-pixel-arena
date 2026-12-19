@@ -90,7 +90,7 @@ public final class CardScreen extends Screen {
         }
         String id = cardAt(shown);
         Draw.image(g, "ui/cards/detail/" + id + ".png", 22, 847, 484, 22);
-        String[] lines = app.data().skill(id).description().split("\n");
+        String[] lines = app.data().skill(id).text("description").split("\n");
         Draw.text(g, lines[0], 26, 886, Assets.font(13, false), Assets.color("text"), Draw.LEFT);
         if (lines.length > 1) Draw.text(g, lines[1], 26, 909, Assets.font(12, false), Assets.color("sub"), Draw.LEFT);
     }

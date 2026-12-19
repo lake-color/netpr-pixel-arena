@@ -26,18 +26,6 @@ public final class GameData {
             return value == null ? 0 : Double.parseDouble(value);
         }
 
-        public String description() {
-            return text("description");
-        }
-
-        public String icon() {
-            return text("icon");
-        }
-
-        public String projectile() {
-            return text("projectile");
-        }
-
         // #RRGGBB (카드만)
         public int color() {
             return Integer.parseInt(text("color").substring(1), 16);

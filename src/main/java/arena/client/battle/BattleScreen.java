@@ -32,8 +32,7 @@ public final class BattleScreen extends Screen {
     private int sentKeys = -1;
     private long sentAt;
     private boolean escHeld;
-    private boolean askingSurrender;
-    private JDialog surrenderDialog; // 떠 있는 기권 확인 창 (경기가 끝나면 닫음)
+    private JDialog surrenderDialog; // 떠 있는 기권 확인 창, null = 없음 (경기가 끝나면 닫음)
     private int soundedStep; // 소리 낸 시작 연출 단계
     private long soundedSecond = -1; // 소리 낸 마지막 5초 초읽기
     private Net.Result result;
@@ -106,7 +105,7 @@ public final class BattleScreen extends Screen {
     @Override
     public void frame() {
         long now = now();
-        field.tick(state != null && state.freezeLeftMs() > 0, now);
+        field.tick(state, now);
         if (result != null) {
             if (now - endAt >= endHoldMs() + END_FADE_MS) app.showResult(start, result);
             return;
@@ -115,7 +114,7 @@ public final class BattleScreen extends Screen {
         sendKeys(now);
         boolean esc = keys.isHeld(Keys.ESC);
         boolean focused = SwingUtilities.getWindowAncestor(this).isFocused(); // 한 PC 에 창 둘이면 ESC 는 둘 다 받음
-        if (esc && !escHeld && !askingSurrender && focused) askSurrender();
+        if (esc && !escHeld && surrenderDialog == null && focused) askSurrender();
         escHeld = esc;
     }
 
@@ -140,7 +139,7 @@ public final class BattleScreen extends Screen {
     // 누른 키가 바뀌면 바로, 그대로여도 0.1초마다 다시 보냄 (시작 연출 중·기권 확인 중엔 안 누른 것으로)
     private void sendKeys(long now) {
         boolean fighting = overlay.introStep(now) == 5;
-        int pressed = fighting && !askingSurrender ? keys.pressedActions() : 0;
+        int pressed = fighting && surrenderDialog == null ? keys.pressedActions() : 0;
         if (pressed == sentKeys && now - sentAt <= 100) return;
         sentKeys = pressed;
         sentAt = now;
@@ -149,14 +148,12 @@ public final class BattleScreen extends Screen {
 
     // ESC = 기권 확인 창
     private void askSurrender() {
-        askingSurrender = true;
+        JOptionPane pane = new JOptionPane("기권하면 패배로 기록됩니다. 경기를 나갈까요?", JOptionPane.WARNING_MESSAGE,
+                JOptionPane.OK_CANCEL_OPTION);
+        surrenderDialog = pane.createDialog(this, "기권");
         SwingUtilities.invokeLater(() -> {
-            JOptionPane pane = new JOptionPane("기권하면 패배로 기록됩니다. 경기를 나갈까요?", JOptionPane.WARNING_MESSAGE,
-                    JOptionPane.OK_CANCEL_OPTION);
-            surrenderDialog = pane.createDialog(this, "기권");
             surrenderDialog.setVisible(true); // 닫힐 때까지 기다림
             surrenderDialog = null;
-            askingSurrender = false;
             boolean ok = Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue());
             if (ok && result == null) app.surrender();
         });
@@ -176,8 +173,7 @@ public final class BattleScreen extends Screen {
         Game.PlayerView mine = state.player(me);
         Graphics2D bottom = (Graphics2D) g.create();
         bottom.translate(0, ARENA_H);
-        double myTrail = field.hpTrail(me, Hud.ratio(mine.hp(), mine.maxHp()), now);
-        hud.draw(bottom, mine, state.timeLeftMs(), myTrail);
+        hud.draw(bottom, mine, state.timeLeftMs(), field.hpTrail(me));
         bottom.dispose();
 
         // 덮는 연출: 붉은 가장자리 → 컷인 → 상대 체력바 → 시작·끝
@@ -185,8 +181,7 @@ public final class BattleScreen extends Screen {
         if (!state.cutins().isEmpty()) overlay.ultimate(g, state);
         if (overlay.introStep(now) == 5) {
             Game.PlayerView foe = state.player(1 - me); // 숨었으면 null
-            double trail = foe == null ? 0 : field.hpTrail(1 - me, Hud.ratio(foe.hp(), foe.maxHp()), now);
-            Hud.foeBar(g, start.nicknames().get(1 - me), foe, trail);
+            Hud.foeBar(g, start.nicknames().get(1 - me), foe, field.hpTrail(1 - me));
         }
         overlay.intro(g, now);
         if (result != null) drawEnd(g, now);

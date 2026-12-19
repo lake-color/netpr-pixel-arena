@@ -89,11 +89,6 @@ public final class Keys {
         startHook();
     }
 
-    // 키 이름 (모르는 키는 16진수)
-    public static String keyName(int key) {
-        return NAMES.getOrDefault(key, String.format("키 %X", key));
-    }
-
     // HUD 용 짧은 이름(넘버패드 0 → Num0)
     public String shortName(Action a) {
         return keyName(a).replace("넘버패드 ", "Num").replace("왼쪽 ", "").replace("오른쪽 ", "");
@@ -103,8 +98,10 @@ public final class Keys {
         return boundKeys[a.ordinal()];
     }
 
+    // 행동에 묶인 키 이름 (모르는 키는 16진수)
     public String keyName(Action a) {
-        return keyName(keyOf(a));
+        int key = keyOf(a);
+        return NAMES.getOrDefault(key, String.format("키 %X", key));
     }
 
     // 행동 키 바꾸고 저장

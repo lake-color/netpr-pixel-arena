@@ -72,8 +72,9 @@ public final class Ryuheon extends Fighter {
         }
     }
 
-    // 기본공격 동작: dtMs 만큼 비도 이동, 맞으면 피해, 벽에 닿으면 stick
-    private void fly(double dtMs) {
+    // 기본공격 동작(매 틱): dtMs 만큼 비도 이동, 맞으면 피해, 벽에 닿으면 stick
+    @Override
+    protected void update(double dtMs) {
         GameData.Skill s = basicSkill();
         Fighter t = battle.opponent(this);
         double step = s.get("speed") * dtMs / 1000;
@@ -90,12 +91,6 @@ public final class Ryuheon extends Fighter {
             flying.remove(d);
             stick(d);
         }
-    }
-
-    // 매 틱 날아가는 비도 이동
-    @Override
-    protected void update(double dtMs) {
-        fly(dtMs);
     }
 
     // 박힘(stuckMs) → 피격선 예고(lineMs) → 돌아옴

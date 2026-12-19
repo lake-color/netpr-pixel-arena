@@ -15,6 +15,7 @@ public final class Game {
     public static final int MATCH_MS = 180_000;
     public static final int INTRO_MS = 7500; // 매칭 완료 1.5초 + 컷인 2초 + READY·3·2·1
     public static final int ULT_FREEZE_MS = 2000;
+    public static final int ULT_START_COOLDOWN_MS = 5000; // 대전 시작 직후 궁극기 쿨타임
     public static final int CARD_SLOTS = 3; // 덱 카드 수(스킬 1·2·3)
     public static final int FIELD_W = 264;
     public static final int FIELD_H = 552;

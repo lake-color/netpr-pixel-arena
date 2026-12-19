@@ -6,7 +6,6 @@ import arena.common.GameData;
 import arena.common.Net;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.prefs.Preferences;
 
@@ -40,7 +39,7 @@ public final class Settings {
 
     // 덱 3장 (바꾸기는 putCard 로만)
     public List<String> deck() {
-        return Collections.unmodifiableList(deck);
+        return deck;
     }
 
     // 서버가 확정해 준 닉네임
