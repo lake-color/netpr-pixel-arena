@@ -71,6 +71,7 @@ public final class App {
     }
 
     public static void main(String[] args) {
+        System.setProperty("sun.java2d.d3d", "false"); // 윈도우 Direct3D 로 그리면 로비 판 색이 프레임마다 번쩍임
         int player = isFirstWindow() ? 0 : 1; // 첫번째 창 1P, 두번째 창 2P
         SwingUtilities.invokeLater(() -> new App(player)); // 게임 클라이언트 생성
     }

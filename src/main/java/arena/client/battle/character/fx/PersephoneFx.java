@@ -113,10 +113,10 @@ public final class PersephoneFx extends Fx {
         g.drawImage(strip.getSubimage(index * w, 0, w, strip.getHeight()), 0, (int) Math.round(cy - 110), Game.FIELD_W, 220, null);
     }
 
-    // 궁극기 중 캐릭터 뒤 왕좌 (캐릭터 칸의 1.25배, 발밑 맞춤)
+    // 궁극기 중 캐릭터 뒤 왕좌 (캐릭터 칸의 1.25배, 발밑 맞춤), 그림이 반투명해서 두 번 겹쳐 진하게
     public static void throne(Graphics2D g, double cx, int top) {
         BufferedImage img = Sprites.cell(DIR + "throne.png", Sprites.CELL, 0);
         int size = 80;
-        g.drawImage(img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
+        for (int i = 0; i < 2; i++) g.drawImage(img, (int) Math.round(cx - size / 2.0), top + Sprites.CELL - size + 4, size, size, null);
     }
 }
