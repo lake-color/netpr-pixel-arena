@@ -21,6 +21,8 @@ public final class Game {
     public static final int BODY_HALF_W = 12; // 판정 몸통 24×38
     public static final int BODY_HALF_H = 19;
     public static final int SPAWN_MARGIN = 64;
+    public static final int BOTTOM = 0; // 슬롯 번호: 전장 아래쪽
+    public static final int TOP = 1; // 슬롯 번호: 전장 위쪽
     public static final List<String> ARENAS = List.of("temple", "astral_sanctum", "frost_citadel", "lava_fortress", "moss_ruins");
     public static final double MOVE_SPEED_SCALE = 1.5;
 

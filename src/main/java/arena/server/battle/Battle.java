@@ -37,6 +37,9 @@ public final class Battle {
     private record Event(Game.Event event, boolean secret) { // secret = 숨은 캐릭터의 기술(상대에겐 안 보냄)
     }
 
+    public static final int DRAW = -1; // winner: 무승부
+    private static final int IN_PROGRESS = -2; // winner: 아직 안 끝남
+
     public final Random random;
     private final Fighter[] fighters;
     private final List<Projectile> projectiles = new ArrayList<>();
@@ -46,11 +49,11 @@ public final class Battle {
     private double freezeLeft;
     private int frozenMs; // 궁극기 정지로 흐른 시간 합 (컷인이 뜬 뒤 지난 시간 계산용)
     private double elapsed;
-    private int winner = -2; // -2 = 진행 중, -1 = 무승부
+    private int winner = IN_PROGRESS; // 이긴 슬롯 또는 DRAW·IN_PROGRESS
 
     public Battle(GameData data, Net.Loadout a, Net.Loadout b, long seed) {
         this.random = new Random(seed);
-        fighters = new Fighter[]{create(data, 0, a), create(data, 1, b)};
+        fighters = new Fighter[]{create(data, Game.BOTTOM, a), create(data, Game.TOP, b)};
     }
 
     // 캐릭터 id → 캐릭터 클래스
@@ -64,24 +67,8 @@ public final class Battle {
         };
     }
 
-    public Fighter opponent(Fighter f) {
-        return fighters[1 - f.slot];
-    }
-
     public void input(int slot, int keys) {
         fighters[slot].input(keys);
-    }
-
-    public boolean finished() {
-        return winner != -2;
-    }
-
-    public int winner() {
-        return winner;
-    }
-
-    public int timeLeftMs() {
-        return (int) Math.max(0, Game.MATCH_MS - elapsed);
     }
 
     // 한 틱 진행 (궁극기 정지 중이면 정지 처리만)
@@ -121,16 +108,33 @@ public final class Battle {
 
     // 승패 판정: 쓰러짐 → 시간 종료(체력 많은 쪽, 같으면 무승부)
     private void checkFinish() {
-        int hp0 = fighters[0].hp(), hp1 = fighters[1].hp();
-        if (hp0 <= 0 && hp1 <= 0) winner = -1;
-        else if (hp0 <= 0) winner = 1;
-        else if (hp1 <= 0) winner = 0;
-        else if (elapsed >= Game.MATCH_MS) winner = hp0 == hp1 ? -1 : hp0 > hp1 ? 0 : 1;
+        int bottomHp = fighters[Game.BOTTOM].hp(), topHp = fighters[Game.TOP].hp();
+        if (bottomHp <= 0 && topHp <= 0) winner = DRAW;
+        else if (bottomHp <= 0) winner = Game.TOP;
+        else if (topHp <= 0) winner = Game.BOTTOM;
+        else if (elapsed >= Game.MATCH_MS) winner = bottomHp == topHp ? DRAW : bottomHp > topHp ? Game.BOTTOM : Game.TOP;
     }
 
     // 기권·끊김
     public void forfeit(int loser) {
         winner = 1 - loser;
+    }
+
+    public boolean finished() {
+        return winner != IN_PROGRESS;
+    }
+
+    public int winner() {
+        return winner;
+    }
+
+    // 남은 체력 [BOTTOM, TOP]
+    public List<Integer> hpLeft() {
+        return List.of(fighters[Game.BOTTOM].hp(), fighters[Game.TOP].hp());
+    }
+
+    public int timeLeftMs() {
+        return (int) Math.max(0, Game.MATCH_MS - elapsed);
     }
 
     // 기술 사용 사건, 궁극기면 정지 + 컷인
@@ -140,6 +144,22 @@ public final class Battle {
         if (!ultimate) return;
         freezeLeft = Game.ULT_FREEZE_MS; // 둘 다 쓰면 다시 채움
         cutins.add(new Cutin(f.slot, frozenMs));
+    }
+
+    // 피해 처리 순서: 받는 피해 증가 → 나자르 실 감소 → 결계·보호막·체력 깎기 (0 이하면 맞은 표시 없음)
+    public void damage(Fighter from, Fighter to, String skillId, int amount, double x, double y) {
+        if (to.hp() <= 0) return;
+        int dealt = (int) Math.round(amount * (1 + to.value(Status.VULNERABLE)));
+        dealt = to.incoming(from, skillId, dealt);
+        if (dealt <= 0) return;
+        to.takeDamage(dealt);
+        Game.EventType type = to.hp() <= 0 ? Game.EventType.DEFEATED : Game.EventType.HIT;
+        events.add(new Event(new Game.Event(type, to.slot, skillId, (float) x, (float) y), false));
+    }
+
+    // 카드 투사체 하나 띄우기 (Cards 가 부름)
+    void addProjectile(Projectile p) {
+        projectiles.add(p);
     }
 
     // 시간 지연 처리 하나: 보여 줄 이펙트 + 시간이 다 되면 할 일 (예고선·조준선·잠깐 보이는 타격 그림)
@@ -181,15 +201,8 @@ public final class Battle {
         warn(null, 0, 0, 0, 0, 0, 0, ms, then);
     }
 
-    // 피해 처리 순서: 받는 피해 증가 → 나자르 실 감소 → 결계·보호막·체력 깎기 (0 이하면 맞은 표시 없음)
-    public void damage(Fighter from, Fighter to, String skillId, int amount, double x, double y) {
-        if (to.hp() <= 0) return;
-        int dealt = (int) Math.round(amount * (1 + to.value(Status.VULNERABLE)));
-        dealt = to.incoming(from, skillId, dealt);
-        if (dealt <= 0) return;
-        to.takeDamage(dealt);
-        Game.EventType type = to.hp() <= 0 ? Game.EventType.DEFEATED : Game.EventType.HIT;
-        events.add(new Event(new Game.Event(type, to.slot, skillId, (float) x, (float) y), false));
+    public Fighter opponent(Fighter f) {
+        return fighters[1 - f.slot];
     }
 
     // 상대 위치. 숨었으면 상대 진영 안 무작위
@@ -204,17 +217,12 @@ public final class Battle {
     // 상대 진영 y 범위
     public Half enemyHalf(Fighter f) {
         double middle = Game.FIELD_H / 2.0;
-        return f.slot == 0 ? new Half(0, middle) : new Half(middle, Game.FIELD_H);
+        return f.slot == Game.BOTTOM ? new Half(0, middle) : new Half(middle, Game.FIELD_H);
     }
 
     // 상대 진영 쪽 벽 y
     public double enemyWall(Fighter f) {
-        return f.slot == 0 ? 0 : Game.FIELD_H;
-    }
-
-    // 카드 투사체 하나 띄우기 (Cards 가 부름)
-    void addProjectile(Projectile p) {
-        projectiles.add(p);
+        return f.slot == Game.BOTTOM ? 0 : Game.FIELD_H;
     }
 
     // viewer 에게 보낼 이번 틱 상태: 숨은 상대와 그 기술 사건은 빠짐
@@ -246,10 +254,5 @@ public final class Battle {
             if (!e.secret() || e.event().slot() == viewer) seen.add(e.event());
         }
         return new Net.State(timeLeftMs(), (int) Math.max(0, freezeLeft), players, shots, effects, cuts, seen);
-    }
-
-    // 남은 체력 [슬롯 0, 슬롯 1]
-    public List<Integer> hpLeft() {
-        return List.of(fighters[0].hp(), fighters[1].hp());
     }
 }

@@ -85,7 +85,7 @@ final class Match {
         return battle.finished();
     }
 
-    // 끝난 까닭 글자
+    // 끝난 이유
     private String finishReason() {
         List<Integer> hp = battle.hpLeft();
         if (hp.get(0) <= 0 && hp.get(1) <= 0) return "동시에 쓰러짐";
@@ -95,10 +95,9 @@ final class Match {
 
     // 결과 보내고 로비에 알림
     private void end() {
-        int w = battle.winner();
-        Net.Result result = new Net.Result(w, reason, battle.hpLeft());
+        Net.Result result = new Net.Result(battle.winner(), reason, battle.hpLeft());
         for (Lobby.Player p : players) p.conn.send(result);
         onEnd.run();
-        Server.log("경기 끝 " + (w < 0 ? "무승부" : players[w].nickname + " 승") + " (" + reason + ") 체력 " + battle.hpLeft());
+        Server.log("경기 끝 " + (battle.winner() == Battle.DRAW ? "무승부" : players[battle.winner()].nickname + " 승") + " (" + reason + ") 체력 " + battle.hpLeft());
     }
 }
