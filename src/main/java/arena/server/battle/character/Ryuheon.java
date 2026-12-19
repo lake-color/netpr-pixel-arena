@@ -68,7 +68,7 @@ public final class Ryuheon extends Fighter {
         double spread = Math.toRadians(s.get("spreadDegrees"));
         boolean flyLoopRunning = !flying.isEmpty();
         for (int i = 0; i < count; i++) {
-            double a = count == 1 ? 0 : -spread / 2 + spread * i / (count - 1);
+            double a = fanAngle(i, count, spread);
             flying.add(new Dagger(handX(s.get("muzzleX")), y(), a));
         }
         if (!flyLoopRunning) battle.later(0, () -> fly()); // 이미 fly 가 돌고 있으면 새 비도도 거기서 같이 움직임

@@ -30,7 +30,7 @@ final class Cards {
         int count = Math.max(1, (int) s.get("count"));
         double spread = Math.toRadians(s.get("spreadDegrees"));
         for (int i = 0; i < count; i++) {
-            double a = count == 1 ? 0 : -spread / 2 + spread * i / (count - 1);
+            double a = Fighter.fanAngle(i, count, spread);
             double dx = Math.sin(a) * Game.sign(f.slot);
             double dy = Math.cos(a) * f.forward();
             f.battle.addProjectile(new Projectile(f, s, f.x(), f.y() + dy * Game.BODY_HALF_H, dx * s.get("speed"), dy * s.get("speed")));

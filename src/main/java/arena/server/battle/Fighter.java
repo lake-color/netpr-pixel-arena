@@ -119,6 +119,11 @@ public abstract class Fighter {
         return -Game.sign(slot);
     }
 
+    // 부채꼴 count 발 중 i 번째의 각도(라디안), 가운데 = 0, 한 발이면 0
+    protected static double fanAngle(int i, int count, double spread) {
+        return count == 1 ? 0 : -spread / 2 + spread * i / (count - 1);
+    }
+
     public void setShield(int amount) {
         shield = amount;
     }
